@@ -17,11 +17,12 @@ An open-source UI/UX engineering workflow pairing honest hard gates (proof, acce
 
 ### Anti-Wireframe Floor (`Persuade` & `Experience` Modes)
 
-Clean hygiene is the floor, never the ceiling. Never ship flat, cramped, single-font wireframe boxes or narrow box-in-box SaaS templates. Enforce 4 spatial and craft pillars:
-1. **Editorial Type Tension & Restraint:** Pair compressed Display Sans (`-0.035em` tracking) with a deliberate typographic counterpoint (such as an Italic Serif emphasis phrase) capped strictly at **max 1-2 uses per page** (Hero or Manifesto only). Never repeat Italic Serif across every section heading.
-2. **Full-Bleed Spatial Scale & Macro-Rhythm:** Generous vertical breathing room (`120px-160px` desktop section padding) and `1280-1360px` inner grids. Ban the **Narrow Box-in-Box SaaS Trap**: dark polarity flips and flagship finales must own full viewport width (`100vw` edge-to-edge, optional architectural top/bottom shoulder radii), never float like cramped dark rectangles inside giant empty side gutters.
-3. **Real Visual Depth Per Act:** Every flagship Act must carry real visual weight: layered `2x` product/UI stages with physical surface depth, sculptural Retina WebGL/Canvas centerpieces with directional lighting and depth (never a flat plain letter or tiny diagram sitting in an empty white box), or grounded high-craft imagery.
-4. **Cohesive Finale Architecture:** Ban orphan floating dark pre-footer CTA boxes glued above a tiny disconnected white footer. Unify Pre-Footer + Footer cleanly into one cohesive full-bleed architectural finale or match the chosen Footer archetype (`F1`-`F6`) from `references/08-pixlpin-section-patterns.md`.
+Clean hygiene is the floor, never the ceiling. Never ship disguised minimalist slop (flat `1px` wireframe boxes, empty whitespace) or narrow box-in-box SaaS templates. Enforce:
+1. **Editorial Type Tension & Restraint:** Pair compressed Display Sans (`-0.035em`) with a deliberate counterpoint (such as Italic Serif) capped at **max 1-2 uses per page** (Hero or Manifesto only).
+2. **Full-Bleed Spatial Scale & Macro-Rhythm:** `120px-160px` desktop section padding and `1280-1360px` inner grids. Dark polarity flips and flagship finales own `100vw` edge-to-edge, never float in wide empty side gutters.
+3. **Ban Template-Section Autopilot:** Never default to `50/50 Hero -> 3-card features -> 3-card pricing -> FAQ -> floating CTA`. Break symmetry with asymmetric splits, full-bleed `100vw` editorial rooms, and integrated live product stages.
+4. **Ban 500-Line Shortcuts & Random 1D/2D Motion:** On flagship builds, give each sculptural centerpiece (3D point-cloud, WebGL shader, Bayer/pixel-art dither canvas, interactive specimen) its own dedicated module (`templates/modules/` & `templates/shaders/`). Never fake depth with a flat 2D box. Every animation must serve directed physical/optical motion (weighted inertia, cursor-tracked light, scroll-coupled depth, tactile detent), never random `fade-up` spam or 2D hops.
+5. **Cohesive Finale Architecture:** Never glue an orphan floating dark pre-footer box above a tiny white footer. Unify Pre-Footer + Footer on one continuous full-bleed floor or match archetype `F1`-`F6` (`references/08-pixlpin-section-patterns.md`).
 
 ## 6 Surgical Sub-Commands
 
@@ -43,10 +44,11 @@ Check for a local `DESIGN.md` at session start. If absent on a redesign/new buil
 
 ## Phase 1: Baseline Audit, Proof Pass, Direction & Pause
 
-> **GATE A - MANDATORY REFERENCE-FIRST READ & HARD ZERO-GUESSING RULE:**
-> - **Never write HTML/CSS/React from memory after reading only `SKILL.md`.** Open and read the mode-matched `references/*.md` files FIRST (`06`, `08`, `13`, `14` for `Persuade`/`Experience`; `09`, `10`, `11` for `Operate`/`Read`).
-> - If the user provides a reference URL/screenshot, run `node scripts/extract-dna.mjs <url> --tokens css` (or visually inspect it) first. If the prompt is vague/underspecified and no `DESIGN.md` exists, you MUST run `node scripts/pick-design.mjs --mode <mode> --css` BEFORE coding, and never invent default Tailwind slate, indigo, or purple palettes from memory.
-> - **Print a Reference Grounding Block before coding:** list (1) exact `references/*.md` files read, (2) selected catalog/pattern IDs (Theme, Hero, Centerpiece, Pricing, Footer, 3 Micro-Components), (3) spatial grid width (`1280-1360px` inner grid + `100vw` full-bleed bands where appropriate), and (4) `>= 3` Explicit Exclusions.
+> **GATE A - MANDATORY REFERENCE-FIRST READ, AUTONOMOUS VISION & ZERO-GUESSING:**
+> - **Never write HTML/CSS/React from memory after reading only `SKILL.md`.** Open mode-matched `references/*.md` FIRST (`06`, `08`, `13`, `14` for `Persuade`/`Experience`; `09`, `10`, `11` for `Operate`/`Read`).
+> - **Autonomous Vision Synthesis (NO User Interview):** Never stall asking the user for a theme. Invent a **Domain-Native Physical World & Visual Metaphor** anchored to the product's real craft and write a **3-Act Director's Shot List** (visual centerpiece, lighting/material logic, asymmetric layout rhythm per Act).
+> - If a reference URL/screenshot is given, run `node scripts/extract-dna.mjs <url> --tokens css` first. If underspecified with no `DESIGN.md`, MUST run `node scripts/pick-design.mjs --mode <mode> --css` first; never invent default Tailwind slate/indigo/purple palettes from memory.
+> - **Print a Reference Grounding Block before coding:** `references/*.md` files read, selected catalog/pattern IDs, 3-Act Shot List, spatial grid width (`1280-1360px` + `100vw` bands), and `>= 3` Explicit Exclusions.
 
 1. **Run baseline checks:**
    ```bash
@@ -81,7 +83,7 @@ node scripts/audit-slop.mjs <url-or-file> --strict --screenshot after-full.png -
 node scripts/profile-motion.mjs <url-or-file> --strict   # animated or Experience pages
 ```
 
-> **GATE C - POST-BUILD VISUAL BENCHMARK COMPARISON:** Passing CLI gates is necessary, not sufficient. Open `after-full.png` (`1440x900`) and `after-mobile.png` (`390x844`) and run a **5-Point Visual Critique** against the user's reference (or `references/06` & `08` spatial standards): (1) full-bleed spatial authority vs. narrow box-in-box gutters, (2) macro-rhythm breathing room (`120-160px`), (3) typographic restraint (`<= 1-2` counterpoint moments; no repeated gimmick), (4) real visual depth per Act, and (5) cohesive footer finale (no orphan floating pre-footer box). Fix any composition weakness BEFORE presenting final output.
+> **GATE C - VISUAL CRITIQUE & MANDATORY SECOND-PASS CRAFT ELEVATION:** Passing CLI gates is necessary, not sufficient. Never ship Draft 1. Open `after-full.png` (`1440x900`) and `after-mobile.png` (`390x844`), run the **5-Point Visual Critique** (spatial authority, `120-160px` macro-rhythm, `<= 1-2` type counterpoint, visual depth per Act, cohesive finale), explicitly name the **2 weakest or most template-looking sections**, execute a **Second-Pass Craft Elevation** to upgrade their depth, lighting, and composition, and re-verify before presenting final output.
 
 Report plainly: which **6 Hard Gates** (`honesty`, `accessibility`, `contrast`, `reflow`, `runtime`, `content`) passed/failed, soft score (`>= 95` target), 5-point visual critique notes, and which items still require **manual review** (screen readers, real-device touch, p75 field CWV, legal compliance).
 

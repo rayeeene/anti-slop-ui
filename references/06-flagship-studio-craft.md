@@ -77,6 +77,19 @@ h1, h2 { letter-spacing: -0.035em; line-height: 1.0; text-wrap: balance; }
 | **4. Visual Depth** | Flat single-letter diagram or bare white wireframe box | Ground each Act with layered `2x` UI proof, recessed `.well` depth, or volumetric canvas |
 | **5. Finale Cohesion** | Orphan floating dark CTA box above a tiny disconnected footer | Unify Pre-Footer + Footer on one continuous full-bleed floor or archetype `F1`-`F6` |
 
+## 2.6 Autonomous Art-Director Mindset (Killing Disguised AI Slop)
+
+Avoiding neon blobs is not enough. Sterile `1px` wireframe boxes, generic SaaS skeletons, and flat 2D placeholders are **disguised minimalist AI slop**. Act as an autonomous Art Director:
+
+1. **Synthesize Without Interviewing:** Never stall behind a questionnaire when a brief is concise. Invent a **Domain-Native Physical World & Visual Metaphor** from the product's actual craft (for example, darkroom optics for an image tool, archival lead-type proofs for a font auditor, precision vernier rails for telemetry) and write a **3-Act Director's Shot List** before writing code:
+   - *Act I (Opening Frame):* Exact sculptural centerpiece, primary action well, and lighting direction.
+   - *Act II (Full-Bleed Proof):* Asymmetric interactive hardware stage, atmospheric background layer, and verified data strip.
+   - *Act III (Finale):* Pricing cadence + unified `100vw` floor and monumental closing wordmark.
+2. **Break Template-Section Autopilot:** Never default to `50/50 Hero -> 3-card features -> 3-card pricing -> FAQ -> floating CTA -> 4-col footer`. Vary proportions deliberately (for example, `1.08fr / 0.92fr` hero workbench, `60/40` asymmetric proof split, flush `0px`-gap hairline matrix, full-bleed `100vw` atmospheric bands).
+3. **Modular Craft Depth (Ban 500-Line Single-File Shortcuts):** On flagship `Persuade` and `Experience` builds, never cram the entire site and fake-3D canvas into one tiny single file. Give each visual centerpiece (3D point-cloud sculpture, WebGL shader, Bayer/pixel-art dither field, atmospheric finale floor) its own dedicated ES module (adapting `templates/modules/` and `templates/shaders/`).
+4. **Directed Physical Motion Grammar:** Ban random `fade-up` spam, bounce curves, and unmotivated 2D hover hops. Restrict animation to purposeful physical/optical mechanics: damped cursor-tracked directional light (`lerp 0.06`), `C-infinity` continuous periodic drift, scroll-velocity-coupled depth, and `0ms` instant data-row highlight vs. `180ms` tactile button detent.
+5. **Mandatory Draft-1-to-Draft-2 Elevation Loop:** Treat the first build that passes CLI audits as **Draft 1**, never the ship artifact. Inspect `1440x900` and `390x844` renders, name the **2 weakest or most template-looking sections**, execute real structural/lighting/depth upgrades in **Draft 2**, and re-run all 3 CLIs before reporting done.
+
 ## 3. Non-Monolith Archetype Blueprints (Choose 1, Never Clone One Studio)
 
 Every site must commit to **one** structurally distinct archetype. Do not default to the Dark Architectural Monolith on every project:
