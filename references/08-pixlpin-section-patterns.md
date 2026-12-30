@@ -58,6 +58,8 @@ Load this reference when structuring marketing or editorial page sections. Rules
 1. **Bridge Card or Split Banner:** Elevated rounded CTA card overlapping/preceding the footer OR a horizontal split bar (headline + 1 accent phrase left, `<= 2` CTAs right) sharing the footer's continuous background.
 2. **Editorial Media Frame + Flush Grid:** Full-bleed photographic/editorial plate with crisp mono eyebrow, left-aligned 2-line display headline, and a single underlined outbound text CTA pinned bottom-right, sitting flush atop a `1px`-hairline footer grid.
 
+> **Cohesive Finale Rule:** Never float an orphan dark CTA card over empty light paper above a tiny disconnected white footer. Merge Pre-Footer + Footer onto one continuous full-bleed floor or match the chosen Footer archetype below (see `references/06-flagship-studio-craft.md`, Section 2.5).
+
 ---
 
 ## 6. Testimonials & Social Proof (2 Patterns)

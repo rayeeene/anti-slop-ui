@@ -32,14 +32,34 @@ Like practical-effects filmmaking, flagship web craft rejects weightless CGI cli
 
 ## 2.5 Anti-Wireframe Richness Checklist (`house preference`)
 
-Passing hygiene gates alone can yield flat, timid, wireframe-looking pages. On `Persuade` and `Experience` builds, apply these 4 concrete richness recipes before shipping:
+Passing hygiene gates alone can yield flat, timid, wireframe-looking pages or narrow centered box-in-box templates. On `Persuade` and `Experience` builds, apply these 5 concrete engineering rules before shipping:
 
-1. **Editorial Sans + Italic Serif Tension:** Pair compressed display sans (`-0.035em` tracking, `line-height: 0.98-1.05`) with `Instrument Serif` or `Newsreader` italic accent words on the emotional turn of the headline, plus `tabular-nums` mono telemetry.
+1. **Full-Bleed Room Flip vs. Floating Dark Box (Container Math):** Dark polarity flips and flagship finales must own the full viewport width (`100vw` edge-to-edge), never float like cramped `960-1240px` dark rectangles inside giant empty side gutters. Keep content aligned inside a `1280-1360px` inner container:
 ```css
-h1 { letter-spacing: -0.035em; line-height: 0.98; text-wrap: balance; }
+/* DO: Full-bleed polarity room with architectural shoulder radii */
+.band-dark {
+  position: relative;
+  width: 100%;
+  border-radius: 36px 36px 0 0; /* or 0 0 36px 36px / 0 */
+  background-color: var(--dark-bg);
+  background-image: var(--surface-grain);
+  background-size: 96px 96px;
+  padding-block: clamp(5.5rem, 10vw, 9.5rem);
+}
+.band-dark::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(ellipse 68% 36% at 50% 0%, rgba(255, 255, 255, 0.05), transparent 72%);
+}
+.band-inner { width: 100%; max-width: 1320px; margin: 0 auto; padding-inline: clamp(1.25rem, 4vw, 3rem); }
+/* DO NOT: max-width: 1240px floating dark card surrounded by 100px+ empty light margins */
+```
+2. **Typographic Counterpoint Budget (`<= 1-2` Moments Per Page):** Pair compressed display sans (`-0.035em` tracking, `line-height: 0.98-1.05`) with `Instrument Serif` or `Newsreader` italic accent words strictly **1 to 2 times per page** (Hero or Manifesto only). Render all remaining section headings (`H2`/`H3`) in pure compressed Display Sans plus `tabular-nums` mono telemetry. Repeating italic serif on 4 or 5 consecutive headings turns an editorial accent into a mechanical gimmick:
+```css
+h1, h2 { letter-spacing: -0.035em; line-height: 1.0; text-wrap: balance; }
 .serif-em { font-family: "Instrument Serif", "Newsreader", Georgia, serif; font-style: italic; font-weight: 400; letter-spacing: -0.015em; font-size: 1.08em; }
 ```
-2. **Physical Multi-Stop Recessed Stage Depth & Hairline Elevation (Zero Neon Glow):** Replace flat `1px` boxes with tactile recessed wells and sculptural dark architectural stages using subtle top specular rims and low-alpha directional sheen:
+3. **Cohesive Finale Architecture:** Merge the Pre-Footer CTA and Footer into **one continuous full-bleed dark floor** (or match one coherent Footer archetype `F1`-`F6` from `references/08-pixlpin-section-patterns.md`). Never glue an isolated floating dark CTA box separated by empty light paper above a tiny disconnected white footer.
+4. **Physical Recessed Depth, Macro-Rhythm & Volumetric Canvas Centerpieces:** Use tactile recessed `.well` containers (zero neon glow), generous section padding (`padding-block: clamp(5.5rem, 10vw, 9.5rem);`), and atmospheric dark-framed `20px` Retina `2x` canvas centerpieces (volumetric point-clouds, cursor-tracked directional light, coordinate rails, `C-infinity` continuous periodic trig loop, `IntersectionObserver` pause, and static `prefers-reduced-motion: reduce` fallback):
 ```css
 .well {
   background: var(--surface-alt);
@@ -47,25 +67,15 @@ h1 { letter-spacing: -0.035em; line-height: 0.98; text-wrap: balance; }
   border-radius: 10px;
   box-shadow: inset 0 1px 2px rgba(17, 18, 20, 0.08), 0 1px 0 rgba(255, 255, 255, 0.85);
 }
-.stage-dark {
-  position: relative;
-  border-radius: 24px;
-  border: 1px solid var(--dark-border);
-  background-color: var(--dark-bg);
-  background-image: var(--surface-grain);
-  background-size: 96px 96px;
-  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-.stage-dark::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
-  background: radial-gradient(ellipse 68% 36% at 50% 0%, rgba(255, 255, 255, 0.05), transparent 72%);
-}
 ```
-3. **Macro-Rhythm Vertical Spacing:** Give flagship Acts generous vertical breathing room (`88px` mobile to `120px-152px` desktop) instead of cramped horizontal divider bands:
-```css
-.act-band { padding-block: clamp(5.5rem, 10vw, 9.5rem); }
-```
-4. **Atmospheric / Volumetric Canvas Centerpieces:** Never drop a flat plain letter or tiny diagram inside an empty white box. Frame interactive Retina `2x` canvases inside dark `20px`-rounded architectural bezels with coordinate rails, volumetric point-clouds or cursor-tracked directional light fields, and depth-projected geometry (`C-infinity` continuous periodic trig loop, `IntersectionObserver` + `visibilitychange` pause, and crisp static frame under `prefers-reduced-motion: reduce`).
+5. **5-Point Visual Self-Critique Checklist (Post-Audit Screenshot Diff Rubric):** After `lint-static.mjs`, `audit-slop.mjs` v3, and `profile-motion.mjs` pass, inspect `after-full.png` (`1440x900`) and `after-mobile.png` (`390x844`) line by line:
+| Check | Fail Signal | Required Fix |
+| :--- | :--- | :--- |
+| **1. Spatial Authority** | Dark bands or finales float inside wide empty side gutters | Expand polarity bands to `100%` viewport width with `1280-1360px` inner grid |
+| **2. Macro-Rhythm** | Cramped stacked divider bands `< 72px` desktop padding | Open vertical rhythm to `clamp(5.5rem, 10vw, 9.5rem)` (`120-152px` desktop) |
+| **3. Type Restraint** | Italic serif or highlight accent repeated on 3+ headings | Keep counterpoint to `<= 1-2` focal moments; use pure Display Sans elsewhere |
+| **4. Visual Depth** | Flat single-letter diagram or bare white wireframe box | Ground each Act with layered `2x` UI proof, recessed `.well` depth, or volumetric canvas |
+| **5. Finale Cohesion** | Orphan floating dark CTA box above a tiny disconnected footer | Unify Pre-Footer + Footer on one continuous full-bleed floor or archetype `F1`-`F6` |
 
 ## 3. Non-Monolith Archetype Blueprints (Choose 1, Never Clone One Studio)
 

@@ -17,11 +17,11 @@ An open-source UI/UX engineering workflow pairing honest hard gates (proof, acce
 
 ### Anti-Wireframe Floor (`Persuade` & `Experience` Modes)
 
-Clean hygiene is the floor, never the ceiling. Never ship flat, cramped, single-font wireframe boxes on flagship or marketing pages. Enforce 4 richness pillars:
-1. **Editorial Type Tension:** Pair compressed Display Sans (`-0.035em` tracking) with a deliberate typographic counterpoint (for example, an editorial Italic Serif emphasis phrase in hero/manifesto headlines, plus crisp `tabular-nums` mono telemetry).
-2. **Sculptural Macro-Rhythm:** Generous vertical breathing room (`120px-160px` desktop section padding) and calm architectural framing (`20px-28px` rounded inset dark stages, layered bevel depth, or full-bleed polarity shifts with static `96x96` grain) instead of cramped stacked horizontal divider bands.
+Clean hygiene is the floor, never the ceiling. Never ship flat, cramped, single-font wireframe boxes or narrow box-in-box SaaS templates. Enforce 4 spatial and craft pillars:
+1. **Editorial Type Tension & Restraint:** Pair compressed Display Sans (`-0.035em` tracking) with a deliberate typographic counterpoint (such as an Italic Serif emphasis phrase) capped strictly at **max 1-2 uses per page** (Hero or Manifesto only). Never repeat Italic Serif across every section heading.
+2. **Full-Bleed Spatial Scale & Macro-Rhythm:** Generous vertical breathing room (`120px-160px` desktop section padding) and `1280-1360px` inner grids. Ban the **Narrow Box-in-Box SaaS Trap**: dark polarity flips and flagship finales must own full viewport width (`100vw` edge-to-edge, optional architectural top/bottom shoulder radii), never float like cramped dark rectangles inside giant empty side gutters.
 3. **Real Visual Depth Per Act:** Every flagship Act must carry real visual weight: layered `2x` product/UI stages with physical surface depth, sculptural Retina WebGL/Canvas centerpieces with directional lighting and depth (never a flat plain letter or tiny diagram sitting in an empty white box), or grounded high-craft imagery.
-4. **Proof-Before-Done:** Never declare done without running `lint-static.mjs` + `audit-slop.mjs` v3 (+ `profile-motion.mjs` for animated builds) and visually inspecting rendered screenshots to confirm the result looks authored, not wireframed.
+4. **Cohesive Finale Architecture:** Ban orphan floating dark pre-footer CTA boxes glued above a tiny disconnected white footer. Unify Pre-Footer + Footer cleanly into one cohesive full-bleed architectural finale or match the chosen Footer archetype (`F1`-`F6`) from `references/08-pixlpin-section-patterns.md`.
 
 ## 6 Surgical Sub-Commands
 
@@ -43,7 +43,10 @@ Check for a local `DESIGN.md` at session start. If absent on a redesign/new buil
 
 ## Phase 1: Baseline Audit, Proof Pass, Direction & Pause
 
-> **HARD ZERO-GUESSING RULE:** If the user did NOT explicitly specify a palette, theme, or layout (and no `DESIGN.md` exists), you MUST run `node scripts/pick-design.mjs --mode <mode> --css` BEFORE writing any HTML/CSS/React code. Output the exact selected catalog IDs (Theme ID, Hero ID, Centerpiece ID, Pricing ID, Footer ID, 3 Micro-Component IDs, and `>= 3` Explicit Exclusions) and read their specs from `config/design-catalog.json`, `references/13-living-effects-and-themes-catalog.md`, and `references/14-pixlpin-templates-and-randomizer.md` before coding. Never invent default Tailwind slate, indigo, or purple palettes from memory when the prompt is underspecified.
+> **GATE A - MANDATORY REFERENCE-FIRST READ & HARD ZERO-GUESSING RULE:**
+> - **Never write HTML/CSS/React from memory after reading only `SKILL.md`.** Open and read the mode-matched `references/*.md` files FIRST (`06`, `08`, `13`, `14` for `Persuade`/`Experience`; `09`, `10`, `11` for `Operate`/`Read`).
+> - If the user provides a reference URL/screenshot, run `node scripts/extract-dna.mjs <url> --tokens css` (or visually inspect it) first. If the prompt is vague/underspecified and no `DESIGN.md` exists, you MUST run `node scripts/pick-design.mjs --mode <mode> --css` BEFORE coding, and never invent default Tailwind slate, indigo, or purple palettes from memory.
+> - **Print a Reference Grounding Block before coding:** list (1) exact `references/*.md` files read, (2) selected catalog/pattern IDs (Theme, Hero, Centerpiece, Pricing, Footer, 3 Micro-Components), (3) spatial grid width (`1280-1360px` inner grid + `100vw` full-bleed bands where appropriate), and (4) `>= 3` Explicit Exclusions.
 
 1. **Run baseline checks:**
    ```bash
@@ -74,11 +77,13 @@ Check for a local `DESIGN.md` at session start. If absent on a redesign/new buil
 
 ```bash
 node scripts/lint-static.mjs <file-or-dir> --strict
-node scripts/audit-slop.mjs <url-or-file> --strict --fold after-fold.png --mobile-shot after-mobile.png
+node scripts/audit-slop.mjs <url-or-file> --strict --screenshot after-full.png --fold after-fold.png --mobile-shot after-mobile.png
 node scripts/profile-motion.mjs <url-or-file> --strict   # animated or Experience pages
 ```
 
-Report plainly: which **6 Hard Gates** (`honesty`, `accessibility`, `contrast`, `reflow`, `runtime`, `content`) passed/failed, soft score (`>= 95` target), screenshot inspection notes, and which items still require **manual review** (screen readers, real-device touch, p75 field CWV, legal compliance).
+> **GATE C - POST-BUILD VISUAL BENCHMARK COMPARISON:** Passing CLI gates is necessary, not sufficient. Open `after-full.png` (`1440x900`) and `after-mobile.png` (`390x844`) and run a **5-Point Visual Critique** against the user's reference (or `references/06` & `08` spatial standards): (1) full-bleed spatial authority vs. narrow box-in-box gutters, (2) macro-rhythm breathing room (`120-160px`), (3) typographic restraint (`<= 1-2` counterpoint moments; no repeated gimmick), (4) real visual depth per Act, and (5) cohesive footer finale (no orphan floating pre-footer box). Fix any composition weakness BEFORE presenting final output.
+
+Report plainly: which **6 Hard Gates** (`honesty`, `accessibility`, `contrast`, `reflow`, `runtime`, `content`) passed/failed, soft score (`>= 95` target), 5-point visual critique notes, and which items still require **manual review** (screen readers, real-device touch, p75 field CWV, legal compliance).
 
 ## Reference Router (Load ONLY What the Task Needs)
 
