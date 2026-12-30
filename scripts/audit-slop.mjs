@@ -95,7 +95,7 @@ async function runChecks(page, viewportLabel) {
     };
 
     // 1. Horizontal overflow
-    const overflowPx = Math.round(document.documentElement.scrollWidth - window.innerWidth);
+    const overflowPx = Math.max(0, Math.round(document.documentElement.scrollWidth - document.documentElement.clientWidth));
 
     // 2. transition: all
     const transitionAll = [];

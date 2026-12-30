@@ -156,6 +156,7 @@
 
     /* Concentric outer bezel (R_outer 20 - pad 8 = R_inner 12) */
     .ledger-bezel {
+      min-width: 0;
       background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
       border-radius: 20px;
@@ -292,8 +293,8 @@
     @media (hover: hover) { .foot-links a:hover { color: var(--text-primary); } }
 
     @media (max-width: 900px) {
-      .hero-grid, .form-grid { grid-template-columns: 1fr; gap: 32px; }
-      .steps { grid-template-columns: 1fr; }
+      .hero-grid, .form-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+      .steps { grid-template-columns: minmax(0, 1fr); }
       .nav-links { display: none; }
     }
     @media (max-width: 640px) {
