@@ -18,7 +18,7 @@ An open-source AI coding skill that eliminates AI-generated UI slop and lifts in
 2. **Cinema & Studio Engine (`templates/`):** 7 zero-dependency, MIT-licensed vanilla ES modules (`smooth-scroll-bridge`, `scroll-sequence`, `webgl-image-plane`, `split-text`, `inertia-gallery`, `page-transition`, `static-grain`) plus 4 production GLSL shaders (`scroll-bend`, `bayer-dither`, `ink-reveal`, `ascii-luma`).
 3. **Dual-Mode Craft & Anti-Clone Guardrails:** Routes dashboards/tools to **Mode A** (calm mathematical restraint, `0ms` list hover) and launches/studios to **Mode B** (3-Act film pacing, Scroll-Beat Storyboard, 6 structurally different Archetypes, `>= 3` Explicit Exclusions).
 4. **Brownfield / Existing Repo Safety:** Detects React/Next.js/Vue/Svelte, Tailwind v3/v4, and shadcn/Radix tokens and maps passes onto existing systems without clobbering business logic or adding unnecessary dependencies.
-5. **Progressive Disclosure:** `SKILL.md` stays lean (under 160 lines) and routes agents selectively across 8 focused reference guides and `templates/README.md`.
+5. **Progressive Disclosure:** `SKILL.md` stays lean (under 160 lines) and routes agents selectively across 9 focused reference guides and `templates/README.md`.
 
 ---
 
@@ -109,7 +109,8 @@ anti-slop-ui/
 │   ├── 05-media-webgl-and-imagery.md     # 2x screenshot rules, 6 photo recipes, grain, WebGL guards
 │   ├── 06-flagship-studio-craft.md       # Mode A/B matrix, Nolan Protocol, 6 flagship signature patterns
 │   ├── 07-cinema-studio-engine.md        # Mode B storyboards, cut grammar, image sequences, SplitText, guardrails
-│   └── 08-pixlpin-section-patterns.md    # 26 audited Pixlpin rules: footers, navbars, bento, pricing, FAQ, CTAs
+│   ├── 08-pixlpin-section-patterns.md    # 36 curated rules: heroes, features, nav, bento, pricing, FAQ, testimonials, footers
+│   └── 09-app-dashboard-and-shop-patterns.md # 20 curated rules: dashboards, tables, shop PLP/PDP/cart/checkout, auth, empty states
 ├── templates/
 │   ├── README.md                         # Index and usage snippets for 7 modules + 4 shaders
 │   ├── modules/                          # 7 zero-dependency MIT vanilla ES modules
