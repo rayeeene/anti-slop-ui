@@ -30,6 +30,43 @@ Like practical-effects filmmaking, flagship web craft rejects weightless CGI cli
 3. **Mutate 1 to 2 Product-Native Signatures:** Never copy a reference's palette or layout verbatim. Mutate 1-2 structural elements so they come from the product's physical world (e.g., an ordered-dither telemetry canvas for a ledger, a live binary inspector for a font tool, a horizontal expanding accordion for a multi-product studio).
 4. **Cut Every Gratuitous Effect:** Remove any glow, bounce, cursor blob, or `whileInView` fade-up that does not serve comprehension or pacing. Practical honesty beats cheap spectacle.
 
+## 2.5 Anti-Wireframe Richness Checklist (`house preference`)
+
+Passing hygiene gates alone can yield flat, timid, wireframe-looking pages. On `Persuade` and `Experience` builds, apply these 4 concrete richness recipes before shipping:
+
+1. **Editorial Sans + Italic Serif Tension:** Pair compressed display sans (`-0.035em` tracking, `line-height: 0.98-1.05`) with `Instrument Serif` or `Newsreader` italic accent words on the emotional turn of the headline, plus `tabular-nums` mono telemetry.
+```css
+h1 { letter-spacing: -0.035em; line-height: 0.98; text-wrap: balance; }
+.serif-em { font-family: "Instrument Serif", "Newsreader", Georgia, serif; font-style: italic; font-weight: 400; letter-spacing: -0.015em; font-size: 1.08em; }
+```
+2. **Physical Multi-Stop Recessed Stage Depth & Hairline Elevation (Zero Neon Glow):** Replace flat `1px` boxes with tactile recessed wells and sculptural dark architectural stages using subtle top specular rims and low-alpha directional sheen:
+```css
+.well {
+  background: var(--surface-alt);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 2px rgba(17, 18, 20, 0.08), 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+.stage-dark {
+  position: relative;
+  border-radius: 24px;
+  border: 1px solid var(--dark-border);
+  background-color: var(--dark-bg);
+  background-image: var(--surface-grain);
+  background-size: 96px 96px;
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.stage-dark::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(ellipse 68% 36% at 50% 0%, rgba(255, 255, 255, 0.05), transparent 72%);
+}
+```
+3. **Macro-Rhythm Vertical Spacing:** Give flagship Acts generous vertical breathing room (`88px` mobile to `120px-152px` desktop) instead of cramped horizontal divider bands:
+```css
+.act-band { padding-block: clamp(5.5rem, 10vw, 9.5rem); }
+```
+4. **Atmospheric / Volumetric Canvas Centerpieces:** Never drop a flat plain letter or tiny diagram inside an empty white box. Frame interactive Retina `2x` canvases inside dark `20px`-rounded architectural bezels with coordinate rails, volumetric point-clouds or cursor-tracked directional light fields, and depth-projected geometry (`C-infinity` continuous periodic trig loop, `IntersectionObserver` + `visibilitychange` pause, and crisp static frame under `prefers-reduced-motion: reduce`).
+
 ## 3. Non-Monolith Archetype Blueprints (Choose 1, Never Clone One Studio)
 
 Every site must commit to **one** structurally distinct archetype. Do not default to the Dark Architectural Monolith on every project:

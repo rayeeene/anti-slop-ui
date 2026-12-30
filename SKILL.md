@@ -15,6 +15,14 @@ An open-source UI/UX engineering workflow pairing honest hard gates (proof, acce
 - **`Read`** (Docs, blogs, changelogs, research): `65ch` measure, skip links, typography-led calm.
 - **`Experience`** (Studios, launch flagships, showcases): 3-Act film pacing, Scroll-Beat Storyboard, Nolan Mutation Method (study canon, mutate 1-2 product-native signatures), max 1-2 motifs. Scroll-budget checks apply here only.
 
+### Anti-Wireframe Floor (`Persuade` & `Experience` Modes)
+
+Clean hygiene is the floor, never the ceiling. Never ship flat, cramped, single-font wireframe boxes on flagship or marketing pages. Enforce 4 richness pillars:
+1. **Editorial Type Tension:** Pair compressed Display Sans (`-0.035em` tracking) with a deliberate typographic counterpoint (for example, an editorial Italic Serif emphasis phrase in hero/manifesto headlines, plus crisp `tabular-nums` mono telemetry).
+2. **Sculptural Macro-Rhythm:** Generous vertical breathing room (`120px-160px` desktop section padding) and calm architectural framing (`20px-28px` rounded inset dark stages, layered bevel depth, or full-bleed polarity shifts with static `96x96` grain) instead of cramped stacked horizontal divider bands.
+3. **Real Visual Depth Per Act:** Every flagship Act must carry real visual weight: layered `2x` product/UI stages with physical surface depth, sculptural Retina WebGL/Canvas centerpieces with directional lighting and depth (never a flat plain letter or tiny diagram sitting in an empty white box), or grounded high-craft imagery.
+4. **Proof-Before-Done:** Never declare done without running `lint-static.mjs` + `audit-slop.mjs` v3 (+ `profile-motion.mjs` for animated builds) and visually inspecting rendered screenshots to confirm the result looks authored, not wireframed.
+
 ## 6 Surgical Sub-Commands
 
 - **`audit`**: Run `lint-static.mjs` + `audit-slop.mjs` (axe-core, keyboard probe, contrast, reflow, honesty) + `profile-motion.mjs` (when animated); report hard gates, soft score, evidence, and limits.
@@ -34,6 +42,8 @@ Check for a local `DESIGN.md` at session start. If absent on a redesign/new buil
 - **Bespoke vs OSS:** Hand-craft product-defining components from `references/`. For complex accessible primitives (dialogs, popovers, comboboxes, drawers, toasts), reuse free MIT/Apache libraries (`Radix UI`, `Base UI`, `shadcn/ui`, `React Aria`, `Ariakit`, `Sonner`, `Vaul`, `cmdk`). Note: `shadcn/ui` v4 `button.tsx` ships `transition-all`; patch it or exempt with reason.
 
 ## Phase 1: Baseline Audit, Proof Pass, Direction & Pause
+
+> **HARD ZERO-GUESSING RULE:** If the user did NOT explicitly specify a palette, theme, or layout (and no `DESIGN.md` exists), you MUST run `node scripts/pick-design.mjs --mode <mode> --css` BEFORE writing any HTML/CSS/React code. Output the exact selected catalog IDs (Theme ID, Hero ID, Centerpiece ID, Pricing ID, Footer ID, 3 Micro-Component IDs, and `>= 3` Explicit Exclusions) and read their specs from `config/design-catalog.json`, `references/13-living-effects-and-themes-catalog.md`, and `references/14-pixlpin-templates-and-randomizer.md` before coding. Never invent default Tailwind slate, indigo, or purple palettes from memory when the prompt is underspecified.
 
 1. **Run baseline checks:**
    ```bash
@@ -57,6 +67,8 @@ Check for a local `DESIGN.md` at session start. If absent on a redesign/new buil
 7. **Components & A11y:** Concentric radii, aligned heights, constant-weight tabs, semantic `<button>`/`<a>`, `>= 24x24` AA targets (`44x44` advisory), 8 states, Baymard forms.
 8. **Media & WebGL:** Real `2x` UI captures; `scripts/prep-media.mjs` for sequences/loops; DPR cap (`2` mobile / `1.5` desktop) + `IntersectionObserver` pause.
 9. **Motion & Reduced Motion:** Explicit transitions (no `transition: all` on custom controls), `dY = 0px` card hover, `0ms` list hover vs `150-200ms` CTAs, real `prefers-reduced-motion` disable (avoid blanket `0.01ms !important`).
+
+> **PROOF-BEFORE-DONE RULE:** Never claim the UI is finished without running `node scripts/lint-static.mjs` (and `node scripts/audit-slop.mjs` whenever a URL or HTML file is available) and fixing every failing hard gate.
 
 ## Verification Gates (Mandatory Before Reporting Done)
 

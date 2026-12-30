@@ -11,6 +11,7 @@ Passing hygiene gates alone can produce tidy, lifeless pages. To make **Persuade
 - Anchor it to real product data or pointer interaction (no gratuitous neon blur blobs).
 - Keep the surrounding typography, tables, and body copy calm and matte.
 - Enforce **reduced-motion parity**: every looping canvas, shader, odometer, and dot-matrix indicator must settle cleanly to a crisp static frame under `prefers-reduced-motion: reduce`.
+- **Pair with richness, not wireframes:** See [references/06-flagship-studio-craft.md](./06-flagship-studio-craft.md) ("Anti-Wireframe Richness Checklist") for pairing living centerpieces with Editorial Sans + Italic Serif tension, `clamp(5.5rem, 10vw, 9.5rem)` macro-rhythm, and recessed/elevated physical surface depth.
 
 ---
 
