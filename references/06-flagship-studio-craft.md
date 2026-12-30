@@ -113,6 +113,28 @@ Close these 4 failure modes on every production and showcase build:
 3. **True 3D Volume vs. Flat 2D Math:** When building a 3D, point-cloud, or pixel-art centerpiece, implement real 3D projection matrices or Euler rotation, directional Lambertian plus rim lighting, painter's Z-depth sorting, and radial edge melt into the canvas background. Never draw 2 flat 2D arcs inside a bordered box pretending to be 3D.
 4. **Font-Load Proof (`document.fonts`), Zero Dead Chrome & Mobile Fold Ergonomics:** Verify every declared web `font-family` resolves with `status === 'loaded'` in `document.fonts` (valid `<link>`, `@import`, or local `@font-face`, zero silent Arial/Times fallback). Wire every visible button, tab, toggle, link, and form control to real choreographed state transitions (zero dead `href="#"` or no-op click handlers). On mobile (`390px`/`360px`/`320px`), clamp hero visual height (`<= 220-260px` or re-order visual below the CTA on `<= 640px`) so the Hero H1 and primary CTA sit cleanly inside the first fold.
 
+## 2.9 Killing the Text-Left / 3D-Right Reflex & Reference Fidelity Matrix
+
+Never default to a 2-column hero with text on the left and a spinning 3D object on the right. Choose one of the **5 Distinct Layout Grammars** below (or follow the live reference extracted by `scripts/extract-dna.mjs <url> --screenshot ref-fold.png`):
+
+| Layout Grammar | Hero Geometry | Polarity & Surfaces | Footer | Canvases / Serif |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Product-First Light Editorial** | Compact `32-44px` sans H1 + pill CTA stacked **above** full-width framed product showcase | Single-polarity warm stone or soft white; alternating light splits | Compact light multi-column footer | `0` 3D canvases, `0` italic serifs, `0` giant wordmark |
+| **2. Single-Polarity Dark DevTool** | Compressed sans headline over crisp hairline app stage or feature strip | Continuous cool dark canvas throughout, `1px` rules | Compact dark utility footer | `0` warm bone flips, `0` serifs |
+| **3. Bright Modular Bento SaaS** | Crisp white hero + vivid single accent + live interactive widget bento | Bright white / cool gray cards with subtle hairlines | Clean multi-column light footer | `0` dark slabs, `0` `96x96` grain |
+| **4. Stark `0px` Swiss Poster Grid** | Exposed `1px` full-bleed borders, monumental type, zero drop shadows | Flat matte paper/white, `0px` corners everywhere | Enclosed `1px` Swiss table footer | `0` rounded pills, `0` glass blur |
+| **5. Daylight Editorial Magazine** | Quiet serif masthead, full-bleed candid photo hero, `65ch` storytelling | Sunlit paper canvas, natural-light photo plates | Compact 3-column colophon | `0` dark rooms, `0` neon glows |
+
+### Reference Fidelity Checklist (From `extract-dna.mjs` Output)
+- **`layout.hero.composition`:** Match directly (`stacked-over-media`, `centered`, `editorial-photo`, `compact-lead`, or `split-2col`). Only use `split-2col` when the reference genuinely uses side-by-side hero columns.
+- **`layout.sections.hasDarkPolarityFlip === false`:** Keep the entire page single-polarity; never inject dark rooms.
+- **`layout.sections.hasRoundedSectionShoulders === false`:** Never wrap bands in `28-36px` rounded shoulders.
+- **`layout.hero.hasItalicSerifInH1 === false`:** Keep H1 strictly in the reference's display family without injected italic serif words.
+- **`media.canvasCount === 0`:** Ship `0` WebGL/3D/ASCII canvases; use real UI captures, SVG diagrams, or grounded photography instead.
+- **`layout.buttons.shape` & `layout.sections.cardRadius`:** Preserve the reference's button silhouette (`pill` vs `sharp` vs `rounded`) separately from card/workbench radii.
+- **`layout.footer.polarity` & `hasOversizedWordmark`:** Match footer polarity to the reference; omit oversized cropped wordmarks unless `hasOversizedWordmark === true`.
+- **Module Discipline:** Never copy unused `templates/modules/` into a project. For standalone `file://` HTML files, inline scripts cleanly or serve over HTTP so `<script type="module">` never fails silently on CORS.
+
 ## 3. Non-Monolith Archetype Blueprints (Choose 1, Never Clone One Studio)
 
 Every site must commit to **one** structurally distinct archetype. Do not default to the Dark Architectural Monolith on every project:

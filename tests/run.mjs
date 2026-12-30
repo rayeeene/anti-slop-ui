@@ -160,6 +160,20 @@ await test('pick-design catalog integrity & WCAG AA contrast across all 12 theme
   assert.equal(css.status, 0);
   assert.match(css.stdout, /--bg:/);
   assert.match(css.stdout, /--accent:/);
+  assert.match(css.stdout, /Theme:/);
+  assert.match(css.stdout, /polarity=/i);
+  assert.match(css.stdout, /Exclusions/);
+  const darkOnlyHeroes = new Set(['H3', 'H8', 'H10', 'H13', 'H14']);
+  const darkOnlyFooters = new Set(['F5', 'F7', 'F8', 'F11', 'F15', 'F16']);
+  const darkOnlyPricing = new Set(['P5', 'P7']);
+  for (const seed of ['alpha', 'beta', 'gamma', 'delta', 'epsilon', 'zeta']) {
+    const pick = runJson(['scripts/pick-design.mjs', '--mode', 'persuade', '--seed', seed, '--json']).json;
+    if (pick.theme.polarity === 'light') {
+      assert.ok(!darkOnlyHeroes.has(pick.hero.id), `Light theme ${pick.theme.id} paired with dark-only hero ${pick.hero.id}`);
+      assert.ok(!darkOnlyFooters.has(pick.footer.id), `Light theme ${pick.theme.id} paired with dark-only footer ${pick.footer.id}`);
+      assert.ok(!darkOnlyPricing.has(pick.pricing.id), `Light theme ${pick.theme.id} paired with dark-only pricing ${pick.pricing.id}`);
+    }
+  }
 });
 
 await test('audit-slop exits non-zero on HTTP 404', async () => {
@@ -218,6 +232,13 @@ await test('extract-dna --tokens css/dtcg, --init-design, shadow/SPA & blank ref
   assert.ok(shadow.meta.shadowRootsVisited >= 1 && shadow.typography.h1, 'shadow DOM DNA missing');
   const spa = runJson(['scripts/extract-dna.mjs', 'tests/fixtures/07-spa-late.html', '--json']).json;
   assert.ok(spa.typography.h1, 'late SPA DNA missing');
+  const full = runJson(['scripts/extract-dna.mjs', 'demo/after.html', '--json']).json;
+  assert.ok(full.layout.nav && typeof full.layout.nav.isFloatingPill === 'boolean', 'layout.nav missing');
+  assert.ok(full.layout.hero && full.layout.hero.composition, 'layout.hero.composition missing');
+  assert.ok(full.layout.buttons && full.layout.buttons.shape, 'layout.buttons.shape missing');
+  assert.ok(full.layout.sections && Array.isArray(full.layout.sections.polarityMap), 'layout.sections.polarityMap missing');
+  assert.ok(full.layout.footer && full.layout.footer.polarity, 'layout.footer.polarity missing');
+  assert.ok(full.media && typeof full.media.canvasCount === 'number', 'media.canvasCount missing');
 });
 
 // 5. Golden adversarial fixtures
