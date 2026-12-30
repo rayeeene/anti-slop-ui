@@ -513,13 +513,32 @@ async function collectCoreAudit(page, viewportLabel, hypeWords, wcagCfg) {
       }
     }
 
-    // 10. Images status
+    // 10. Images status & empty visual placeholder boxes
     const brokenImages = [];
     for (const img of allElements) {
       if (img.tagName !== 'IMG') continue;
       const src = img.currentSrc || img.getAttribute('src') || '';
       if (!src) continue;
       if (!img.complete || img.naturalWidth === 0) brokenImages.push(src.slice(0, 80));
+    }
+
+    const emptyVisualBoxes = [];
+    for (const el of allElements) {
+      if (!['DIV', 'FIGURE'].includes(el.tagName)) continue;
+      if (!isVisible(el) || isSrOnly(el)) continue;
+      if (el.getAttribute('aria-hidden') === 'true' || el.closest('[aria-hidden="true"]')) continue;
+      const cs = getComputedStyle(el);
+      if (cs.position === 'fixed' || cs.position === 'absolute' || cs.pointerEvents === 'none') continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 180 || r.height < 120) continue;
+      if ((el.textContent || '').trim().length > 0) continue;
+      if (el.querySelector('img, svg, canvas, video, iframe, input, textarea, select, button')) continue;
+      const bg = parseColor(cs.backgroundColor);
+      const hasVisibleBg = Boolean(bg && bg.a > 0.08);
+      const hasVisibleBorder = parseFloat(cs.borderTopWidth) > 0 || parseFloat(cs.borderLeftWidth) > 0;
+      if (hasVisibleBg || hasVisibleBorder) {
+        emptyVisualBoxes.push(`${sel(el)} (${Math.round(r.width)}x${Math.round(r.height)})`);
+      }
     }
 
     // 11. Heading & craft metadata
@@ -559,6 +578,7 @@ async function collectCoreAudit(page, viewportLabel, hypeWords, wcagCfg) {
       smallInputs,
       nonTabularMetrics,
       brokenImages,
+      emptyVisualBoxes,
       h1Ratio,
       canvasCount: allElements.filter((el) => el.tagName === 'CANVAS').length,
       hasMain: allElements.some((el) => el.tagName === 'MAIN' || el.getAttribute('role') === 'main'),
@@ -765,6 +785,7 @@ function buildReport({ target, httpStatus, desktop, mobiles, axe, keyboard, spac
   if (mobiles.some((m) => m.smallInputs.length > 0)) deduct(6, 'mobile-input-size', 'input < 16px on mobile');
   if (desktop.nonTabularMetrics.length > 0) deduct(4, 'non-tabular-nums', `${desktop.nonTabularMetrics.length} numeric cells`);
   if (canvases.blankCount > 0) deduct(10, 'blank-canvas', `${canvases.blankCount}/${canvases.count} blank`);
+  if ((desktop.emptyVisualBoxes || []).length > 0) deduct(6, 'empty-visual-box', `${desktop.emptyVisualBoxes.length} empty placeholder box(es)`);
   if (desktop.shadowRootsVisited === 0 && !desktop.hasMain) deduct(4, 'missing-main', 'No <main> landmark');
 
   softScore = Math.max(0, softScore);

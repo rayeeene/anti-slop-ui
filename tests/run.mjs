@@ -330,5 +330,29 @@ await test('profile-motion supports --device both and --runs 2', () => {
   assert.equal(r.json.runs, 2);
 });
 
+await test('multi-URL extract-dna synthesis & micro-craft fields', () => {
+  const multi = runJson(['scripts/extract-dna.mjs', 'demo/after.html', 'tests/fixtures/13-clean-positive.html', '--json']);
+  assert.equal(multi.status, 0, `multi extract-dna failed: ${multi.stderr}`);
+  assert.equal(multi.json.mode, 'multi-reference');
+  assert.equal(multi.json.count, 2);
+  assert.ok(multi.json.synthesis && Array.isArray(multi.json.synthesis.buttonAnimations), 'synthesis.buttonAnimations missing');
+  const first = multi.json.sites[0];
+  assert.ok(first.layout.radiiByRole && first.motion.buttonHover && first.layout.nav.morphsOnScroll && first.typography.separation && first.layout.menus && first.layout.features, 'micro-craft DNA fields missing');
+});
+
+await test('audit-slop flags empty-visual-box & lint-static flags file-module-cors', () => {
+  const corsFindings = lintContent('standalone.html', '<!doctype html><html lang="en"><head><title>T</title></head><body><main><script type="module" src="./app.js"></script></main></body></html>');
+  assert.ok(corsFindings.some((f) => f.ruleId === 'file-module-cors'), 'Expected file-module-cors advisory');
+
+  const tmpEmpty = path.join(ROOT, '.tmp-empty-box.html');
+  fs.writeFileSync(tmpEmpty, '<!doctype html><html lang="en"><head><title>Empty Box</title><style>body{background:#F7F7F4;color:#14120B;font-family:sans-serif;}</style></head><body><main style="padding:40px;"><h1>Sample Heading</h1><p>This is a clean sample page with enough body text to pass the content gate cleanly without any issues.</p><div style="width:320px;height:200px;background:#E5E5E0;border:1px solid #CCC;"></div></main></body></html>', 'utf8');
+  try {
+    const r = runJson(['scripts/audit-slop.mjs', tmpEmpty, '--json']).json;
+    assert.ok(r.advisories.some((a) => a.id === 'empty-visual-box'), `Expected empty-visual-box advisory, got ${JSON.stringify(r.advisories)}`);
+  } finally {
+    fs.rmSync(tmpEmpty, { force: true });
+  }
+});
+
 console.log(`\nSUMMARY: ${passed} passed, ${failed} failed\n`);
 if (failed > 0) process.exit(1);

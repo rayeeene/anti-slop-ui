@@ -171,6 +171,9 @@ export function lintContent(filePath, content, options = {}) {
 
     // 6. Markup & static a11y checks (skip pure CSS/JS lines and // comments)
     if (isMarkup && !inStyle && !inScript && !/^\s*\/\//.test(line)) {
+      if (isHtml && /<script\b[^>]*\btype\s*=\s*["']module["'][^>]*\bsrc\s*=\s*["']\.?\.?\//i.test(line)) {
+        push(ln, 'file-module-cors', 'advisory', 'low', 'Relative <script type="module" src="./..."> fails with CORS when opened via file://; inline JS for standalone HTML or serve over HTTP.', prev);
+      }
       const readOpeningTag = (startIdx) => {
         let joined = lines[startIdx];
         if (!joined.includes('>')) {

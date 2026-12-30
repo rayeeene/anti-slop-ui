@@ -79,7 +79,7 @@ h1, h2 { letter-spacing: -0.035em; line-height: 1.0; text-wrap: balance; }
 
 Avoiding neon blobs is not enough. Sterile `1px` wireframe boxes, generic SaaS skeletons, and flat 2D placeholders are **disguised minimalist AI slop**. Act as an autonomous Art Director:
 
-1. **Synthesize Without Interviewing:** Never stall behind a questionnaire when a brief is concise. Invent a **Domain-Native Physical World & Visual Metaphor** from the product's actual craft (for example, darkroom optics for an image tool, archival lead-type proofs for a font auditor, precision vernier rails for telemetry) and write a **3-Act Director's Shot List** before writing code:
+1. **Smart Director Intake vs. Autonomous Synthesis:** On vague prompts (`"unslop my website"`, `"build a landing page"`) with no reference URLs, no `DESIGN.md`, and no explicit style direction, ask **3-4 quick, easy multiple-choice questions** (Mood/Surface, Hero Focus, Motion Feel, optional Inspirations) with a *"Surprise me"* option that invokes `pick-design.mjs` using fresh random entropy (never hardcoded `--seed demo`). Skip straight to synthesis when references, `DESIGN.md`, detailed direction, or `"just build"` are given. Invent a **Domain-Native Physical World & Visual Metaphor** and write a **3-Act Director's Shot List** before writing code:
    - *Act I (Opening Frame):* Exact sculptural centerpiece, primary action well, and lighting direction.
    - *Act II (Full-Bleed Proof):* Asymmetric interactive hardware stage, atmospheric background layer, and verified data strip.
    - *Act III (Finale):* Pricing cadence + unified `100vw` floor and monumental closing wordmark.
@@ -133,7 +133,8 @@ Never default to a 2-column hero with text on the left and a spinning 3D object 
 - **`media.canvasCount === 0`:** Ship `0` WebGL/3D/ASCII canvases; use real UI captures, SVG diagrams, or grounded photography instead.
 - **`layout.buttons.shape` & `layout.sections.cardRadius`:** Preserve the reference's button silhouette (`pill` vs `sharp` vs `rounded`) separately from card/workbench radii.
 - **`layout.footer.polarity` & `hasOversizedWordmark`:** Match footer polarity to the reference; omit oversized cropped wordmarks unless `hasOversizedWordmark === true`.
-- **Module Discipline:** Never copy unused `templates/modules/` into a project. For standalone `file://` HTML files, inline scripts cleanly or serve over HTTP so `<script type="module">` never fails silently on CORS.
+- **Module Discipline & Progressive-Enhancement HTML:** Never copy unused `templates/modules/` into a project. Render meaningful initial HTML inside code panes, tables, and preview cards so pages never look blank before JS runs or over `file://`. For standalone `file://` HTML files, inline scripts cleanly or serve over HTTP so `<script type="module">` never fails silently on CORS.
+- **Multi-Reference Synthesis & Micro-Craft Extraction:** When given 2+ inspiration URLs, run `node scripts/extract-dna.mjs <url1> <url2> ... --json` to compare `motion.buttonHover`, `layout.nav.morphsOnScroll`, `motion.scrollAnimations`, `layout.radiiByRole`, `typography.separation`, `layout.sections.separatorStyle`, `layout.features`, and `layout.menus` side by side, intentionally blending pillars across references instead of cloning one.
 
 ## 3. Non-Monolith Archetype Blueprints (Choose 1, Never Clone One Studio)
 
