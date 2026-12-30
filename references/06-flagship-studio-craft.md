@@ -90,6 +90,23 @@ Avoiding neon blobs is not enough. Sterile `1px` wireframe boxes, generic SaaS s
 4. **Directed Physical Motion Grammar:** Ban random `fade-up` spam, bounce curves, and unmotivated 2D hover hops. Restrict animation to purposeful physical/optical mechanics: damped cursor-tracked directional light (`lerp 0.06`), `C-infinity` continuous periodic drift, scroll-velocity-coupled depth, and `0ms` instant data-row highlight vs. `180ms` tactile button detent.
 5. **Mandatory Draft-1-to-Draft-2 Elevation Loop:** Treat the first build that passes CLI audits as **Draft 1**, never the ship artifact. Inspect `1440x900` and `390x844` renders, name the **2 weakest or most template-looking sections**, execute real structural/lighting/depth upgrades in **Draft 2**, and re-run all 3 CLIs before reporting done.
 
+## 2.7 Creative Reference Transmutation Playbook & Unboxed 3D Rule
+
+Never treat "don't clone" as "ignore a reference's best ideas." Extract a reference's structural energy and **transmute** each pillar natively into the target product's world:
+
+| Pillar | Reference Motif (Anonymized) | Domain-Native Transmutation Example |
+| :--- | :--- | :--- |
+| **1. Sculptural Hero Motif** | 3D pixel-art hand reaching into canvas | 3D pixel-art **Tracking Eye** for an audit tool, or dithered **Prism** for analytics, floating freely in the void |
+| **2. Interactive Product Stage** | Layered desktop IDE workbench over atmosphere | Real interactive domain workbench over atmospheric depth with live state transitions |
+| **3. Architectural Transitions** | Hard flat light/dark cut | Full-bleed `100vw` polarity shifts with sculpted `28-36px` outer shoulder corners (`0 0 36px 36px` / `36px 36px 0 0`) |
+| **4. Scroll Choreography** | Banned `opacity: 0->1` fade-up spam | Scroll-driven 3D camera zoom/tilt & velocity parallax via `templates/modules/smooth-scroll-bridge.js` |
+| **5. Action Choreography** | Raw abrupt `innerHTML` swap | Scan beam sweep + `dot-matrix-loader.js` status -> staggered row decode -> `odometer-number.js` roll |
+| **6. Button Silhouettes** | Generic flat rectangles everywhere | Deliberate hierarchy: `rounded-full` pill primary CTAs with arrow micro-shift, recessed keycaps, or Swiss hairlines |
+
+**Unboxed 3D Rule:** Any 3D, point-cloud, WebGL, or Bayer-dithered centerpiece MUST bleed organically into the surrounding viewport background (radial/alpha edge melt, zero visible outer border, zero rectangular card box shadow). Trapping a sculpture inside a bordered box turns a studio centerpiece into a generic widget.
+
+**Mandatory `templates/` Consumption:** On `Experience` and `Persuade` builds, import or adapt zero-dependency modules directly from `templates/modules/` and `templates/shaders/` (`smooth-scroll-bridge.js`, `ascii-cursor-field.js`, `cursor-light-stage.js`, `odometer-number.js`, `dot-matrix-loader.js`, `static-grain.js`, `bayer-dither.glsl`) instead of writing weak inline throwaway scripts.
+
 ## 3. Non-Monolith Archetype Blueprints (Choose 1, Never Clone One Studio)
 
 Every site must commit to **one** structurally distinct archetype. Do not default to the Dark Architectural Monolith on every project:
