@@ -75,7 +75,9 @@ Hit targets: `>= 24x24px` WCAG AA minimum; `>= 44x44px` touch/icon baseline via 
 
 - **Zero-zebra B2B tables:** Drop zebra striping and vertical dividers. Use `1px` horizontal hairlines, `40-48px` sticky `<thead>` (`position: sticky; top: 0`), `52-60px` body rows, fixed sort column widths, two-line stacked identity cells, right-aligned `tabular-nums` numbers, `text-overflow: ellipsis` + tooltip, and row action icons fading `45% -> 100%` on `:hover`/`:focus-within`.
 - **35/65 zero-CLS interactive showcase:** Left rail stacks 3-4 hairline rows expanding via `grid-template-rows: 0fr -> 1fr` (`280ms`, deliberate layout-animation exception; disable under `prefers-reduced-motion: reduce`); right stage locks `min-height: 360px` (`0px` CLS) with live input -> status capsule -> output artifact. Add an inline `Preview | Code` toggle with zero route jump.
-- **Single-KPI card:** 1 muted label, 1 bold `tabular-nums` figure, 1 inline delta pill, 3 hairline breakdown rows (`count` + signed `delta` right-aligned).
+- **Single-KPI card:** 1 muted label, 1 bold `tabular-nums` figure, 1 comparison baseline (`+12% vs last month`, never bare `+12%!`), 3 hairline breakdown rows (`count` + signed `delta` right-aligned). **Zero decorative sparklines, mini-bars, or icons added just to fill empty space.**
+- **No Pill Spam & Quiet Meta:** Never wrap every count, category, status, or timestamp in glowing `rounded-full` pills. Use quiet `tabular-nums` monospace text or plain `6px` chips; reserve full pills for interactive toggles, filters, or primary CTAs when the Theme calls for them.
+- **No Side-Stripe or Nested Cards:** Ban `border-l-4` colored accent stripes on cards and ban card-inside-card nesting. Group content with spacing and single `1px` hairlines (`6-10%` ink opacity).
 - **Minimalist charts:** Strip outer boxes and vertical spines; keep `6-12%` horizontal guides, sparse endpoint ticks, `1px` ink line + 1 accent dot, vertical hover crosshair + compact `tabular-nums` readout.
 
 ## 6. Latency Thresholds, 4-State Resilience & Baymard Forms

@@ -544,6 +544,56 @@ async function collectCoreAudit(page, viewportLabel, hypeWords, wcagCfg) {
       }
     }
 
+    // 10b. Competitor-grade AI-slop DOM advisories (hero-eyebrow-pill, pill-spam, colored-glow-shadow)
+    const firstH1 = allElements.find((el) => el.tagName === 'H1' && isVisible(el));
+    const firstH1Rect = firstH1 ? firstH1.getBoundingClientRect() : null;
+    let heroEyebrowPills = 0;
+    let pillSpamCount = 0;
+    const coloredGlowShadows = [];
+
+    for (const el of allElements) {
+      if (!isVisible(el) || isSrOnly(el)) continue;
+      const cs = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      const rad = parseFloat(cs.borderTopLeftRadius) || 0;
+      const bg = parseColor(cs.backgroundColor);
+      const hasBg = Boolean(bg && bg.a > 0.06);
+      const hasBorder = parseFloat(cs.borderTopWidth) > 0;
+      const isInteractive = /^(BUTTON|A|INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(el.tagName) || /^(button|tab|switch|link)$/.test(el.getAttribute('role') || '');
+      const txtLen = (el.textContent || '').trim().length;
+
+      // Colored glow box-shadow
+      const bs = cs.boxShadow;
+      if (bs && bs !== 'none') {
+        const gm = bs.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)\s+[\d.-]+px\s+[\d.-]+px\s+([\d.]+)px/i)
+          || bs.match(/[\d.-]+px\s+[\d.-]+px\s+([\d.]+)px\s+(?:[\d.-]+px\s+)?rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+        if (gm) {
+          let rr, gg, bb, aa, blur;
+          if (/^rgba?\(/i.test(gm[0])) {
+            rr = +gm[1]; gg = +gm[2]; bb = +gm[3]; aa = gm[4] === undefined ? 1 : +gm[4]; blur = +gm[5];
+          } else {
+            blur = +gm[1]; rr = +gm[2]; gg = +gm[3]; bb = +gm[4]; aa = gm[5] === undefined ? 1 : +gm[5];
+          }
+          if (blur >= 18 && aa >= 0.22 && (Math.max(rr, gg, bb) - Math.min(rr, gg, bb)) >= 65) {
+            coloredGlowShadows.push(`${sel(el)} (blur=${Math.round(blur)}px)`);
+          }
+        }
+      }
+
+      // Decorative non-interactive pill badge count
+      const isPillShape = r.height >= 16 && r.height <= 38 && r.width <= 260 && rad >= Math.min(16, r.height / 2) && (hasBg || hasBorder) && txtLen >= 1 && txtLen <= 48;
+      if (isPillShape && !isInteractive && !el.closest('header, nav') && el.children.length <= 2) {
+        pillSpamCount += 1;
+        if (firstH1Rect) {
+          const vGap = firstH1Rect.top - r.bottom;
+          const overlapsX = r.right > firstH1Rect.left && r.left < firstH1Rect.right;
+          if (vGap >= -4 && vGap <= 44 && overlapsX) {
+            heroEyebrowPills += 1;
+          }
+        }
+      }
+    }
+
     // 11. Heading & craft metadata
     const h1 = allElements.find((el) => el.tagName === 'H1' && isVisible(el));
     const p = allElements.find((el) => el.tagName === 'P' && isVisible(el) && (el.textContent || '').trim().length >= 30);
@@ -582,6 +632,9 @@ async function collectCoreAudit(page, viewportLabel, hypeWords, wcagCfg) {
       nonTabularMetrics,
       brokenImages,
       emptyVisualBoxes,
+      heroEyebrowPills,
+      pillSpamCount,
+      coloredGlowShadows,
       h1Ratio,
       canvasCount: allElements.filter((el) => el.tagName === 'CANVAS').length,
       hasMain: allElements.some((el) => el.tagName === 'MAIN' || el.getAttribute('role') === 'main'),
@@ -789,6 +842,9 @@ function buildReport({ target, httpStatus, desktop, mobiles, axe, keyboard, spac
   if (desktop.nonTabularMetrics.length > 0) deduct(4, 'non-tabular-nums', `${desktop.nonTabularMetrics.length} numeric cells`);
   if (canvases.blankCount > 0) deduct(10, 'blank-canvas', `${canvases.blankCount}/${canvases.count} blank`);
   if ((desktop.emptyVisualBoxes || []).length > 0) deduct(6, 'empty-visual-box', `${desktop.emptyVisualBoxes.length} empty placeholder box(es)`);
+  if ((desktop.heroEyebrowPills || 0) > 0) deduct(4, 'hero-eyebrow-pill', `${desktop.heroEyebrowPills} pill badge(s) above H1`);
+  if ((desktop.pillSpamCount || 0) >= 8) deduct(4, 'pill-spam', `${desktop.pillSpamCount} decorative non-interactive pills`);
+  if ((desktop.coloredGlowShadows || []).length > 0) deduct(4, 'colored-glow-shadow', `${desktop.coloredGlowShadows.length} colored glow shadow(s)`);
   if (desktop.shadowRootsVisited === 0 && !desktop.hasMain) deduct(4, 'missing-main', 'No <main> landmark');
 
   softScore = Math.max(0, softScore);

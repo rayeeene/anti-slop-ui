@@ -63,6 +63,23 @@ Choose the right primitive and role before styling:
 - **Skeleton Shimmer:** Low-contrast directional sweep (`1.6-1.8s linear`) matching final box geometry (`0` CLS), static under reduced motion.
 - **Micro-Slop Ban:** No bouncy `scale(1.15)` hover icons, no rainbow neon borders, no infinite pulsing CTAs, no `scale(0)` tooltips, no bold-on-hover tabs, no unguarded hover states on touch devices, no body-text emoji, no gradient-text headings, no blurred multi-hue blobs, no fake proof/scarcity.
 
+### 5.5 Complete AI-Slop Anti-Pattern Catalog (Slop -> Fix)
+
+Cross-checked against leading open-source anti-slop skills and design-engineering audits (`unslop`, `impeccable`, `frontend-design`):
+
+| # | AI-Slop Tell | Why It Screams "Vibecoded" | Exact Fix |
+| :--- | :--- | :--- | :--- |
+| 1 | **Hero Eyebrow Pill** | Rounded capsule floating right above `<h1>` (`• New 2.0`, `• Introducing X`) | Remove it, or use quiet plain text only when announcing real news |
+| 2 | **Pill Spam** | Every count, tag, meta string, and input wrapped in `rounded-full` | Use quiet `tabular-nums` mono text or small keycaps; reserve pills for interactive chips/CTAs |
+| 3 | **Side-Stripe & Nested Cards** | `border-l-4 border-indigo-500` cards or rounded cards nested inside rounded cards | Single-level surface step + uniform quiet `1px` hairline (`6-10%` ink opacity) |
+| 4 | **Colored Neon Glows & Glass Slop** | `shadow-[0_0_24px_rgba(139,92,246,0.5)]` or `backdrop-blur` on every card | Remove colored glows; use crisp neutral contact shadows and translucent alpha floors only on real overlays |
+| 5 | **Decorative Motion Loops** | `animate-pulse`, `animate-ping`, `animate-bounce` on static badges/dots | Static indicators; reserve pulse strictly for genuine loading skeletons or real-time streams |
+| 6 | **Copy Slop** | `Welcome back, Name!`, `!` in headings/buttons, `"Search anything..."`, `PRO / New` sparkles | Plain context titles (`October 2026`), calm punctuation, concise labels (`Search`) |
+| 7 | **Cookie-Cutter Card Grids** | 3 identical equal-width boxes with icon + bold title + 1-line blurb, KPI sparkline filler | Vary grid proportions; stat cards show figure + label + baseline (`+12% vs last month`) |
+| 8 | **Type Bloat** | Weights `800-900`, wide-tracked ALL-CAPS labels (`NAVIGATION`), negative tracking on `<= 13px` | Use `400-600` weight, sentence case, `0` to `+0.02em` tracking on small text |
+| 9 | **Sparkle / Gradient-Tile Logos** | Purple rounded square with a star/sparkle icon + gradient wordmark | Flat monochrome geometric mark (`currentColor`) + solid display wordmark |
+| 10 | **Swap-Name Template Test** | Swap the brand name and the entire page still fits a random competitor | Tie headline nouns, primary visual, and signature detail strictly to the product's world |
+
 ---
 
 ## 6. Original SVG Brand-Mark & Wordmark Hygiene

@@ -384,5 +384,56 @@ await test('Regression: extract-dna smoothScroll/bgPhotoCount/webglCount/footer 
   }
 });
 
+await test('Regression: lint-static detects 6 new competitor-grade AI-slop tells as advisories', () => {
+  const slop = [
+    '<!doctype html><html lang="en"><head><title>Slop</title><style>',
+    '.hero-badge { border-radius: 9999px; font-weight: 900; box-shadow: 0 0 24px rgba(139, 92, 246, 0.5); }',
+    '</style></head><body><main>',
+    '<div class="hero-badge rounded-full animate-pulse border-l-4 border-indigo-500">New</div>',
+    '<h1>Welcome back, Founder!</h1>',
+    '<input type="search" placeholder="Search anything..." />',
+    '</main></body></html>',
+  ].join('\n');
+  const findings = lintContent('slop.html', slop);
+  const ids = new Set(findings.map((f) => f.ruleId));
+  for (const expected of [
+    'decorative-pulse-bounce',
+    'colored-glow-shadow',
+    'side-stripe-card',
+    'heavy-display-weight',
+    'hero-eyebrow-pill',
+    'slop-greeting-or-exclaim',
+  ]) {
+    assert.ok(ids.has(expected), `Expected ${expected} in ${JSON.stringify([...ids])}`);
+  }
+  assert.ok(findings.filter((f) => ['decorative-pulse-bounce', 'colored-glow-shadow', 'side-stripe-card', 'heavy-display-weight', 'hero-eyebrow-pill', 'slop-greeting-or-exclaim'].includes(f.ruleId)).every((f) => f.severity === 'advisory'), 'New slop tells must be advisory, not hard gates');
+});
+
+await test('Regression: audit-slop detects hero-eyebrow-pill, pill-spam, and colored-glow-shadow', () => {
+  const tmpSlop = path.join(ROOT, '.tmp-pill-slop.html');
+  const pills = Array.from({ length: 9 }, (_, i) => `<span class="tag">Tag ${i + 1}</span>`).join(' ');
+  fs.writeFileSync(tmpSlop, `<!doctype html><html lang="en"><head><title>Pill Slop</title><style>
+    body { margin:0; padding:40px; background:#14120B; color:#EDECEC; font-family:sans-serif; }
+    .eyebrow { display:inline-block; padding:4px 12px; border-radius:9999px; border:1px solid #F54E00; font-size:12px; margin-bottom:12px; }
+    .tag { display:inline-block; padding:4px 10px; border-radius:9999px; background:#25221B; border:1px solid #3C382D; font-size:12px; margin:4px; }
+    .glow { padding:20px; margin-top:20px; border-radius:12px; background:#1B1913; box-shadow:0 0 28px rgba(139, 92, 246, 0.55); }
+  </style></head><body><main>
+    <div class="eyebrow">Introducing v2</div>
+    <h1>Product headline for pill slop regression check</h1>
+    <p>This fixture provides enough readable body copy to verify live DOM slop advisories cleanly.</p>
+    <div>${pills}</div>
+    <div class="glow">Glowing card content for neon shadow check.</div>
+  </main></body></html>`, 'utf8');
+  try {
+    const r = runJson(['scripts/audit-slop.mjs', tmpSlop, '--json']).json;
+    const advIds = new Set(r.advisories.map((a) => a.id));
+    assert.ok(advIds.has('hero-eyebrow-pill'), `Expected hero-eyebrow-pill, got ${JSON.stringify([...advIds])}`);
+    assert.ok(advIds.has('pill-spam'), `Expected pill-spam, got ${JSON.stringify([...advIds])}`);
+    assert.ok(advIds.has('colored-glow-shadow'), `Expected colored-glow-shadow, got ${JSON.stringify([...advIds])}`);
+  } finally {
+    fs.rmSync(tmpSlop, { force: true });
+  }
+});
+
 console.log(`\nSUMMARY: ${passed} passed, ${failed} failed\n`);
 if (failed > 0) process.exit(1);

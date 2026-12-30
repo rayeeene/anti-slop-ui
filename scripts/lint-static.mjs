@@ -169,6 +169,49 @@ export function lintContent(filePath, content, options = {}) {
       push(ln, 'scroll-reveal', 'advisory', 'low', 'Scroll-reveal class detected; avoid fade-up spam on body text/cards.', prev);
     }
 
+    // 5b. Competitor-grade AI-slop tells (all soft advisories)
+    if (/\banimate-(?:pulse|ping|bounce)\b/.test(line) && !/skeleton|loading|loader|live-status|spinner/i.test(line)) {
+      push(ln, 'decorative-pulse-bounce', 'advisory', 'medium', 'Decorative animate-pulse/ping/bounce detected; reserve motion for real live states or skeletons.', prev);
+    }
+    if (/shadow-\[0_0_|shadow-(?:purple|violet|indigo|cyan|pink|fuchsia|blue|emerald|rose)-[456]00/.test(line)) {
+      push(ln, 'colored-glow-shadow', 'advisory', 'medium', 'Colored neon glow shadow detected; use neutral elevation and hairline borders.', prev);
+    } else {
+      const glowCss = line.match(/box-shadow\s*:\s*[^;]*\b0(?:px)?\s+0(?:px)?\s+(?:1[89]|[2-9]\d|\d{3,})px\s+(?:[\d.]+px\s+)?rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+      if (glowCss) {
+        const [, rr, gg, bb] = glowCss.map(Number);
+        if (Math.max(rr, gg, bb) - Math.min(rr, gg, bb) >= 60) {
+          push(ln, 'colored-glow-shadow', 'advisory', 'medium', 'Colored CSS glow shadow detected; prefer subtle neutral contact shadows.', prev);
+        }
+      }
+    }
+    if (/\b(?:border-l-[48]|border-l-\[[3-8]px\])\b/.test(line) && /\bborder-(?:indigo|purple|violet|blue|cyan|pink|emerald|rose)-/.test(line)) {
+      push(ln, 'side-stripe-card', 'advisory', 'medium', 'Side-stripe accent card border (border-l-4) detected; prefer quiet uniform hairline borders.', prev);
+    }
+    if (/\bfont-(?:extrabold|black)\b|font-weight\s*:\s*(?:800|900)\b/i.test(line)) {
+      push(ln, 'heavy-display-weight', 'advisory', 'low', 'Ultra-heavy font weight (800-900) detected; prefer 400-600 with size/contrast hierarchy.', prev);
+    }
+    if (isMarkup && !inStyle && !inScript && !/^\s*\/\//.test(line)) {
+      if (/\b(?:eyebrow|hero-badge|announcement-pill|hero-pill)\b/i.test(line)) {
+        const clsMatch = line.match(/class(?:Name)?\s*=\s*["']([^"']+)["']/i);
+        const clsList = clsMatch ? clsMatch[1].split(/\s+/) : [];
+        const hasPillStyle = /rounded-full\b/i.test(line) || clsList.some((c) => new RegExp(`\\.${c}\\s*\\{[^}]*border-radius\\s*:\\s*999`, 'is').test(content));
+        const upcoming = lines.slice(i, Math.min(lines.length, i + 11)).join(' ');
+        if (hasPillStyle && /<h1\b/i.test(upcoming)) {
+          push(ln, 'hero-eyebrow-pill', 'advisory', 'medium', 'Pill badge directly above <h1> is a common AI-slop tell; drop it or use quiet plain text.', prev);
+        }
+      }
+      if (/placeholder\s*=\s*["'](?:search\s+anything|ask\s+anything|type\s+anything|type\s+here)\.{0,3}["']/i.test(line)) {
+        push(ln, 'slop-greeting-or-exclaim', 'advisory', 'low', 'Wordy generic placeholder detected; use concise labels like "Search".', prev);
+      }
+      if (/<h[1-4]\b[^>]*>[^<]*\bwelcome\s+back\s*,/i.test(line)) {
+        push(ln, 'slop-greeting-or-exclaim', 'advisory', 'medium', 'Greeting headline ("Welcome back, ...") detected; title the page or period instead.', prev);
+      }
+      const uiHeadingOrBtn = line.match(/<(?:h[1-4]|button)\b[^>]*>([\s\S]*?)<\/(?:h[1-4]|button)>/i);
+      if (uiHeadingOrBtn && !/<!--/.test(line) && /!/.test(stripTags(uiHeadingOrBtn[1]).replace(/!important/gi, ''))) {
+        push(ln, 'slop-greeting-or-exclaim', 'advisory', 'low', 'Exclamation mark in heading or button copy; keep UI tone calm and direct.', prev);
+      }
+    }
+
     // 6. Markup & static a11y checks (skip pure CSS/JS lines and // comments)
     if (isMarkup && !inStyle && !inScript && !/^\s*\/\//.test(line)) {
       if (isHtml && /<script\b[^>]*\btype\s*=\s*["']module["'][^>]*\bsrc\s*=\s*["']\.?\.?\//i.test(line)) {
