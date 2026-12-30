@@ -1,7 +1,7 @@
 {
   "name": "anti-slop-ui",
-  "version": "1.0.0",
-  "description": "Open-source UI/UX engineering and anti-AI-slop coding skill with an executable Playwright DOM/CSS linter.",
+  "version": "1.1.0",
+  "description": "Open-source AI coding skill with the Nolan Method, dual-mode craft (Calm Precision + Cinematic Flagships), a live URL Design DNA extractor, and an executable Playwright DOM/CSS linter v2.",
   "type": "module",
   "license": "MIT",
   "homepage": "https://github.com/rayeeene/anti-slop-ui#readme",
@@ -21,6 +21,7 @@
   ],
   "scripts": {
     "audit": "node scripts/audit-slop.mjs",
+    "extract": "node scripts/extract-dna.mjs",
     "audit:demo": "node scripts/audit-slop.mjs demo/before.html && node scripts/audit-slop.mjs demo/after.html"
   },
   "dependencies": {

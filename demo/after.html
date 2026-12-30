@@ -9,53 +9,66 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      /* 1. Primitive tokens (hidden from components) */
-      --p-paper: #fafbf9;
-      --p-surface: #f2f4f2;
+      /* Distinct Cool Limestone <-> Deep Slate-Graphite palette (Anti-Same-Face) */
+      --p-stone: #f4f4f0;
+      --p-stone-2: #ecece6;
       --p-white: #ffffff;
-      --p-ink: #111412;
-      --p-pine-700: #0f4c3a;
-      --p-pine-800: #0b3a2c;
-      --p-pine-soft: #e6f0ec;
-      --p-amber-text: #8c4a14;
-      --p-amber-bg: #f8ede3;
+      --p-ink: #111618;
+      --p-graphite: #0e1113;
+      --p-graphite-2: #151a1e;
+      --p-graphite-3: #1c2227;
+      --p-fog: #f1f3f2;
+      --p-teal-dark: #0f6b54;
+      --p-teal-dark-h: #0b5240;
+      --p-teal-light: #36c29f;
+      --p-teal-soft: #e2f1ec;
+      --p-amber-l: #854612;
+      --p-amber-bg-l: #f7ece1;
+      --p-amber-d: #efb37a;
+      --p-amber-bg-d: rgba(239, 179, 122, 0.14);
 
-      /* 2. Semantic tokens */
-      --bg-canvas: var(--p-paper);
-      --bg-surface: var(--p-surface);
+      /* Semantic tokens */
+      --bg-canvas: var(--p-stone);
+      --bg-surface: var(--p-stone-2);
       --bg-elevated: var(--p-white);
       --text-primary: var(--p-ink);
-      --text-secondary: rgba(17, 20, 18, 0.72);
-      --text-muted: rgba(17, 20, 18, 0.54);
-      --border-subtle: rgba(17, 20, 18, 0.10);
-      --border-strong: rgba(17, 20, 18, 0.22);
-      --accent-bg: var(--p-pine-700);
-      --accent-bg-hover: var(--p-pine-800);
-      --accent-text: #0f4c3a;
-      --accent-soft: var(--p-pine-soft);
-      --ring: #0f4c3a;
+      --text-secondary: rgba(17, 22, 24, 0.72);
+      --text-muted: rgba(17, 22, 24, 0.56);
+      --border-l: rgba(17, 22, 24, 0.11);
+      --border-l-strong: rgba(17, 22, 24, 0.22);
+      --border-d: rgba(241, 243, 242, 0.11);
+      --border-d-strong: rgba(241, 243, 242, 0.22);
+      --accent: var(--p-teal-dark);
+      --accent-hover: var(--p-teal-dark-h);
+      --ring-l: #0f6b54;
+      --ring-d: #36c29f;
 
-      /* Shadows (multi-layer ink-tinted) */
-      --shadow-card:
-        0 1px 1px rgba(17, 20, 18, 0.04),
-        0 8px 20px -8px rgba(17, 20, 18, 0.08),
-        inset 0 1px 0 rgba(255, 255, 255, 0.75);
-      --shadow-frame:
-        0 2px 4px rgba(17, 20, 18, 0.04),
-        0 20px 44px -18px rgba(17, 20, 18, 0.16),
+      /* Named Z-layer ladder */
+      --z-base: 0;
+      --z-raised: 10;
+      --z-dock: 30;
+      --z-preview: 40;
+
+      /* Shadows */
+      --shadow-bezel:
+        0 1px 2px rgba(17, 22, 24, 0.05),
+        0 20px 44px -18px rgba(17, 22, 24, 0.18),
         inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      --shadow-dock:
+        0 1px 2px rgba(17, 22, 24, 0.06),
+        0 12px 28px -10px rgba(17, 22, 24, 0.14),
+        inset 0 1px 0 rgba(255, 255, 255, 0.80);
+      --shadow-preview:
+        0 2px 6px rgba(17, 22, 24, 0.08),
+        0 22px 48px -16px rgba(17, 22, 24, 0.24);
 
-      /* Fonts */
       --font-sans: "Inter", system-ui, -apple-system, sans-serif;
       --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-      --header-h: 56px;
+      --surface-grain: none;
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html {
-      scrollbar-gutter: stable;
-      scroll-padding-top: calc(var(--header-h) + 16px);
-    }
+    html { scrollbar-gutter: stable; scroll-padding-top: 84px; }
     body {
       background-color: var(--bg-canvas);
       color: var(--text-primary);
@@ -66,396 +79,610 @@
       overflow-x: clip;
     }
 
-    .wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 0 28px; }
     h1, h2, h3 { text-wrap: balance; }
     p { text-wrap: pretty; }
     .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums lining-nums; }
-    .num { font-variant-numeric: tabular-nums lining-nums; }
 
-    /* Focus-visible ring */
+    /* Focus rings (high-contrast safe outline) */
     a:focus-visible, button:focus-visible, input:focus-visible {
-      outline: none;
-      box-shadow: 0 0 0 2px var(--bg-canvas), 0 0 0 4px var(--ring);
+      outline: 2px solid var(--ring-l);
+      outline-offset: 2px;
+    }
+    .on-dark a:focus-visible, .on-dark button:focus-visible {
+      outline: 2px solid var(--ring-d);
+      outline-offset: 2px;
     }
 
-    /* Header: 56px hairline bar */
-    .topbar {
-      position: sticky; top: 0; z-index: 30;
-      height: var(--header-h);
-      background: rgba(250, 251, 249, 0.90);
-      border-bottom: 1px solid var(--border-subtle);
-      backdrop-filter: blur(12px);
+    /* Floating frosted pill navbar (48px height, <=4 links + 1 pill CTA) */
+    .dock-wrap {
+      position: fixed; top: 16px; left: 0; right: 0; z-index: var(--z-dock);
+      display: flex; justify-content: center; padding: 0 16px; pointer-events: none;
     }
-    .topbar-inner {
-      height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    .dock {
+      pointer-events: auto;
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 48px; padding: 4px 4px 4px 14px; border-radius: 999px;
+      background: rgba(244, 244, 240, 0.90);
+      border: 1px solid var(--border-l);
+      box-shadow: var(--shadow-dock);
+      backdrop-filter: blur(16px) saturate(130%);
+      -webkit-backdrop-filter: blur(16px) saturate(130%);
     }
-    .brand {
-      display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
-      color: var(--text-primary); text-decoration: none; font-weight: 500; font-size: 15px; letter-spacing: -0.02em;
+    .dock-brand {
+      display: inline-flex; align-items: center; gap: 8px;
+      min-height: 40px; padding-right: 8px;
+      color: var(--text-primary); text-decoration: none;
+      font-size: 14px; font-weight: 500; letter-spacing: -0.02em;
     }
-    .nav-links { display: flex; align-items: center; gap: 24px; }
-    .nav-links a {
-      display: inline-flex; align-items: center; min-height: 44px;
-      color: var(--text-secondary); text-decoration: none; font-size: 14px; font-weight: 400;
+    .dock-links { display: flex; align-items: center; gap: 2px; padding: 0 4px; }
+    .dock-links a {
+      display: inline-flex; align-items: center; height: 36px; padding: 0 12px;
+      border-radius: 999px; color: var(--text-secondary); text-decoration: none;
+      font-size: 13px; font-weight: 400;
     }
     @media (hover: hover) {
-      .nav-links a:hover { color: var(--text-primary); }
+      .dock-links a:hover { background: rgba(17, 22, 24, 0.06); color: var(--text-primary); }
     }
-    .nav-actions { display: flex; align-items: center; gap: 12px; }
-    .link-quiet {
-      display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px;
-      color: var(--text-secondary); text-decoration: none; font-size: 14px;
+    .dock-cta {
+      display: inline-flex; align-items: center; justify-content: center;
+      height: 38px; padding: 0 16px; border-radius: 999px;
+      background: var(--p-ink); color: var(--p-stone);
+      text-decoration: none; font-size: 13px; font-weight: 500; white-space: nowrap;
+      transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
     }
+    .dock-cta:active { transform: scale(0.97); }
+    @media (hover: hover) { .dock-cta:hover { background: var(--accent); color: #ffffff; } }
 
-    /* Buttons (two-speed hover, active scale 0.97) */
+    /* Shared button tokens (two-speed hover, active scale 0.97) */
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      height: 40px; padding: 0 16px; border-radius: 8px;
+      height: 42px; padding: 0 18px; border-radius: 8px;
       font-family: var(--font-sans); font-size: 14px; font-weight: 500;
       text-decoration: none; cursor: pointer; border: 1px solid transparent; white-space: nowrap;
-      transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .btn:active { transform: scale(0.97); transition-duration: 70ms; }
-    .btn-primary { background: var(--accent-bg); color: #fafbf9; padding-right: 14px; }
-    .btn-secondary { background: var(--bg-elevated); color: var(--text-primary); border-color: var(--border-strong); }
-    .btn-nav { height: 36px; font-size: 13px; padding: 0 14px; }
+    .btn-primary { background: var(--accent); color: #ffffff; padding-right: 14px; }
+    .btn-secondary { background: var(--bg-elevated); color: var(--text-primary); border-color: var(--border-l-strong); }
     @media (hover: hover) {
-      .btn-primary:hover { background: var(--accent-bg-hover); }
+      .btn-primary:hover { background: var(--accent-hover); }
       .btn-secondary:hover { background: var(--bg-surface); }
       .btn .arrow-icon { transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1); }
       .btn:hover .arrow-icon { transform: translate3d(3px, 0, 0); }
     }
 
-    /* Hero: 35/50 asymmetric peeking ledger */
-    .hero { padding: 64px 0 80px; border-bottom: 1px solid var(--border-subtle); }
-    .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 48px; align-items: center; }
+    /* Act I: Cinematic Opening Frame */
+    @keyframes baselineRise {
+      from { transform: translate3d(0, 108%, 0); opacity: 0; }
+      22%  { opacity: 1; }
+      to   { transform: translate3d(0, 0, 0); opacity: 1; }
+    }
+    .line-mask { display: block; overflow: clip; padding-bottom: 0.12em; margin-bottom: -0.12em; }
+    .line-mask > span { display: inline-block; }
+    @media (prefers-reduced-motion: no-preference) {
+      .line-mask > span { animation: baselineRise 640ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(var(--i, 0) * 80ms); }
+    }
+
+    .act-one {
+      padding: 112px 0 80px;
+      position: relative;
+    }
+    .hero-top {
+      display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+      gap: 40px; align-items: end; margin-bottom: 44px;
+    }
     .eyebrow {
       display: inline-flex; align-items: center; gap: 8px;
       font-family: var(--font-mono); font-size: 11px; font-weight: 500;
-      letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted);
-      margin-bottom: 16px;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted);
+      margin-bottom: 18px;
     }
-    .status-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--accent-bg); }
+    .eyebrow-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--accent); }
     h1 {
-      font-size: clamp(2.25rem, 4.2vw, 3.5rem);
-      font-weight: 500; line-height: 1.04; letter-spacing: -0.035em;
-      color: var(--text-primary); margin-bottom: 16px; max-width: 520px;
+      font-size: clamp(2.5rem, 5.2vw, 4rem);
+      font-weight: 500; line-height: 0.98; letter-spacing: -0.04em;
+      color: var(--text-primary);
     }
-    .lead {
-      font-size: 16px; line-height: 1.55; color: var(--text-secondary);
-      max-width: 440px; margin-bottom: 28px;
-    }
-    .cta-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .hero-meta {
-      margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border-subtle);
-      display: flex; gap: 28px; flex-wrap: wrap;
-    }
-    .meta-item { display: flex; flex-direction: column; gap: 2px; }
-    .meta-val { font-family: var(--font-mono); font-size: 15px; font-weight: 500; color: var(--text-primary); font-variant-numeric: tabular-nums; }
-    .meta-lbl { font-size: 12px; color: var(--text-muted); }
+    h1 .muted { color: var(--text-muted); }
+    .hero-aside { display: flex; flex-direction: column; gap: 20px; padding-bottom: 6px; }
+    .hero-lead { font-size: 15px; line-height: 1.55; color: var(--text-secondary); max-width: 380px; }
+    .cta-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
-    /* Concentric outer bezel (R_outer 20 - pad 8 = R_inner 12) */
-    .ledger-bezel {
-      min-width: 0;
+    /* Telemetry rail */
+    .telemetry-rail {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-top: 1px solid var(--border-l);
+      border-bottom: 1px solid var(--border-l);
+      margin-bottom: 24px;
+    }
+    .tel-cell {
+      padding: 16px 20px 16px 0; border-right: 1px solid var(--border-l);
+      margin-right: 20px;
+    }
+    .tel-cell:last-child { border-right: 0; margin-right: 0; }
+    .tel-lbl { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+    .tel-val { font-family: var(--font-mono); font-size: 20px; font-weight: 500; letter-spacing: -0.02em; color: var(--text-primary); margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+    /* Concentric interactive Canvas2D centerpiece (20px outer / 8px pad / 12px inner) */
+    .stage-bezel {
       background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
+      border: 1px solid var(--border-l);
       border-radius: 20px;
       padding: 8px;
-      box-shadow: var(--shadow-frame);
+      box-shadow: var(--shadow-bezel);
     }
-    .ledger-sheet {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
+    .stage-inner {
+      position: relative;
+      background: #0d1214;
       border-radius: 12px;
       overflow: hidden;
+      height: 360px;
+      border: 1px solid rgba(17, 22, 24, 0.14);
     }
-    .ledger-head {
+    #telemetryCanvas { display: block; width: 100%; height: 100%; }
+    .stage-caption {
+      position: absolute; left: 20px; right: 20px; bottom: 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .stage-tag {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 10px; border-radius: 999px;
+      background: rgba(14, 17, 19, 0.78);
+      border: 1px solid rgba(241, 243, 242, 0.14);
+      color: var(--p-fog);
+      font-family: var(--font-mono); font-size: 11px; font-variant-numeric: tabular-nums;
+      backdrop-filter: blur(8px);
+    }
+    .stage-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--p-teal-light); }
+
+    /* Act II: Dark Polarity Flip + Static 96x96 Micro-Grain + Expanding Specimen */
+    .act-two {
+      background-color: var(--p-graphite);
+      background-image: var(--surface-grain);
+      background-repeat: repeat;
+      background-size: 96px 96px;
+      color: var(--p-fog);
+      padding: 96px 0;
+      position: relative;
+    }
+    .act-head {
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+      padding-bottom: 24px; margin-bottom: 32px;
+      border-bottom: 1px solid var(--border-d);
+      position: relative;
+    }
+    .act-head::before, .act-head::after {
+      content: "+"; position: absolute; bottom: -10px;
+      font-family: var(--font-mono); font-size: 12px; color: rgba(241, 243, 242, 0.36); line-height: 1;
+    }
+    .act-head::before { left: -4px; }
+    .act-head::after { right: -4px; }
+    .act-head h2 {
+      font-size: clamp(1.75rem, 3vw, 2.5rem); font-weight: 500;
+      line-height: 1.08; letter-spacing: -0.03em; max-width: 560px; color: var(--p-fog);
+    }
+    .act-head p { font-size: 14px; color: rgba(241, 243, 242, 0.72); max-width: 340px; }
+
+    /* Expanding 3-Panel Horizontal Accordion (0px CLS) */
+    .acc-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(0, 0.62fr) minmax(0, 0.62fr);
+      gap: 12px;
+      min-height: 416px;
+      transition: grid-template-columns 380ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .acc-shell[data-active="0"] { grid-template-columns: minmax(0, 2.2fr) minmax(0, 0.45fr) minmax(0, 0.45fr); }
+    .acc-shell[data-active="1"] { grid-template-columns: minmax(0, 0.45fr) minmax(0, 2.2fr) minmax(0, 0.45fr); }
+    .acc-shell[data-active="2"] { grid-template-columns: minmax(0, 0.45fr) minmax(0, 0.45fr) minmax(0, 2.2fr); }
+
+    .acc-panel {
+      background: var(--p-graphite-2);
+      border: 1px solid var(--border-d);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex; flex-direction: column;
+      min-width: 0;
+    }
+    .acc-panel[data-expanded="true"] {
+      border-color: var(--border-d-strong);
+      background: var(--p-graphite-3);
+    }
+    .acc-trigger {
+      width: 100%; border: 0; background: transparent; color: var(--p-fog);
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 16px 20px; border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap;
+      padding: 18px 20px; text-align: left; cursor: pointer;
+      font-family: var(--font-sans);
     }
-    .ledger-title { font-size: 13px; font-weight: 500; color: var(--text-primary); }
-    .ledger-sub { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .acc-trigger:hover { background: rgba(241, 243, 242, 0.04); }
+    .acc-num { font-family: var(--font-mono); font-size: 11px; color: var(--p-teal-light); letter-spacing: 0.04em; }
+    .acc-title { font-size: 16px; font-weight: 500; letter-spacing: -0.015em; margin-top: 2px; }
+    .acc-body {
+      padding: 0 20px 20px;
+      display: flex; flex-direction: column; gap: 16px;
+      flex: 1;
+    }
+    .acc-panel[data-expanded="false"] .acc-body { display: none; }
+    .acc-panel[data-expanded="false"] .acc-trigger {
+      flex-direction: column; align-items: flex-start; justify-content: space-between; height: 100%;
+    }
+    .acc-desc { font-size: 14px; color: rgba(241, 243, 242, 0.74); max-width: 520px; line-height: 1.55; }
+    .acc-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 
-    /* Constant font-weight segmented control (R_outer 10 - pad 3 = R_inner 7) */
-    .seg {
-      display: inline-flex; align-items: center; background: var(--bg-surface);
-      border: 1px solid var(--border-subtle); border-radius: 10px; padding: 3px; gap: 2px;
+    /* Constant-weight segmented control (dark) */
+    .seg-d {
+      display: inline-flex; align-items: center; padding: 3px; border-radius: 10px;
+      background: rgba(14, 17, 19, 0.85); border: 1px solid var(--border-d); gap: 2px;
     }
-    .seg button {
-      height: 30px; padding: 0 12px; border: 0; border-radius: 7px;
-      background: transparent; color: var(--text-secondary);
-      font-family: var(--font-mono); font-size: 11px; font-weight: 500;
-      cursor: pointer; transition: background-color 140ms ease, color 140ms ease;
+    .seg-d button {
+      height: 30px; min-width: 44px; padding: 0 10px; border: 0; border-radius: 7px;
+      background: transparent; color: rgba(241, 243, 242, 0.68);
+      font-family: var(--font-mono); font-size: 11px; font-weight: 500; cursor: pointer;
     }
-    .seg button[aria-pressed="true"] {
-      background: var(--bg-elevated); color: var(--text-primary);
-      box-shadow: 0 1px 2px rgba(17, 20, 18, 0.08);
-    }
+    .seg-d button[aria-pressed="true"] { background: var(--p-teal-light); color: #0b1112; }
 
-    /* Single-KPI strip inside ledger */
-    .kpi-strip {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-      border-bottom: 1px solid var(--border-subtle);
-      font-variant-numeric: tabular-nums lining-nums;
-    }
-    .kpi-cell { padding: 16px 20px; border-right: 1px solid var(--border-subtle); font-variant-numeric: tabular-nums lining-nums; }
-    .kpi-cell:last-child { border-right: 0; }
-    .kpi-lbl { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
-    .kpi-val { font-family: var(--font-mono); font-size: 20px; font-weight: 500; letter-spacing: -0.02em; color: var(--text-primary); font-variant-numeric: tabular-nums; }
-
-    /* Zero-zebra sticky-header hairline table */
-    .table-scroll { overflow-x: auto; }
+    /* Zero-zebra dark hairline table */
+    .t-wrap { overflow-x: auto; border: 1px solid var(--border-d); border-radius: 12px; background: var(--p-graphite); }
     table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums lining-nums; }
     thead th {
-      position: sticky; top: 0; background: var(--bg-elevated);
-      text-align: left; font-weight: 500; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase;
-      color: var(--text-muted); padding: 12px 20px; border-bottom: 1px solid var(--border-subtle);
-      font-variant-numeric: tabular-nums;
+      text-align: left; padding: 12px 16px; font-family: var(--font-mono); font-size: 11px;
+      font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase;
+      color: rgba(241, 243, 242, 0.62); border-bottom: 1px solid var(--border-d); white-space: nowrap;
     }
     th.r, td.r { text-align: right; }
-    tbody tr { border-bottom: 1px solid var(--border-subtle); }
+    tbody tr { border-bottom: 1px solid var(--border-d); }
     tbody tr:last-child { border-bottom: 0; }
-    @media (hover: hover) { tbody tr:hover { background: var(--bg-surface); } }
-    tbody td { padding: 12px 20px; color: var(--text-primary); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
-    .cell-id { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); display: block; margin-top: 2px; }
-    .pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 3px 8px; border-radius: 999px; font-family: var(--font-mono); font-size: 11px; font-weight: 500;
-    }
-    .pill--ok { background: var(--accent-soft); color: var(--accent-text); }
-    .pill--warn { background: var(--p-amber-bg); color: var(--p-amber-text); }
+    @media (hover: hover) { tbody tr:hover { background: rgba(241, 243, 242, 0.04); } }
+    tbody td { padding: 12px 16px; color: var(--p-fog); white-space: nowrap; }
+    .sub-id { display: block; font-family: var(--font-mono); font-size: 11px; color: rgba(241, 243, 242, 0.58); margin-top: 2px; }
+    .pill-d { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; }
+    .pill-d--ok { background: rgba(54, 194, 159, 0.16); color: #7ae5c8; }
+    .pill-d--warn { background: var(--p-amber-bg-d); color: var(--p-amber-d); }
 
-    /* Pipeline section (3 hairline-ruled steps, dY = 0px) */
-    .band { padding: 88px 0; border-bottom: 1px solid var(--border-subtle); }
-    .band-head { max-width: 560px; margin-bottom: 40px; }
-    .band-head h2 {
-      font-size: clamp(1.625rem, 2.6vw, 2.125rem); font-weight: 500;
-      letter-spacing: -0.025em; line-height: 1.15; margin-bottom: 12px;
-    }
-    .band-head p { color: var(--text-secondary); font-size: 15px; }
-    .steps {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-      border-top: 1px solid var(--border-subtle);
-      border-left: 1px solid var(--border-subtle);
-      border-radius: 16px; overflow: hidden;
-      background: var(--bg-elevated);
-    }
-    .step {
-      padding: 28px 24px;
-      border-right: 1px solid var(--border-subtle);
-      border-bottom: 1px solid var(--border-subtle);
-    }
-    .step-icon {
-      width: 32px; height: 32px; border-radius: 8px;
-      background: var(--bg-surface); border: 1px solid var(--border-subtle);
-      display: inline-flex; align-items: center; justify-content: center;
-      color: var(--text-primary); margin-bottom: 20px;
-    }
-    .step h3 { font-size: 16px; font-weight: 500; letter-spacing: -0.015em; margin-bottom: 8px; }
-    .step p { font-size: 14px; color: var(--text-secondary); line-height: 1.55; }
+    /* Compact stage cards for Match / Settle panels */
+    .spec-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .spec-box { padding: 16px; border: 1px solid var(--border-d); border-radius: 12px; background: var(--p-graphite); }
+    .spec-lbl { font-family: var(--font-mono); font-size: 11px; color: rgba(241, 243, 242, 0.62); text-transform: uppercase; letter-spacing: 0.04em; }
+    .spec-val { font-family: var(--font-mono); font-size: 22px; font-weight: 500; color: var(--p-fog); margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .spec-note { font-size: 12px; color: rgba(241, 243, 242, 0.66); margin-top: 4px; }
 
-    /* Corridor table band */
-    .data-card {
-      background: var(--bg-elevated); border: 1px solid var(--border-subtle);
-      border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-card);
+    /* Act III: Sibling-Dimming Architectural Index (Light) */
+    .act-three { padding: 96px 0; border-bottom: 1px solid var(--border-l); position: relative; }
+    .idx-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 32px; flex-wrap: wrap; }
+    .idx-head h2 { font-size: clamp(1.75rem, 2.8vw, 2.25rem); font-weight: 500; letter-spacing: -0.025em; line-height: 1.1; }
+    .idx-head p { font-size: 14px; color: var(--text-secondary); max-width: 360px; }
+
+    .index-list { border-top: 1px solid var(--border-l); }
+    .index-row {
+      display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr) minmax(0, 0.6fr) minmax(0, 0.6fr);
+      gap: 16px; align-items: center; padding: 22px 0;
+      border-bottom: 1px solid var(--border-l);
+      text-decoration: none; color: inherit;
+      transition: opacity 260ms ease;
+    }
+    .index-row__title {
+      font-size: 20px; font-weight: 500; letter-spacing: -0.02em;
+      transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .index-row__meta { font-family: var(--font-mono); font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+    .index-row__num { font-family: var(--font-mono); font-size: 14px; font-weight: 500; text-align: right; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+    @media (hover: hover) and (pointer: fine) {
+      .index-list:hover .index-row:not(:hover) { opacity: 0.28; }
+      .index-row:hover .index-row__title { transform: translate3d(12px, 0, 0); }
     }
 
-    /* Baymard single-column request form */
-    .form-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 48px; align-items: start; }
+    /* Damped floating preview card beside native OS cursor */
+    .cursor-preview {
+      position: fixed; top: 0; left: 0; z-index: var(--z-preview);
+      width: 248px; padding: 14px 16px; border-radius: 12px;
+      background: var(--p-graphite); color: var(--p-fog);
+      border: 1px solid var(--border-d-strong);
+      box-shadow: var(--shadow-preview);
+      pointer-events: none; opacity: 0;
+      transform: translate3d(-999px, -999px, 0);
+      transition: opacity 180ms ease;
+    }
+    .cursor-preview.is-visible { opacity: 1; }
+    .cp-code { font-family: var(--font-mono); font-size: 11px; color: var(--p-teal-light); letter-spacing: 0.06em; }
+    .cp-main { font-family: var(--font-mono); font-size: 22px; font-weight: 500; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
+    .cp-sub { font-size: 12px; color: rgba(241, 243, 242, 0.72); }
+
+    /* Baymard single-column request band */
+    .form-band { padding: 88px 0; }
+    .form-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 56px; align-items: start; }
+    .form-copy h2 { font-size: clamp(1.75rem, 2.8vw, 2.25rem); font-weight: 500; letter-spacing: -0.025em; line-height: 1.12; margin-bottom: 12px; }
+    .form-copy p { font-size: 15px; color: var(--text-secondary); max-width: 460px; }
     .form-card {
-      background: var(--bg-elevated); border: 1px solid var(--border-subtle);
-      border-radius: 16px; padding: 28px; box-shadow: var(--shadow-card);
+      background: var(--bg-elevated); border: 1px solid var(--border-l);
+      border-radius: 16px; padding: 28px; box-shadow: var(--shadow-bezel);
     }
-    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 20px; }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; }
     .field label { font-size: 13px; font-weight: 500; color: var(--text-primary); }
     .field .opt { font-weight: 400; color: var(--text-muted); }
     .field input {
       height: 44px; padding: 0 12px; border-radius: 8px;
-      border: 1px solid var(--border-strong); background: var(--bg-canvas);
+      border: 1px solid var(--border-l-strong); background: var(--bg-canvas);
       color: var(--text-primary); font-family: var(--font-sans); font-size: 16px;
     }
     .field input[aria-invalid="true"] { border-color: #b42318; }
     .field-error { font-size: 12px; color: #b42318; min-height: 16px; }
-    .form-note { margin-top: 12px; font-size: 12px; color: var(--text-muted); }
-    .form-status { margin-top: 12px; font-size: 13px; color: var(--accent-text); min-height: 20px; }
+    .form-status { margin-top: 10px; font-size: 13px; color: var(--accent); min-height: 18px; }
 
-    /* Compact utility footer */
-    footer { padding: 32px 0; }
-    .foot-inner {
+    /* Monumental Dark Footer with seamless canvas edge-melt */
+    .monument-footer {
+      position: relative; overflow: hidden;
+      background-color: var(--p-graphite);
+      background-image: var(--surface-grain);
+      background-repeat: repeat;
+      background-size: 96px 96px;
+      color: var(--p-fog);
+      padding: 64px 0 0;
+    }
+    .foot-grid {
+      position: relative; z-index: 2;
+      display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 0.7fr)); gap: 32px;
+      padding: 32px 0 40px;
+      border-top: 1px solid var(--border-d);
+      border-bottom: 1px solid var(--border-d);
+    }
+    .foot-desc { font-size: 13px; color: rgba(241, 243, 242, 0.72); max-width: 280px; margin-top: 12px; line-height: 1.55; }
+    .foot-col h3 { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(241, 243, 242, 0.58); margin-bottom: 10px; }
+    .foot-col a {
+      display: flex; align-items: center; min-height: 44px;
+      color: rgba(241, 243, 242, 0.86); text-decoration: none; font-size: 13px;
+    }
+    @media (hover: hover) { .foot-col a:hover { color: var(--p-teal-light); } }
+    .foot-legal {
+      position: relative; z-index: 2;
       display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
-      font-size: 12px; color: var(--text-muted);
+      padding: 18px 0 12px;
+      font-family: var(--font-mono); font-size: 11px; color: rgba(241, 243, 242, 0.58);
     }
-    .foot-links { display: flex; gap: 16px; }
-    .foot-links a {
-      display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px;
-      color: var(--text-muted); text-decoration: none;
+    .footer-horizon {
+      position: relative; height: 220px; margin-top: -16px; overflow: hidden;
     }
-    @media (hover: hover) { .foot-links a:hover { color: var(--text-primary); } }
+    #footerCanvas {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 32%);
+      mask-image: linear-gradient(to bottom, transparent 0%, #000 32%);
+    }
+    .footer-wordmark {
+      position: relative; z-index: 2;
+      font-size: clamp(3.8rem, 14.5vw, 13rem);
+      font-weight: 500; line-height: 0.80; letter-spacing: -0.05em;
+      color: rgba(241, 243, 242, 0.92);
+      padding-top: 56px; white-space: nowrap; user-select: none;
+    }
 
     @media (max-width: 900px) {
-      .hero-grid, .form-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-      .steps { grid-template-columns: minmax(0, 1fr); }
-      .nav-links { display: none; }
+      .hero-top, .form-grid, .foot-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+      .telemetry-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tel-cell { border-right: 0; margin-right: 0; border-bottom: 1px solid var(--border-l); }
+      .tel-cell:nth-last-child(-n+2) { border-bottom: 0; }
+      .acc-shell, .acc-shell[data-active] { grid-template-columns: minmax(0, 1fr) !important; min-height: 0; }
+      .acc-panel[data-expanded="false"] .acc-trigger { flex-direction: row; align-items: center; }
+      .spec-grid { grid-template-columns: minmax(0, 1fr); }
+      .index-row { grid-template-columns: minmax(0, 1fr) auto; }
+      .index-row__meta { display: none; }
+      .cursor-preview { display: none; }
     }
     @media (max-width: 640px) {
       .wrap { padding: 0 16px; }
-      .hero { padding: 40px 0 56px; }
-      .band { padding: 56px 0; }
-      .kpi-strip { grid-template-columns: 1fr; }
-      .kpi-cell { border-right: 0; border-bottom: 1px solid var(--border-subtle); }
-      .kpi-cell:last-child { border-bottom: 0; }
+      .dock-links { display: none; }
+      .dock { height: 50px; width: 100%; max-width: 358px; justify-content: space-between; }
+      .dock-brand, .dock-cta { min-height: 44px; }
+      .act-one { padding: 92px 0 56px; }
+      .act-two, .act-three, .form-band { padding: 64px 0; }
+      .stage-inner { height: 240px; }
       .btn { min-height: 44px; }
-      .seg button { min-height: 44px; min-width: 44px; padding: 0 10px; }
-      .ledger-head { padding: 12px 16px; }
-      thead th, tbody td { padding: 10px 12px; }
-      .link-quiet { display: none; }
+      .seg-d button { min-height: 44px; }
+      .footer-horizon { height: 140px; }
+      .footer-wordmark { padding-top: 48px; }
     }
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
     }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="wrap topbar-inner">
-      <a class="brand" href="#top">
-        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-          <rect x="2" y="2.5" width="14" height="3.5" rx="1" fill="currentColor"/>
-          <rect x="2" y="8" width="9" height="3.5" rx="1" fill="currentColor" opacity="0.65"/>
-          <rect x="2" y="13.5" width="14" height="2" rx="1" fill="#0f4c3a"/>
+  <div class="dock-wrap">
+    <nav class="dock" aria-label="Primary">
+      <a class="dock-brand" href="#top">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="12" height="3" rx="0.75" fill="currentColor"/>
+          <rect x="2" y="6.5" width="8" height="3" rx="0.75" fill="currentColor" opacity="0.6"/>
+          <rect x="2" y="11" width="12" height="2" rx="0.75" fill="#0f6b54"/>
         </svg>
         Ledgerline
       </a>
-      <nav class="nav-links" aria-label="Primary">
-        <a href="#pipeline">Workflow</a>
+      <div class="dock-links">
+        <a href="#specimen">Specimen</a>
         <a href="#corridors">Corridors</a>
         <a href="#access">Access</a>
-      </nav>
-      <div class="nav-actions">
-        <a class="link-quiet" href="#access">Sign in</a>
-        <a class="btn btn-primary btn-nav" href="#access">Request access</a>
       </div>
-    </div>
-  </header>
+      <a class="dock-cta" href="#access">Request access</a>
+    </nav>
+  </div>
 
   <main id="top">
-    <section class="hero">
-      <div class="wrap hero-grid">
-        <div>
-          <div class="eyebrow"><span class="status-dot"></span>Treasury reconciliation</div>
-          <h1>Reconcile multi-currency payouts in one ledger</h1>
-          <p class="lead">Pull bank feeds, PSP exports, and FX settlements into one deterministic audit trail before month-end close.</p>
-          <div class="cta-group">
-            <a class="btn btn-primary" href="#access">
-              Request access
-              <svg class="arrow-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
-            </a>
-            <a class="btn btn-secondary" href="#corridors">View corridors</a>
+    <!-- ACT I: OPENING FRAME -->
+    <section class="act-one">
+      <div class="wrap">
+        <div class="hero-top">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-dot"></span>Treasury reconciliation</div>
+            <h1>
+              <span class="line-mask"><span style="--i:0">Reconcile global</span></span>
+              <span class="line-mask"><span style="--i:1">payouts <span class="muted">in one ledger</span></span></span>
+            </h1>
           </div>
-          <div class="hero-meta">
-            <div class="meta-item"><span class="meta-val">99.4%</span><span class="meta-lbl">Auto-matched payouts</span></div>
-            <div class="meta-item"><span class="meta-val">118 ms</span><span class="meta-lbl">Median settle check</span></div>
-            <div class="meta-item"><span class="meta-val">14</span><span class="meta-lbl">Supported currencies</span></div>
+          <div class="hero-aside">
+            <p class="hero-lead">Deterministic matching for bank feeds, PSP exports, and multi-currency FX settlements before close.</p>
+            <div class="cta-row">
+              <a class="btn btn-primary" href="#access">
+                Request sandbox
+                <svg class="arrow-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+              </a>
+              <a class="btn btn-secondary" href="#specimen">Inspect specimen</a>
+            </div>
           </div>
         </div>
 
-        <div class="ledger-bezel">
-          <div class="ledger-sheet">
-            <div class="ledger-head">
+        <div class="telemetry-rail">
+          <div class="tel-cell"><div class="tel-lbl">Auto-matched</div><div class="tel-val">99.4%</div></div>
+          <div class="tel-cell"><div class="tel-lbl">Median settle check</div><div class="tel-val">118 ms</div></div>
+          <div class="tel-cell"><div class="tel-lbl">Active corridors</div><div class="tel-val">14 pairs</div></div>
+          <div class="tel-cell"><div class="tel-lbl">Audit export</div><div class="tel-val">CAMT.053</div></div>
+        </div>
+
+        <div class="stage-bezel">
+          <div class="stage-inner">
+            <canvas id="telemetryCanvas" aria-label="Live ordered-dither multi-corridor settlement telemetry visualization"></canvas>
+            <div class="stage-caption">
+              <span class="stage-tag"><span class="stage-dot"></span>LIVE ENGINE &middot; 4x4 BAYER FIELD</span>
+              <span class="stage-tag">24H CLEARED &middot; $2,999,885</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT II: DARK POLARITY FLIP & INTERACTIVE 3-PANEL SPECIMEN -->
+    <section class="act-two on-dark" id="specimen">
+      <div class="wrap">
+        <div class="act-head">
+          <h2>Three deterministic stages from bank file to signed close</h2>
+          <p>Switch panels to inspect live ingestion, rule matching, and audit-ready settlement exports with zero layout shift.</p>
+        </div>
+
+        <div class="acc-shell" id="accShell" data-active="0">
+          <!-- Panel 0: Ingest -->
+          <article class="acc-panel" data-panel="0" data-expanded="true">
+            <button type="button" class="acc-trigger" aria-expanded="true" data-acc-btn="0">
               <div>
-                <div class="ledger-title">Settlement queue</div>
-                <div class="ledger-sub" id="queueMeta">Dec 30, 2026 &middot; 4 batches</div>
+                <div class="acc-num">STAGE A</div>
+                <div class="acc-title">Settlement queue</div>
               </div>
-              <div class="seg" role="group" aria-label="Filter by currency">
-                <button type="button" data-cur="ALL" aria-pressed="true">All</button>
-                <button type="button" data-cur="USD" aria-pressed="false">USD</button>
-                <button type="button" data-cur="EUR" aria-pressed="false">EUR</button>
-                <button type="button" data-cur="GBP" aria-pressed="false">GBP</button>
+              <span class="mono" style="font-size:11px; color:rgba(241,243,242,0.56);">4 batches</span>
+            </button>
+            <div class="acc-body">
+              <div class="acc-bar">
+                <p class="acc-desc">Normalize CSV, CAMT.053, and PSP payout webhooks into one timestamped audit ledger.</p>
+                <div class="seg-d" role="group" aria-label="Filter by currency">
+                  <button type="button" data-cur="ALL" aria-pressed="true">All</button>
+                  <button type="button" data-cur="USD" aria-pressed="false">USD</button>
+                  <button type="button" data-cur="EUR" aria-pressed="false">EUR</button>
+                  <button type="button" data-cur="GBP" aria-pressed="false">GBP</button>
+                </div>
+              </div>
+              <div class="t-wrap">
+                <table>
+                  <thead>
+                    <tr><th>Batch</th><th class="r">Amount</th><th class="r">FX rate</th><th class="r">Status</th></tr>
+                  </thead>
+                  <tbody id="ledgerRows">
+                    <tr data-cur="USD"><td>Northstar Payroll<span class="sub-id">STL-4091 &middot; USD/EUR</span></td><td class="r">$1,482,910</td><td class="r">0.9184</td><td class="r"><span class="pill-d pill-d--ok">Matched</span></td></tr>
+                    <tr data-cur="GBP"><td>Harbor Clearing<span class="sub-id">STL-4092 &middot; GBP/USD</span></td><td class="r">$892,104</td><td class="r">1.2712</td><td class="r"><span class="pill-d pill-d--ok">Matched</span></td></tr>
+                    <tr data-cur="EUR"><td>Alpen Freight<span class="sub-id">STL-4093 &middot; EUR/CHF</span></td><td class="r">$410,551</td><td class="r">0.9410</td><td class="r"><span class="pill-d pill-d--warn">Review</span></td></tr>
+                    <tr data-cur="USD"><td>Mercer Vendor Run<span class="sub-id">STL-4094 &middot; USD/USD</span></td><td class="r">$214,320</td><td class="r">1.0000</td><td class="r"><span class="pill-d pill-d--ok">Matched</span></td></tr>
+                  </tbody>
+                </table>
               </div>
             </div>
-            <div class="kpi-strip">
-              <div class="kpi-cell"><div class="kpi-lbl">Matched rate</div><div class="kpi-val" id="kpiRate">99.4%</div></div>
-              <div class="kpi-cell"><div class="kpi-lbl">Cleared volume</div><div class="kpi-val" id="kpiVol">$2,999,885</div></div>
-              <div class="kpi-cell"><div class="kpi-lbl">Open exceptions</div><div class="kpi-val" id="kpiExc">1</div></div>
+          </article>
+
+          <!-- Panel 1: Match -->
+          <article class="acc-panel" data-panel="1" data-expanded="false">
+            <button type="button" class="acc-trigger" aria-expanded="false" data-acc-btn="1">
+              <div>
+                <div class="acc-num">STAGE B</div>
+                <div class="acc-title">Rule matcher</div>
+              </div>
+              <span class="mono" style="font-size:11px; color:rgba(241,243,242,0.56);">99.4%</span>
+            </button>
+            <div class="acc-body">
+              <p class="acc-desc">Pair bank debits against payout batches using reference IDs, fee tolerances, and locked spot rates without opaque heuristics.</p>
+              <div class="spec-grid">
+                <div class="spec-box"><div class="spec-lbl">Exact reference hit</div><div class="spec-val">94.8%</div><div class="spec-note">Deterministic ID match</div></div>
+                <div class="spec-box"><div class="spec-lbl">FX tolerance window</div><div class="spec-val">4.6%</div><div class="spec-note">Within 0.15% spot drift</div></div>
+                <div class="spec-box"><div class="spec-lbl">Manual review queue</div><div class="spec-val">0.6%</div><div class="spec-note">Flagged with source line</div></div>
+                <div class="spec-box"><div class="spec-lbl">Replay determinism</div><div class="spec-val">100%</div><div class="spec-note">Immutable rule snapshots</div></div>
+              </div>
             </div>
-            <div class="table-scroll">
-              <table>
-                <thead>
-                  <tr><th>Batch</th><th class="r">Amount</th><th class="r">FX rate</th><th class="r">Status</th></tr>
-                </thead>
-                <tbody id="ledgerRows">
-                  <tr data-cur="USD"><td>Northstar Payroll<span class="cell-id">STL-4091 &middot; USD/EUR</span></td><td class="r">$1,482,910</td><td class="r">0.9184</td><td class="r"><span class="pill pill--ok">Matched</span></td></tr>
-                  <tr data-cur="GBP"><td>Harbor Clearing<span class="cell-id">STL-4092 &middot; GBP/USD</span></td><td class="r">$892,104</td><td class="r">1.2712</td><td class="r"><span class="pill pill--ok">Matched</span></td></tr>
-                  <tr data-cur="EUR"><td>Alpen Freight<span class="cell-id">STL-4093 &middot; EUR/CHF</span></td><td class="r">$410,551</td><td class="r">0.9410</td><td class="r"><span class="pill pill--warn">Review</span></td></tr>
-                  <tr data-cur="USD"><td>Mercer Vendor Run<span class="cell-id">STL-4094 &middot; USD/USD</span></td><td class="r">$214,320</td><td class="r">1.0000</td><td class="r"><span class="pill pill--ok">Matched</span></td></tr>
-                </tbody>
-              </table>
+          </article>
+
+          <!-- Panel 2: Settle -->
+          <article class="acc-panel" data-panel="2" data-expanded="false">
+            <button type="button" class="acc-trigger" aria-expanded="false" data-acc-btn="2">
+              <div>
+                <div class="acc-num">STAGE C</div>
+                <div class="acc-title">Audit close</div>
+              </div>
+              <span class="mono" style="font-size:11px; color:rgba(241,243,242,0.56);">Signed</span>
+            </button>
+            <div class="acc-body">
+              <p class="acc-desc">Export locked reconciliation packets mapped directly to NetSuite, Xero, or warehouse SQL tables with SHA-256 checksums.</p>
+              <div class="spec-grid">
+                <div class="spec-box"><div class="spec-lbl">Last close packet</div><div class="spec-val">DEC-26</div><div class="spec-note">48 lines signed off</div></div>
+                <div class="spec-box"><div class="spec-lbl">Export formats</div><div class="spec-val">CSV / PDF</div><div class="spec-note">Plus JSON journal API</div></div>
+                <div class="spec-box"><div class="spec-lbl">Exception SLA</div><div class="spec-val">18 min</div><div class="spec-note">Median controller review</div></div>
+                <div class="spec-box"><div class="spec-lbl">Open discrepancies</div><div class="spec-val">1</div><div class="spec-note">STL-4093 awaiting wire slip</div></div>
+              </div>
             </div>
-          </div>
+          </article>
         </div>
       </div>
     </section>
 
-    <section class="band" id="pipeline">
+    <!-- ACT III: SIBLING-DIMMING CORRIDOR INDEX -->
+    <section class="act-three" id="corridors">
       <div class="wrap">
-        <div class="band-head">
-          <h2>Three deterministic stages from bank file to close</h2>
-          <p>Every entry stays traceable to the original settlement line item with zero spreadsheet copy-paste.</p>
-        </div>
-        <div class="steps">
-          <article class="step">
-            <div class="step-icon">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M5 7l3 3 3-3M2.5 12.5h11"/></svg>
-            </div>
-            <h3>Ingest feeds</h3>
-            <p>Normalize CSV, CAMT.053, and PSP payout webhooks into one consistent timestamped schema.</p>
-          </article>
-          <article class="step">
-            <div class="step-icon">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5h11M2.5 11h11M6 2.5v11M10 2.5v11"/></svg>
-            </div>
-            <h3>Match entries</h3>
-            <p>Pair payouts against bank debits using reference IDs, fee tolerances, and locked spot rates.</p>
-          </article>
-          <article class="step">
-            <div class="step-icon">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>
-            </div>
-            <h3>Close ledger</h3>
-            <p>Export immutable reconciliation packs ready for controller sign-off and external audit review.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="band" id="corridors">
-      <div class="wrap">
-        <div class="band-head">
+        <div class="idx-head">
           <h2>Active corridor benchmarks</h2>
-          <p>Rolling 30-day settlement accuracy across the three highest-volume treasury corridors.</p>
+          <p>Rolling 30-day accuracy across primary settlement pairs. Hover a corridor to isolate telemetry.</p>
         </div>
-        <div class="data-card">
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr><th>Corridor</th><th class="r">Volume (30d)</th><th class="r">Matched</th><th class="r">Median latency</th></tr>
-              </thead>
-              <tbody>
-                <tr><td>USD / EUR</td><td class="r">$1,482,910</td><td class="r">99.4%</td><td class="r">118 ms</td></tr>
-                <tr><td>GBP / USD</td><td class="r">$892,104</td><td class="r">98.9%</td><td class="r">142 ms</td></tr>
-                <tr><td>EUR / CHF</td><td class="r">$410,551</td><td class="r">99.7%</td><td class="r">96 ms</td></tr>
-              </tbody>
-            </table>
-          </div>
+
+        <div class="index-list" id="corridorList">
+          <a class="index-row" href="#access" data-code="USD / EUR" data-vol="$1,482,910" data-sub="99.4% matched &middot; 118 ms median">
+            <span class="index-row__title">US Dollar to Euro</span>
+            <span class="index-row__meta">USD / EUR</span>
+            <span class="index-row__meta">118 ms</span>
+            <span class="index-row__num">$1,482,910</span>
+          </a>
+          <a class="index-row" href="#access" data-code="GBP / USD" data-vol="$892,104" data-sub="98.9% matched &middot; 142 ms median">
+            <span class="index-row__title">British Pound to US Dollar</span>
+            <span class="index-row__meta">GBP / USD</span>
+            <span class="index-row__meta">142 ms</span>
+            <span class="index-row__num">$892,104</span>
+          </a>
+          <a class="index-row" href="#access" data-code="EUR / CHF" data-vol="$410,551" data-sub="99.7% matched &middot; 96 ms median">
+            <span class="index-row__title">Euro to Swiss Franc</span>
+            <span class="index-row__meta">EUR / CHF</span>
+            <span class="index-row__meta">96 ms</span>
+            <span class="index-row__num">$410,551</span>
+          </a>
+          <a class="index-row" href="#access" data-code="USD / JPY" data-vol="$214,320" data-sub="99.9% matched &middot; 104 ms median">
+            <span class="index-row__title">US Dollar to Japanese Yen</span>
+            <span class="index-row__meta">USD / JPY</span>
+            <span class="index-row__meta">104 ms</span>
+            <span class="index-row__num">$214,320</span>
+          </a>
         </div>
       </div>
     </section>
 
-    <section class="band" id="access">
+    <!-- BAYMARD SINGLE-COLUMN SANDBOX FORM -->
+    <section class="form-band" id="access">
       <div class="wrap form-grid">
-        <div class="band-head" style="margin-bottom:0;">
+        <div class="form-copy">
           <h2>Request a sandbox ledger</h2>
-          <p>Test reconciliation rules against sample multi-currency batches in under ten minutes. No sales call required to inspect the schema.</p>
+          <p>Test deterministic matching rules against sample multi-currency batches in under ten minutes. No sales call required to inspect the schema.</p>
         </div>
         <div class="form-card">
           <form id="accessForm" novalidate>
@@ -469,7 +696,6 @@
               <input id="company" name="company" type="text" autocomplete="organization" placeholder="Northstar Treasury">
             </div>
             <button type="submit" class="btn btn-primary" style="width:100%;">Request sandbox access</button>
-            <p class="form-note">Sample dataset included. Cancel or delete anytime.</p>
             <div class="form-status" id="formStatus" role="status" aria-live="polite"></div>
           </form>
         </div>
@@ -477,63 +703,314 @@
     </section>
   </main>
 
-  <footer>
-    <div class="wrap foot-inner">
-      <span>Ledgerline &copy; 2026</span>
-      <div class="foot-links">
-        <a href="#pipeline">Workflow</a>
-        <a href="#corridors">Corridors</a>
-        <a href="#access">Access</a>
+  <div class="cursor-preview" id="cursorPreview" aria-hidden="true">
+    <div class="cp-code" id="cpCode">USD / EUR</div>
+    <div class="cp-main" id="cpVol">$1,482,910</div>
+    <div class="cp-sub" id="cpSub">99.4% matched &middot; 118 ms median</div>
+  </div>
+
+  <!-- MONUMENTAL DARK FOOTER -->
+  <footer class="monument-footer on-dark">
+    <div class="wrap">
+      <div class="foot-grid">
+        <div>
+          <div style="font-weight:500; font-size:15px; letter-spacing:-0.02em;">Ledgerline</div>
+          <p class="foot-desc">Multi-currency payout reconciliation and audit-ready settlement exports for finance teams.</p>
+        </div>
+        <div class="foot-col">
+          <h3>Product</h3>
+          <a href="#specimen">Settlement queue</a>
+          <a href="#specimen">Rule matcher</a>
+          <a href="#corridors">Corridors</a>
+        </div>
+        <div class="foot-col">
+          <h3>Resources</h3>
+          <a href="#access">Schema overview</a>
+          <a href="#access">CAMT.053 guide</a>
+          <a href="#access">Sandbox access</a>
+        </div>
+        <div class="foot-col">
+          <h3>Contact</h3>
+          <a href="#access">Request sandbox</a>
+          <a href="#top">Back to top</a>
+        </div>
+      </div>
+      <div class="foot-legal">
+        <span>Ledgerline &copy; 2026</span>
+        <span>Deterministic treasury reconciliation</span>
+      </div>
+    </div>
+    <div class="footer-horizon">
+      <canvas id="footerCanvas" aria-hidden="true"></canvas>
+      <div class="wrap">
+        <div class="footer-wordmark">ledgerline</div>
       </div>
     </div>
   </footer>
 
   <script>
-    const buttons = document.querySelectorAll('.seg button');
-    const rows = document.querySelectorAll('#ledgerRows tr');
-    const meta = document.getElementById('queueMeta');
-    const kpiRate = document.getElementById('kpiRate');
-    const kpiVol = document.getElementById('kpiVol');
-    const kpiExc = document.getElementById('kpiExc');
-    const stats = {
-      ALL: { rate: '99.4%', vol: '$2,999,885', exc: '1', label: '4 batches' },
-      USD: { rate: '99.8%', vol: '$1,697,230', exc: '0', label: '2 batches' },
-      EUR: { rate: '96.2%', vol: '$410,551', exc: '1', label: '1 batch' },
-      GBP: { rate: '98.9%', vol: '$892,104', exc: '0', label: '1 batch' }
-    };
-    buttons.forEach((btn) => {
+    // 1. Static 96x96 monochrome surface micro-grain (generated once)
+    (function initSurfaceGrain() {
+      try {
+        const s = 96, c = document.createElement('canvas');
+        c.width = s; c.height = s;
+        const ctx = c.getContext('2d');
+        if (!ctx) return;
+        const img = ctx.createImageData(s, s), d = img.data;
+        for (let i = 0; i < s * s; i++) {
+          let x = ((i + 11) * 374761393) | 0;
+          x = ((x ^ (x >> 13)) * 1274126177) | 0;
+          const r = ((x ^ (x >> 16)) >>> 0) / 4294967295;
+          const k = i * 4;
+          if (r > 0.5) { d[k] = 240; d[k + 1] = 244; d[k + 2] = 242; d[k + 3] = Math.round((r - 0.5) * 2 * 10); }
+          else { d[k] = 0; d[k + 1] = 0; d[k + 2] = 0; d[k + 3] = Math.round((0.5 - r) * 2 * 14); }
+        }
+        ctx.putImageData(img, 0, 0);
+        document.documentElement.style.setProperty('--surface-grain', 'url(' + c.toDataURL('image/png') + ')');
+      } catch {}
+    })();
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isFinePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+    // 2. Act I Bounded Retina Ordered-Dither Telemetry Canvas (C-infinity periodic loop)
+    (function initTelemetryCanvas() {
+      const canvas = document.getElementById('telemetryCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const bayer4 = [
+        [0, 8, 2, 10],
+        [12, 4, 14, 6],
+        [3, 11, 1, 9],
+        [15, 7, 13, 5]
+      ];
+      let w = 0, h = 0, dpr = 1, raf = 0, inView = true;
+      let ptrX = 0.5, ptrY = 0.5;
+
+      function resize() {
+        const r = canvas.getBoundingClientRect();
+        dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth <= 640 ? 2 : 1.5);
+        w = Math.max(1, Math.round(r.width));
+        h = Math.max(1, Math.round(r.height));
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw(0);
+      }
+
+      function draw(sec) {
+        const theta = (sec / 10) * Math.PI * 2;
+        ctx.fillStyle = '#0d1214';
+        ctx.fillRect(0, 0, w, h);
+
+        const cell = window.innerWidth <= 640 ? 10 : 12;
+        const cols = Math.ceil(w / cell);
+        const rows = Math.ceil(h / cell);
+        const pxShift = (ptrX - 0.5) * 0.4;
+        const pyShift = (ptrY - 0.5) * 0.25;
+
+        for (let gy = 0; gy < rows; gy++) {
+          const vn = gy / rows;
+          for (let gx = 0; gx < cols; gx++) {
+            const un = gx / cols;
+            const wave1 = Math.sin(un * Math.PI * 3.0 + theta + pxShift * 2.0) * 0.14;
+            const wave2 = Math.cos(un * Math.PI * 5.0 - theta * 2.0) * 0.06;
+            const ridge = 0.52 + wave1 + wave2 + pyShift * 0.25;
+            const dist = Math.abs(vn - ridge);
+            let luma = Math.max(0, 1 - dist * 3.4);
+            luma += Math.max(0, (vn - ridge) * 0.42);
+            const thr = (bayer4[gy & 3][gx & 3] + 0.5) / 16;
+            if (luma > thr) {
+              const hot = dist < 0.06;
+              ctx.fillStyle = hot ? 'rgba(54, 194, 159, 0.88)' : 'rgba(241, 243, 242, 0.28)';
+              const sz = hot ? 4 : 3;
+              ctx.fillRect(gx * cell + 3, gy * cell + 3, sz, sz);
+            }
+          }
+        }
+
+        // Crisp corridor reference nodes
+        const nodes = [
+          { u: 0.16, lbl: 'USD/EUR' },
+          { u: 0.42, lbl: 'GBP/USD' },
+          { u: 0.68, lbl: 'EUR/CHF' },
+          { u: 0.86, lbl: 'USD/JPY' }
+        ];
+        ctx.font = '500 10px "IBM Plex Mono", monospace';
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          const nx = n.u * w;
+          const ny = (0.52 + Math.sin(n.u * Math.PI * 3.0 + theta + pxShift * 2.0) * 0.14 + Math.cos(n.u * Math.PI * 5.0 - theta * 2.0) * 0.06 + pyShift * 0.25) * h;
+          ctx.strokeStyle = 'rgba(54, 194, 159, 0.42)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(nx, ny, 9, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = '#36c29f';
+          ctx.beginPath();
+          ctx.arc(nx, ny, 3, 0, Math.PI * 2);
+          ctx.fill();
+          if (w > 460) {
+            const tw = ctx.measureText(n.lbl).width;
+            ctx.fillStyle = 'rgba(13, 18, 20, 0.88)';
+            ctx.fillRect(nx + 12, ny - 8, tw + 10, 16);
+            ctx.fillStyle = 'rgba(241, 243, 242, 0.94)';
+            ctx.fillText(n.lbl, nx + 17, ny + 3.5);
+          }
+        }
+      }
+
+      let last = 0;
+      const startT = performance.now();
+      function tick(now) {
+        if (!inView || document.hidden || prefersReduced) { raf = 0; return; }
+        if (now - last >= 32) {
+          draw((now - startT) / 1000);
+          last = now;
+        }
+        raf = requestAnimationFrame(tick);
+      }
+
+      const io = new IntersectionObserver(([e]) => {
+        inView = e.isIntersecting;
+        if (inView && !document.hidden && !prefersReduced && !raf) raf = requestAnimationFrame(tick);
+        else if (!inView && raf) { cancelAnimationFrame(raf); raf = 0; }
+      }, { threshold: 0.05 });
+
+      if (isFinePointer) {
+        canvas.addEventListener('pointermove', (e) => {
+          const r = canvas.getBoundingClientRect();
+          ptrX = (e.clientX - r.left) / r.width;
+          ptrY = (e.clientY - r.top) / r.height;
+        }, { passive: true });
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && inView && !prefersReduced && !raf) raf = requestAnimationFrame(tick);
+      });
+      new ResizeObserver(resize).observe(canvas);
+      resize();
+      io.observe(canvas);
+    })();
+
+    // 3. Footer Seamless Topographic Contour Canvas (destination-in edge melt)
+    (function initFooterCanvas() {
+      const canvas = document.getElementById('footerCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      function draw() {
+        const r = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth <= 640 ? 2 : 1.5);
+        const w = Math.max(1, Math.round(r.width));
+        const h = Math.max(1, Math.round(r.height));
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        for (let line = 0; line < 7; line++) {
+          ctx.beginPath();
+          const base = h * (0.28 + line * 0.11);
+          for (let x = 0; x <= w; x += 24) {
+            const t = x / w;
+            const y = base + Math.sin(t * Math.PI * 2.2 + line * 0.7) * 26 + Math.cos(t * Math.PI * 4.5 - line * 0.4) * 10;
+            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = line === 2 ? 'rgba(54, 194, 159, 0.34)' : 'rgba(241, 243, 242, 0.10)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+        ctx.globalCompositeOperation = 'destination-in';
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, 'rgba(0,0,0,0)');
+        g.addColorStop(0.45, 'rgba(0,0,0,0.65)');
+        g.addColorStop(1, 'rgba(0,0,0,1)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      new ResizeObserver(draw).observe(canvas);
+      draw();
+    })();
+
+    // 4. Expanding 3-Panel Accordion (0px CLS)
+    const accShell = document.getElementById('accShell');
+    const accBtns = document.querySelectorAll('[data-acc-btn]');
+    const accPanels = document.querySelectorAll('[data-panel]');
+    accBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
-        const cur = btn.dataset.cur;
-        buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-        rows.forEach((r) => {
-          r.hidden = !(cur === 'ALL' || r.dataset.cur === cur);
+        const idx = btn.dataset.accBtn;
+        accShell.dataset.active = idx;
+        accPanels.forEach((p) => {
+          const on = p.dataset.panel === idx;
+          p.dataset.expanded = String(on);
+          p.querySelector('.acc-trigger').setAttribute('aria-expanded', String(on));
         });
-        const s = stats[cur];
-        kpiRate.textContent = s.rate;
-        kpiVol.textContent = s.vol;
-        kpiExc.textContent = s.exc;
-        meta.textContent = `Dec 30, 2026 \u00B7 ${s.label}`;
       });
     });
 
+    // 5. Constant-weight Currency Filter Tabs
+    const curBtns = document.querySelectorAll('.seg-d button');
+    const rows = document.querySelectorAll('#ledgerRows tr');
+    curBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cur = btn.dataset.cur;
+        curBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        rows.forEach((r) => { r.hidden = !(cur === 'ALL' || r.dataset.cur === cur); });
+      });
+    });
+
+    // 6. Sibling-Dimming Corridor Floating Preview (fine pointer only, native OS cursor)
+    if (isFinePointer) {
+      const preview = document.getElementById('cursorPreview');
+      const cpCode = document.getElementById('cpCode');
+      const cpVol = document.getElementById('cpVol');
+      const cpSub = document.getElementById('cpSub');
+      let tx = 0, ty = 0, cx = 0, cy = 0, active = false, pRaf = 0;
+
+      function glide() {
+        cx += (tx - cx) * 0.16;
+        cy += (ty - cy) * 0.16;
+        preview.style.transform = `translate3d(${Math.round(cx + 22)}px, ${Math.round(cy - 36)}px, 0)`;
+        if (active || Math.abs(tx - cx) > 0.5 || Math.abs(ty - cy) > 0.5) pRaf = requestAnimationFrame(glide);
+        else pRaf = 0;
+      }
+      document.querySelectorAll('.index-row').forEach((row) => {
+        row.addEventListener('pointerenter', (e) => {
+          cpCode.textContent = row.dataset.code;
+          cpVol.textContent = row.dataset.vol;
+          cpSub.textContent = row.dataset.sub;
+          tx = cx = e.clientX; ty = cy = e.clientY;
+          active = true;
+          preview.classList.add('is-visible');
+          if (!pRaf) pRaf = requestAnimationFrame(glide);
+        });
+        row.addEventListener('pointermove', (e) => { tx = e.clientX; ty = e.clientY; });
+        row.addEventListener('pointerleave', () => {
+          active = false;
+          preview.classList.remove('is-visible');
+        });
+      });
+    }
+
+    // 7. Baymard Single-Column Form Validation
     const form = document.getElementById('accessForm');
     const email = document.getElementById('email');
     const emailErr = document.getElementById('emailErr');
     const formStatus = document.getElementById('formStatus');
-    const validateEmail = () => {
+    const checkEmail = () => {
       const v = email.value.trim();
       const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
       email.setAttribute('aria-invalid', String(!ok && v.length > 0));
       emailErr.textContent = ok || v.length === 0 ? '' : 'Enter a valid work email address.';
       return ok;
     };
-    email.addEventListener('blur', validateEmail);
-    email.addEventListener('input', () => {
-      if (email.getAttribute('aria-invalid') === 'true') validateEmail();
-    });
+    email.addEventListener('blur', checkEmail);
+    email.addEventListener('input', () => { if (email.getAttribute('aria-invalid') === 'true') checkEmail(); });
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      if (!validateEmail()) {
+      if (!checkEmail()) {
         email.setAttribute('aria-invalid', 'true');
         if (!emailErr.textContent) emailErr.textContent = 'Work email is required.';
         email.focus();

@@ -154,3 +154,14 @@ Always wrap in `@media (prefers-reduced-motion: no-preference)`. Guard descender
 - **NumberFlow digit slots:** Reserve for live KPIs, pricing toggles, and counters (`tabular-nums`, `650-800ms cubic-bezier(0.22, 1, 0.36, 1)`).
 - **Hover vertical roll:** Stack two identical labels inside `overflow: hidden; height: 1.2em;`, translate `-50%` over `340ms cubic-bezier(0.16, 1, 0.3, 1)`.
 - **Pointer-radius scramble:** Mono flourishes (`<= 18` chars) only under `@media (hover: hover) and (pointer: fine)`; never scramble body copy, H1s, or buttons.
+
+## 6. 2025-2026 Native CSS Baseline Check
+
+| Feature | Baseline Status | Usage Rule |
+| :--- | :--- | :--- |
+| `oklch()` & relative color `oklch(from ...)` | Widely Available | Safe directly in production tokens & hover shifts |
+| `@starting-style` + `allow-discrete` | Widely Available | Native smooth entry/exit for dialogs & popovers |
+| `font-optical-sizing: auto` | Widely Available | Halve negative display tracking when enabled |
+| `animation-timeline: scroll()/view()` | Newly Available | Gate with `@supports` + `prefers-reduced-motion` |
+| `@view-transition` / `anchor-name` | Newly Available | Progressive enhancement with static fallback |
+| `interpolate-size: allow-keywords` | Limited (Chromium) | Opt-in enhancement only; snap-to-auto safe fallback |

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>anti-slop-ui: Live Before / After Comparison</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: #0e1113; color: #f1f3f2; font-family: "Inter", system-ui, sans-serif; }
+    body { display: flex; flex-direction: column; overflow: hidden; }
+    .bar {
+      height: 56px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      border-bottom: 1px solid rgba(241, 243, 242, 0.12); background: #0e1113; flex-shrink: 0;
+    }
+    .bar-left { display: flex; align-items: center; gap: 12px; }
+    .title { font-size: 14px; font-weight: 500; letter-spacing: -0.02em; }
+    .score {
+      font-family: "IBM Plex Mono", monospace; font-size: 11px; padding: 4px 8px; border-radius: 999px;
+      background: rgba(54, 194, 159, 0.16); color: #7ae5c8; font-variant-numeric: tabular-nums;
+    }
+    .score-bad { background: rgba(239, 100, 100, 0.16); color: #fca5a5; }
+    .modes { display: inline-flex; padding: 3px; border-radius: 9px; background: #151a1e; border: 1px solid rgba(241, 243, 242, 0.12); gap: 2px; }
+    .modes button {
+      height: 30px; padding: 0 12px; border: 0; border-radius: 6px;
+      background: transparent; color: rgba(241, 243, 242, 0.7);
+      font-family: "Inter", sans-serif; font-size: 12px; font-weight: 500; cursor: pointer;
+    }
+    .modes button[aria-pressed="true"] { background: #f1f3f2; color: #0e1113; }
+    .bar-right { display: flex; align-items: center; gap: 8px; }
+    .cmd-btn, .gh-link {
+      height: 32px; padding: 0 12px; border-radius: 7px; font-size: 12px; font-weight: 500;
+      display: inline-flex; align-items: center; text-decoration: none; cursor: pointer; white-space: nowrap;
+    }
+    .cmd-btn {
+      font-family: "IBM Plex Mono", monospace; background: #151a1e; color: #f1f3f2;
+      border: 1px solid rgba(241, 243, 242, 0.18);
+    }
+    .gh-link { background: #36c29f; color: #0e1113; border: 0; }
+    .stage { position: relative; flex: 1; overflow: hidden; background: #000; }
+    iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+    #afterFrame { clip-path: inset(0 0 0 50%); }
+    .divider {
+      position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px;
+      background: #f1f3f2; z-index: 10; cursor: ew-resize; touch-action: none;
+    }
+    .handle {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 44px; height: 44px; border-radius: 999px;
+      background: #0e1113; border: 2px solid #f1f3f2; color: #f1f3f2;
+      display: flex; align-items: center; justify-content: center;
+      font-family: "IBM Plex Mono", monospace; font-size: 13px; user-select: none;
+    }
+    .corner-tag {
+      position: absolute; bottom: 16px; z-index: 9; pointer-events: none;
+      font-family: "IBM Plex Mono", monospace; font-size: 11px; padding: 6px 10px; border-radius: 999px;
+      background: rgba(14, 17, 19, 0.86); border: 1px solid rgba(241, 243, 242, 0.18); color: #f1f3f2;
+    }
+    .corner-tag--l { left: 16px; }
+    .corner-tag--r { right: 16px; }
+    .stage[data-mode="before"] #afterFrame,
+    .stage[data-mode="before"] .divider,
+    .stage[data-mode="before"] .corner-tag--r { display: none; }
+    .stage[data-mode="after"] #afterFrame { clip-path: inset(0 0 0 0); }
+    .stage[data-mode="after"] #beforeFrame,
+    .stage[data-mode="after"] .divider,
+    .stage[data-mode="after"] .corner-tag--l { display: none; }
+    @media (max-width: 720px) {
+      .cmd-btn, .score { display: none; }
+      .bar { gap: 8px; padding: 0 10px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="bar">
+    <div class="bar-left">
+      <span class="title">anti-slop-ui</span>
+      <span class="score score-bad">Before: 0/100</span>
+      <span class="score">After: 100/100</span>
+    </div>
+    <div class="modes" role="group" aria-label="Comparison view">
+      <button type="button" data-mode="split" aria-pressed="true">Split</button>
+      <button type="button" data-mode="before" aria-pressed="false">Before</button>
+      <button type="button" data-mode="after" aria-pressed="false">After</button>
+    </div>
+    <div class="bar-right">
+      <button type="button" class="cmd-btn" id="copyCmd">npx skills add rayeeene/anti-slop-ui</button>
+      <a class="gh-link" href="https://github.com/rayeeene/anti-slop-ui" target="_blank" rel="noreferrer">GitHub</a>
+    </div>
+  </header>
+
+  <main class="stage" id="stage" data-mode="split">
+    <iframe id="beforeFrame" src="./before.html" title="Before anti-slop-ui demo"></iframe>
+    <iframe id="afterFrame" src="./after.html" title="After anti-slop-ui demo"></iframe>
+    <div class="divider" id="divider" role="slider" aria-label="Before and after split divider" aria-valuemin="5" aria-valuemax="95" aria-valuenow="50" tabindex="0">
+      <div class="handle">&harr;</div>
+    </div>
+    <span class="corner-tag corner-tag--l">BEFORE &middot; AI SLOP</span>
+    <span class="corner-tag corner-tag--r">AFTER &middot; ANTI-SLOP-UI v1.1</span>
+  </main>
+
+  <script>
+    const stage = document.getElementById('stage');
+    const afterFrame = document.getElementById('afterFrame');
+    const divider = document.getElementById('divider');
+    let dragging = false;
+
+    function setPct(pct) {
+      const clamped = Math.max(5, Math.min(95, pct));
+      afterFrame.style.clipPath = `inset(0 0 0 ${clamped}%)`;
+      divider.style.left = `${clamped}%`;
+      divider.setAttribute('aria-valuenow', String(Math.round(clamped)));
+    }
+    divider.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      divider.setPointerCapture(e.pointerId);
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const r = stage.getBoundingClientRect();
+      setPct(((e.clientX - r.left) / r.width) * 100);
+    });
+    window.addEventListener('pointerup', () => { dragging = false; });
+    divider.addEventListener('keydown', (e) => {
+      const cur = Number(divider.getAttribute('aria-valuenow')) || 50;
+      if (e.key === 'ArrowLeft') setPct(cur - 5);
+      if (e.key === 'ArrowRight') setPct(cur + 5);
+    });
+
+    document.querySelectorAll('.modes button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stage.dataset.mode = btn.dataset.mode;
+        document.querySelectorAll('.modes button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      });
+    });
+
+    const copyCmd = document.getElementById('copyCmd');
+    copyCmd.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText('npx skills add rayeeene/anti-slop-ui');
+        const old = copyCmd.textContent;
+        copyCmd.textContent = 'Copied install command';
+        setTimeout(() => { copyCmd.textContent = old; }, 1600);
+      } catch {}
+    });
+  </script>
+</body>
+</html>
