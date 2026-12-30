@@ -107,6 +107,15 @@ Never treat "don't clone" as "ignore a reference's best ideas." Extract a refere
 
 **Mandatory `templates/` Consumption:** On `Experience` and `Persuade` builds, import or adapt zero-dependency modules directly from `templates/modules/` and `templates/shaders/` (`smooth-scroll-bridge.js`, `ascii-cursor-field.js`, `cursor-light-stage.js`, `odometer-number.js`, `dot-matrix-loader.js`, `static-grain.js`, `bayer-dither.glsl`) instead of writing weak inline throwaway scripts.
 
+## 2.8 Real-World Production Safeguards
+
+Close these 4 failure modes on every production and showcase build:
+
+1. **Divergent 3-Concept Ideation:** Before writing layout code, briefly sketch **3 genuinely different spatial architectures** (for example, centered architectural poster monolith, asymmetric split workbench, full-bleed editorial frame) and commit to the strongest domain-native concept in the Reference Grounding Block. Never reflexively emit the first safe `50/50` hero + 3-card row.
+2. **Brownfield Asset Inventory, Real Media & Anti-Crude-SVG Rule:** On existing repos, inspect `public/`, `assets/`, or `static/` first so real brand marks and product images are never ignored. Where photography or atmospheric backdrops belong, never leave a dead solid-color rectangle: capture real `2x` UI screenshots, generate grounded plates, or source verified `HTTP 200` watermark-free photography (Unsplash/Pexels/Wikimedia) matching the palette. Restrict inline `<svg>` strictly to simple geometric brand marks, hairlines/dividers, and tiny micro-glyphs; never hand-code complex scenes, characters, or illustrations in raw inline SVG (use `Lucide`, `Phosphor`, or `Tabler` for UI icons and Canvas/WebGL or real media for rich scenes).
+3. **True 3D Volume vs. Flat 2D Math:** When building a 3D, point-cloud, or pixel-art centerpiece, implement real 3D projection matrices or Euler rotation, directional Lambertian plus rim lighting, painter's Z-depth sorting, and radial edge melt into the canvas background. Never draw 2 flat 2D arcs inside a bordered box pretending to be 3D.
+4. **Font-Load Proof (`document.fonts`), Zero Dead Chrome & Mobile Fold Ergonomics:** Verify every declared web `font-family` resolves with `status === 'loaded'` in `document.fonts` (valid `<link>`, `@import`, or local `@font-face`, zero silent Arial/Times fallback). Wire every visible button, tab, toggle, link, and form control to real choreographed state transitions (zero dead `href="#"` or no-op click handlers). On mobile (`390px`/`360px`/`320px`), clamp hero visual height (`<= 220-260px` or re-order visual below the CTA on `<= 640px`) so the Hero H1 and primary CTA sit cleanly inside the first fold.
+
 ## 3. Non-Monolith Archetype Blueprints (Choose 1, Never Clone One Studio)
 
 Every site must commit to **one** structurally distinct archetype. Do not default to the Dark Architectural Monolith on every project:

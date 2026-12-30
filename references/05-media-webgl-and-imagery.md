@@ -14,6 +14,11 @@ Capture real running apps at **`deviceScaleFactor: 2` (`2880x1800`)**, lossless 
 | Customer logos, testimonials, headshots, certs, metrics | **Never fabricate** | Uncanny faces + FTC 16 CFR Part 465 liability |
 | Grounded context/hardware/still-life plates | **Generate (recipes below)** | Indistinguishable after grain + palette lock |
 
+> **Real Media & Anti-Crude-SVG Safeguards:**
+> - **Brownfield Inventory First:** Inspect `public/`, `assets/`, or `static/` before sourcing new media so real logos and product imagery are never skipped.
+> - **No Dead Solid-Color Placeholders:** Where photography or atmospheric backdrops belong, use real `2x` UI captures, image generation, or verified `HTTP 200` watermark-free photography (Unsplash/Pexels/Wikimedia) matching the palette.
+> - **Anti-Crude-SVG Rule:** Inline `<svg>` is strictly for simple geometric brand marks, hairlines/dividers, or tiny micro-glyphs. Never hand-code complex scenes, characters, or illustrations in raw inline SVG; use `Lucide`, `Phosphor`, or `Tabler` for UI icons and Canvas/WebGL or real media for rich visuals.
+
 ## 2. Why Generic AI Still-Life Plates Look Sterile (5-Point Diagnosis)
 
 1. **Zero grounded surface:** Floating objects on endless dead-white sweeps scream render slop. Anchor subjects on weathered timber, matte slate, cotton paper, or neutral plaster.
