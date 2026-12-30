@@ -2,6 +2,8 @@
 
 Load this file when building or auditing buttons, segmented tabs, cards, dense tables, charts, forms, modals, toasts, pricing pages, empty states, onboarding, or search.
 
+> **Component Sourcing Rule:** Hand-craft product-defining components (hero specimens, tables, accordions, segmented switches, cards, nav chrome) directly from the exact geometry and motion math below. For complex accessible primitives (dialogs, popovers, comboboxes, drawers, toasts, command palettes, menus), reuse existing repo libraries or vetted 100% free MIT/Apache OSS (`Radix UI`, `Base UI`, `shadcn/ui`, `React Aria`, `Ariakit`, `Sonner`, `Vaul`, `cmdk`) restyled strictly to the chosen Archetype tokens. Never recommend paid UI kits. See the full matrix in [06-flagship-studio-craft.md](./06-flagship-studio-craft.md).
+
 ## 1. Concentric Border-Radius Math
 
 Nested rounded corners must share one center point: `R_inner = max(0px, R_outer - padding - borderWidth)`. Never reuse equal radii on parent and child when `padding > 0`.

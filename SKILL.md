@@ -29,6 +29,11 @@ Generic cleanup only gets you to the next sterile template. `anti-slop-ui` bridg
 | **Creative Studio** | `#F6F6F3` / `#ECEAE3` / `#141412` | `#C86A28` (single volt) | `Inter Tight` + `IBM Plex Mono` | Grounded plate, static grain |
 | **Consumer Warm** | `#FDFBF7` / `#F4EFE6` / `#1F1B16` | `#B84A32` or `#2F6F4E` | `Plus Jakarta Sans` + `DM Mono` | Tactile flat-lay, warm rule |
 
+## Build vs. Open-Source Component Rule
+
+- **Bespoke craft from `references/`:** Hand-craft product-defining components (hero specimens, tables, accordions, segmented switches, cards, nav chrome, canvases) using the exact spacing, radius, and motion math in `references/`.
+- **Vetted free open-source primitives (MIT/Apache only):** For complex accessible primitives (dialogs, popovers, comboboxes, drawers, toasts, command palettes, menus), prefer what is already in the stack or lightweight OSS (`Radix UI`, `Base UI`, `shadcn/ui`, `React Aria`, `Ariakit`, `Sonner`, `Vaul`, `cmdk`), restyled strictly to the chosen Archetype's semantic tokens. Never ship unstyled defaults and never recommend paid UI kits.
+
 ## Brownfield / Existing Repo Safety Protocol
 
 When working inside an existing codebase:
@@ -54,13 +59,15 @@ When working inside an existing codebase:
    - **Heavy slop (`<= 65/100`):** Run all 9 passes below.
    - **Light slop (`66-91/100`):** Polish mode; preserve brand identity and fix only flagged violations.
    - **Already craft (`>= 92/100`):** Report plainly, suggest 2-3 micro-refinements, and stop.
-4. **Lock Mode (`A` or `B`) + 5-Line Direction** (ban filler words: *clean, modern, sleek, minimal, premium*):
+4. **Pick 1 Archetype + Lock Mode (`A` or `B`) + 5-Line Direction + Exclusions** (ban filler words: *clean, modern, sleek, minimal, premium*):
+   - **Archetype (choose 1 of 6, never mix all):** `(1)` Warm Editorial / Serif Magazine, `(2)` Crisp DevTool / Terminal Bento, `(3)` Tactile Daylight / Hardware, `(4)` Swiss Typographic / Stark 0-4px Grid, `(5)` Product-First Peeking SaaS, `(6)` Dark Architectural Monolith.
    - **Product:** 1 plain sentence (what it does, for whom).
    - **Character:** 2-3 concrete words (e.g., `exact, dry, ledger-calm`).
    - **World / Material:** physical realm setting neutral tint and surface feel.
-   - **Living Moments (1-2):** exact elements carrying richness (e.g., ordered-dither telemetry canvas, expanding 3-panel specimen).
-   - **Signature (1):** one subtle detail unique to this product (e.g., settlement dot, keycaps, sibling-dimming index).
-5. **Pause for confirmation:** Present the baseline scorecard, Mode, and Direction before editing. Skip the wait ONLY when explicitly told to proceed immediately.
+   - **Living Moments (1-2 max):** exact elements carrying richness (**max 1-2 signature craft motifs per site; never stack all 6**).
+   - **Signature (1):** one subtle detail unique to this product (e.g., settlement dot, keycaps, index numeral).
+   - **Explicit Exclusions (`>= 3` required):** list at least 3 signature patterns you will **NOT** use on this site (e.g., `No floating pill nav, no dark polarity flip, no + corner ticks, no cropped mega-footer`).
+5. **Pause for confirmation:** Present the baseline scorecard, Archetype, Mode, Direction, and Exclusions before editing. Skip the wait ONLY when explicitly told to proceed immediately.
 
 ### Phase 2: 9 Sequential Craft Passes
 

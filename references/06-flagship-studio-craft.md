@@ -30,13 +30,22 @@ Like practical-effects filmmaking, flagship web craft rejects weightless CGI cli
 3. **Mutate 1 to 2 Product-Native Signatures:** Never copy a reference's palette or layout verbatim. Mutate 1-2 structural elements so they come from the product's physical world (e.g., an ordered-dither telemetry canvas for a ledger, a live binary inspector for a font tool, a horizontal expanding accordion for a multi-product studio).
 4. **Cut Every Gratuitous Effect:** Remove any glow, bounce, cursor blob, or `whileInView` fade-up that does not serve comprehension or pacing. Practical honesty beats cheap spectacle.
 
-## 3. 3-Act Editorial Pacing (Mode B)
+## 3. Non-Monolith Archetype Blueprints (Choose 1, Never Clone One Studio)
 
-- **Act I (Opening Frame / Hook):** Immediate visual tension above `900px`: compressed display H1 (`2.5-5x` body), two-tone inline thesis (`<= 480px`), `1` primary + `<= 1` secondary action, `tabular-nums` telemetry rail, and 1 peeking interactive specimen or grounded Canvas/WebGL centerpiece.
-- **Act II (Proof & Immersion):** Intentional lighting/polarity flip (`light -> dark`), deterministic static `96x96` surface micro-grain, `1px` hairlines with `+` corner ticks, and interactive evidence (expanding accordion or tab-to-stage specimen with real `tabular-nums` tables).
-- **Act III (Resolution & Afterimage):** Return to calm daylight or transition into a quiet sibling-dimming architectural index, followed by a crisp conversion form or monumental closing footer whose wordmark lingers in memory.
+Every site must commit to **one** structurally distinct archetype. Do not default to the Dark Architectural Monolith on every project:
 
-## 4. Six Copy-Ready Signature Craft Patterns
+| Archetype | Nav Chrome | Radii & Depth | Surface Rhythm | Hero Structure | Footer |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **1. Warm Editorial / Serif Magazine** | `56-64px` full-width hairline topbar | `0-8px` sharp, `1px` rules, flat | Single warm bone/paper canvas | Serif H1 + `408-480px` narrow lead + candid photo plate | Compact `316-390px` colophon |
+| **2. Crisp DevTool / Terminal Bento** | `56px` sticky bar + optional `Cmd+K` | `4-8px` radii, `0-2px` fused bento seams | Single cool charcoal or light canvas | Technical H1 + keycap CTA + `32px` `0ms` controls | Compact hairline index |
+| **3. Tactile Daylight / Hardware** | `56-64px` transparent-to-solid topbar | `8px` warm-volt CTA, subtle contact shadow | Sunlit linen, stone, or paper (no dark monolith slabs) | Natural-light real-surface photography + calm H1 | Warm calm directory (`360-520px`) |
+| **4. Swiss Typographic / Stark Grid** | `22-36px` fixed micro-mono edge bars | **`0-4px` sharp**, zero drop shadows | Stark matte white or charcoal + `1` volt ink | Staggered `col-start-2` display type + dotted rules | Minimal typographic colophon |
+| **5. Product-First Peeking SaaS** | `56px` full-width hairline bar (no floating pill) | `8-16px` concentric UI bezel | Single light or dark polarity | `35/50` split with live interactive product peeking above `900px` | Compact `320-420px` utility footer |
+| **6. Dark Architectural Monolith** | `44-48px` frosted pill dock | `16-24px` concentric, static `96x96` grain | `1-2` intentional light/dark polarity flips | Act I -> II -> III film pacing + 1 bounded canvas | Monumental `560-840px` footer |
+
+## 4. A-La-Carte Signature Craft Motifs (Pick 1-2 Max — NEVER Stack All 6)
+
+> **Anti-Clone Warning:** Combining all 6 motifs below on every project creates a recognizable single-studio clone template. Treat this section strictly as an **a-la-carte menu**. Pick **1 or 2 motifs** that belong to the product's world, and explicitly exclude at least 3 others in Phase 1.
 
 ### Pattern 1: Polarity Flip + Zero-Lag Static `96x96` Surface Micro-Grain
 Never use fullscreen `position: fixed; mix-blend-mode` or live SVG `feTurbulence` overlays (they tank scroll FPS). Generate one deterministic `96x96` PNG tile on load and apply `background-image: var(--surface-grain); background-size: 96px 96px;` strictly on dark polarity bands:
@@ -129,7 +138,20 @@ Blend dark footer canvases (topographic contours, subtle horizon grain) smoothly
 }
 ```
 
-## 5. Scroll & GPU Sovereignty Rules
+## 5. Component Sourcing Matrix (Craft From `references/` vs. Vetted Free OSS)
+
+Never reinvent fragile keyboard/focus primitives from scratch, and never recommend paid UI kits. Respect the Brownfield rule (reuse what the repo already ships before adding a package):
+
+| Component Category | Strategy | Recommended Source (100% Free MIT/Apache) |
+| :--- | :--- | :--- |
+| Hero specimens, live tables, cards, segmented controls, accordions, nav chrome, canvases | **Craft bespoke** | Build directly from exact spacing, radius, and motion specs in `references/01-06` |
+| Dialogs / modals, popovers, dropdown menus, tooltips | **Use OSS primitive** | `Radix UI`, `Base UI`, `React Aria`, or `Ariakit` (restyled to Archetype tokens) |
+| Comboboxes / `Cmd+K` command palettes | **Use OSS primitive** | `cmdk`, `Ariakit`, or `React Aria` (zero unstyled default themes) |
+| Swipeable drawers / mobile sheets | **Use OSS primitive** | `Vaul` (iOS curve `[0.32, 0.72, 0, 1]`, `44x44px` drag handle) |
+| Stacking toasts | **Use OSS primitive** | `Sonner` (`3` visible, `4000ms` lifetime, `Undo` action) |
+| Styled copy-paste component starter (React/Tailwind) | **Use OSS primitive** | `shadcn/ui` v4 (`data-slot` contracts, always re-tokenized to chosen Archetype) |
+
+## 6. Scroll & GPU Sovereignty Rules
 
 - Precompute all section offsets inside `measureLayout()` on init, `document.fonts.ready`, `resize`, and `ResizeObserver(document.body)`.
 - **Never** call `getBoundingClientRect()` or mutate `:root` CSS variables inside scroll handlers.
