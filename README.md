@@ -15,7 +15,7 @@ An open-source AI coding skill that eliminates AI-generated UI slop and lifts in
    - `scripts/profile-motion.mjs` - Live Scroll FPS, CLS, LCP, long tasks (`>50ms`), canvas blankness, sticky runway budget, and optional `--record` WebM capture.
    - `scripts/extract-dna.mjs` - Live URL Design DNA extractor powering the Nolan Method (study canon, lock grounded physics, mutate 1-2 product-native signatures).
    - `scripts/prep-media.mjs` - FFmpeg optimizer for scroll-scrubbed WebP frame sequences (`manifest.json` + `poster.webp`) and muted web videos (`H.264 + WebM + poster.webp`).
-2. **Cinema & Studio Engine (`templates/`):** 8 zero-dependency, MIT-licensed vanilla ES modules (`smooth-scroll-bridge`, `scroll-sequence`, `webgl-image-plane`, `split-text`, `inertia-gallery`, `page-transition`, `micro-audio`, `static-grain`) plus 4 production GLSL shaders (`scroll-bend`, `bayer-dither`, `ink-reveal`, `ascii-luma`).
+2. **Cinema & Studio Engine (`templates/`):** 7 zero-dependency, MIT-licensed vanilla ES modules (`smooth-scroll-bridge`, `scroll-sequence`, `webgl-image-plane`, `split-text`, `inertia-gallery`, `page-transition`, `static-grain`) plus 4 production GLSL shaders (`scroll-bend`, `bayer-dither`, `ink-reveal`, `ascii-luma`).
 3. **Dual-Mode Craft & Anti-Clone Guardrails:** Routes dashboards/tools to **Mode A** (calm mathematical restraint, `0ms` list hover) and launches/studios to **Mode B** (3-Act film pacing, Scroll-Beat Storyboard, 6 structurally different Archetypes, `>= 3` Explicit Exclusions).
 4. **Brownfield / Existing Repo Safety:** Detects React/Next.js/Vue/Svelte, Tailwind v3/v4, and shadcn/Radix tokens and maps passes onto existing systems without clobbering business logic or adding unnecessary dependencies.
 5. **Progressive Disclosure:** `SKILL.md` stays lean (under 160 lines) and routes agents selectively across 7 focused reference guides and `templates/README.md`.
@@ -110,8 +110,8 @@ anti-slop-ui/
 │   ├── 06-flagship-studio-craft.md       # Mode A/B matrix, Nolan Protocol, 6 flagship signature patterns
 │   └── 07-cinema-studio-engine.md        # Mode B storyboards, cut grammar, image sequences, SplitText, guardrails
 ├── templates/
-│   ├── README.md                         # Index and usage snippets for 8 modules + 4 shaders
-│   ├── modules/                          # 8 zero-dependency MIT vanilla ES modules
+│   ├── README.md                         # Index and usage snippets for 7 modules + 4 shaders
+│   ├── modules/                          # 7 zero-dependency MIT vanilla ES modules
 │   └── shaders/                          # 4 production GLSL vertex/fragment shaders
 ├── scripts/
 │   ├── audit-slop.mjs                    # Executable Playwright DOM/CSS linter v2 (13 checks)

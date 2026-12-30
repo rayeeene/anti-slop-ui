@@ -34,7 +34,7 @@ jobs:
             const refFiles = fs.readdirSync("references").filter((f) => f.endsWith(".md"));
             if (refFiles.length < 7) throw new Error(`Expected >= 7 reference files, found ${refFiles.length}`);
             const modules = fs.readdirSync("templates/modules").filter((f) => f.endsWith(".js"));
-            if (modules.length !== 8) throw new Error(`Expected 8 template modules, found ${modules.length}`);
+            if (modules.length !== 7) throw new Error(`Expected 7 template modules, found ${modules.length}`);
             for (const m of modules) {
               execFileSync(process.execPath, ["--check", path.join("templates/modules", m)], { stdio: "inherit" });
             }

@@ -14,7 +14,6 @@ All modules support `prefers-reduced-motion: reduce` and expose a clean `destroy
 | `split-text.js` | Accessible SplitText (`aria-label` safe, `0.12em` descender guard, `ResizeObserver`) | `const split = splitText(el, { type: 'words' });` `split.elements.forEach((n, i) => n.style.transitionDelay = \`\${i * 28}ms\`); split.revert();` |
 | `inertia-gallery.js` | Pointer + touch drag gallery with velocity momentum and keyboard arrows | `const gal = createInertiaGallery({ container, track });` `gal.scrollToIndex(1); gal.destroy();` |
 | `page-transition.js` | View Transitions API helper with curtain-wipe fallback | `const tx = createPageTransition();` `await tx.run(() => swapView());` |
-| `micro-audio.js` | Opt-in (`muted: true` default) Web Audio click/hover synthesizer (`±4%` jitter) | `const sfx = createMicroAudio({ muted: true });` `sfx.setMuted(false); sfx.play('click'); sfx.destroy();` |
 | `static-grain.js` | Zero-lag deterministic `96x96` monochrome noise tile into `--surface-grain` | `const tile = applyStaticGrain({ target: document.documentElement, opacity: 0.045 });` `/* CSS: background-image: var(--surface-grain); */` |
 
 ## GLSL Shaders (`templates/shaders/`)

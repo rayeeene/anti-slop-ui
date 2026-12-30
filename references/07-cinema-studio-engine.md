@@ -102,4 +102,3 @@ Return to `0deg` with damped interpolation inside `requestAnimationFrame`. Zero 
 - **Mobile & Reduced-Motion Flatten:** Collapse sticky pinned scenes to clean static vertical stacks below `900px` and when `matchMedia('(prefers-reduced-motion: reduce)').matches` is true.
 - **Scroll Loop Discipline:** Precompute all layout bounds in `measureLayout()` (init, `fonts.ready`, `ResizeObserver`). Never call `getBoundingClientRect()` or mutate `:root` variables inside scroll listeners.
 - **FPS Target:** Target `>= 55fps` average during continuous scroll (`scripts/profile-motion.mjs`). Target `CLS <= 0.05` (ideally `0.000`).
-- **Sound Discipline:** Web Audio micro-interactions (`templates/modules/micro-audio.js`) MUST default to `muted: true`, unlock only after explicit user gesture, and never download external `.mp3`/`.wav` assets.

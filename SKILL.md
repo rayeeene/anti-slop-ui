@@ -112,5 +112,5 @@ Pass criteria before reporting done:
 | [references/04-motion-and-micro-physics.md](./references/04-motion-and-micro-physics.md) | Tuning hover latency, Lenis/scroll runways, drawers, toasts, tooltips, or reduced-motion |
 | [references/05-media-webgl-and-imagery.md](./references/05-media-webgl-and-imagery.md) | Capturing screenshots, writing photo prompts, grading grain/duotone, or building WebGL |
 | [references/06-flagship-studio-craft.md](./references/06-flagship-studio-craft.md) | Directing **Mode B** flagships, Nolan mutations, static grain, dither canvases, or monumental footers |
-| [references/07-cinema-studio-engine.md](./references/07-cinema-studio-engine.md) | **Mode B** scroll-beat storyboards, frame-sequence scrubbing, GLSL shaders, SplitText, inertia drag, or audio |
+| [references/07-cinema-studio-engine.md](./references/07-cinema-studio-engine.md) | **Mode B** scroll-beat storyboards, frame-sequence scrubbing, GLSL shaders, SplitText, or inertia drag |
 | [templates/README.md](./templates/README.md) | Copying zero-dependency ES modules (`templates/modules/`) or GLSL shaders (`templates/shaders/`) for Mode B |
