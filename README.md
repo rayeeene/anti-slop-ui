@@ -29,23 +29,26 @@ An open-source AI coding skill and CLI toolkit for web UI/UX engineering. It pai
 ## Key Capabilities in `v1.1.4`
 
 1. **6-Tool CLI Suite (`schemaVersion: 3.0.0`, all support `--help`, `--version`, `--json`):**
-   - `scripts/pick-design.mjs` - Randomized or seeded Theme & Template Mixer pulling 1 of **12 WCAG-AA-verified UI themes**, 1 of **20 Heroes**, 1 of **18 Living Centerpieces**, 1 of **14 Pricing** layouts, 1 of **16 Footers**, and 3 of **18 Micro-Components** (`--mode`, `--seed`, `--css`, `--list`) so agents stop repeating one dry layout.
-   - `scripts/lint-static.mjs` - Zero-dependency static linter (`<200ms`, no browser) for HTML/CSS/SCSS/JSX/TSX/Vue/Svelte with reasoned suppressions (`antislop-ignore-next-line <rule> -- <reason>`) and opt-in `--style` em/en-dash advisory (excluded from default score).
-   - `scripts/audit-slop.mjs` - Playwright + `axe-core` `4.10.3` live browser auditor v3 with 6 hard gates, keyboard/focus probe, universal color contrast, `320/360/390/1440` reflow, and honesty checks.
-   - `scripts/profile-motion.mjs` - Lab motion & interaction profiler (positive content gate, session-window CLS, TTFB/FCP/LCP, INP click-to-next-paint proxy, canvas activity, reduced-motion loop check, `--device`, `--throttle`, `--mode`, `--interact`).
-   - `scripts/extract-dna.mjs` - Live URL / file Design DNA extractor with shadow-DOM traversal, bounded SPA settle, `--tokens css|dtcg`, and `--init-design DESIGN.md` project memory scaffolding.
-   - `scripts/prep-media.mjs` - FFmpeg optimizer for scroll-scrubbed WebP frame sequences (`manifest.json` + `poster.webp`) and muted web videos (`hero.mp4` + `WebM` + `poster.webp`) with atomic temp-dir swap and `ffprobe` validation.
-2. **124 Audited `pixlpin.com` Patterns & Anti-Dry Living Craft:**
+   - `scripts/pick-design.mjs` - Polarity-coherent randomized or seeded Theme & Template Mixer pulling 1 of **12 WCAG-AA-verified UI themes**, 1 of **20 Heroes**, 1 of **18 Living Centerpieces**, 1 of **14 Pricing** layouts, 1 of **16 Footers**, and 3 of **18 Micro-Components** (`--mode`, `--seed`, `--css` with full blueprint comment, `--list`) so agents stop repeating one dry layout.
+   - `scripts/lint-static.mjs` - Zero-dependency static linter (`<200ms`, no browser) for HTML/CSS/SCSS/JSX/TSX/Vue/Svelte with multiline opening-tag parsing, `file-module-cors` detection, reasoned suppressions (`antislop-ignore-next-line <rule> -- <reason>`), and opt-in `--style` em/en-dash advisory (excluded from default score).
+   - `scripts/audit-slop.mjs` - Playwright + `axe-core` `4.10.3` live browser auditor v3 with 6 hard gates, keyboard/focus probe, universal color contrast, `320/360/390/1440` reflow (including mobile `innerClips` and `targets<24px`), `empty-visual-box` advisory, and honesty checks.
+   - `scripts/profile-motion.mjs` - Lab motion & interaction profiler (positive content gate, session-window CLS, TTFB/FCP/LCP, INP click-to-next-paint proxy, canvas activity, reduced-motion loop check, `--device desktop|mobile|both`, `--runs N` median aggregation, `--throttle`, `--mode`, `--interact`).
+   - `scripts/extract-dna.mjs` - Live single- or multi-URL (`url1 url2 ...`) Design DNA extractor & synthesizer with `--screenshot`, shadow-DOM traversal, bounded SPA settle, live button hover probe, nav scroll-morph check, CSS scroll timelines, role-separated corner radii (`button`/`pill`/`card`/`input`/`section`), typography separation, dropdown triggers, feature/dashboard grids, `--tokens css|dtcg`, and `--init-design DESIGN.md` Reference Fidelity Lock.
+   - `scripts/prep-media.mjs` - FFmpeg optimizer for scroll-scrubbed WebP frame sequences (`manifest.json` + `poster.webp`) and muted web videos (`hero.mp4` + `WebM` + `poster.webp`) with `--out .` guard, atomic temp-dir swap (plus Windows `EPERM`/`EXDEV` copy fallback), and `ffprobe` validation.
+2. **Smart Director Intake & Anti-Single-Studio-Clone Guardrails:**
+   - On vague prompts (`"unslop my website"`) with no reference URLs, `DESIGN.md`, or explicit direction, asks 3-4 quick plain-English multiple-choice questions (with *"Surprise me"* using fresh random entropy). Skips immediately when references, `DESIGN.md`, or style choices are already provided.
+   - Bans single-studio dark-monolith defaults, the Text-Left/3D-Right hero reflex, unused `templates/modules/` dumps, and blank JS-dependent placeholders.
+3. **124 Audited `pixlpin.com` Patterns & Anti-Dry Living Craft:**
    - Adds **68 freshly audited entries** (18 living/WebGL/ASCII/particle/shader effects, 14 heroes, 10 pricing, 10 footers, 16 micro-components & distinct UI themes) on top of the 56 existing patterns.
-3. **4 Contextual Modes & 6 Surgical Sub-Commands:**
+4. **4 Contextual Modes & 6 Surgical Sub-Commands:**
    - Modes: `Operate`, `Persuade`, `Read`, `Experience` (scroll-runway budgets apply to `Experience` only).
    - Sub-commands: `audit`, `polish`, `bolder`, `quieter`, `harden`, `distill`.
-4. **14 Cited References (`references/`):**
+5. **14 Cited References (`references/`):**
    - Every reference includes a `## Sources & Method` section with URLs, access dates, and explicit labels (`measured`, `observed snapshot`, `house preference`).
-5. **Living-UI & Cinema Engine (`templates/`):**
+6. **Living-UI & Cinema Engine (`templates/`):**
    - **11** zero-dependency MIT vanilla ES modules (`smooth-scroll-bridge`, `scroll-sequence`, `webgl-image-plane`, `split-text`, `inertia-gallery`, `page-transition`, `static-grain`, `ascii-cursor-field`, `cursor-light-stage`, `odometer-number`, `dot-matrix-loader`), **6** GLSL shaders (`scroll-bend`, `bayer-dither`, `ink-reveal`, `ascii-luma`, `liquid-glass-refract`, `ray-traced-emitters`), and optional post-edit agent lint hook snippets (`templates/hooks/`).
-6. **Golden Test Suite (`npm test`):**
-   - Runs repo hygiene (line limit, links, syntax, token-boundary leak scan, zero literal `U+2013`/`U+2014` dashes), static-lint unit tests, CLI contract checks, mathematical WCAG AA contrast checks across all **12 themes**, `demo/before.html` & `demo/after.html`, 13 adversarial fixtures, and `prep-media.mjs` tests in CI on both `ubuntu-latest` and `windows-latest`.
+7. **Golden Test Suite (`npm test`, 24 tests):**
+   - Runs repo hygiene (line limit, links, syntax, token-boundary leak scan, zero literal `U+2013`/`U+2014` dashes), static-lint unit tests, multiline JSX & `file-module-cors` checks, self-linted `templates/modules/`, CLI contract checks, polarity-coherent `pick-design` & WCAG AA contrast checks across all **12 themes**, multi-URL `extract-dna` synthesis, `profile-motion --device both --runs 2`, `empty-visual-box`, `demo/before.html` & `demo/after.html`, 13 adversarial fixtures, and `prep-media.mjs` tests in CI on both `ubuntu-latest` and `windows-latest`.
 
 ---
 
@@ -82,12 +85,14 @@ node scripts/lint-static.mjs demo/after.html --json --style
 node scripts/audit-slop.mjs demo/after.html --strict --fold demo/after-fold.png --mobile-shot demo/after-mobile.png
 node scripts/audit-slop.mjs https://your-site.com --json --fail-under 90
 
-# 3. Lab motion & interaction profiler
+# 3. Lab motion & interaction profiler (single or dual device, median across N runs)
 node scripts/profile-motion.mjs demo/after.html --strict --json
+node scripts/profile-motion.mjs demo/after.html --device both --runs 2 --json
 node scripts/profile-motion.mjs https://your-site.com --mode experience --record ./scroll-preview.webm
 
-# 4. Design DNA token export & DESIGN.md project memory
-node scripts/extract-dna.mjs https://zed.dev --tokens css
+# 4. Single- or multi-URL Design DNA extraction, screenshot & DESIGN.md project memory
+node scripts/extract-dna.mjs https://cursor.com --screenshot ref-fold.png --tokens css
+node scripts/extract-dna.mjs https://cursor.com https://linear.app https://zed.dev --json
 node scripts/extract-dna.mjs demo/after.html --tokens dtcg
 node scripts/extract-dna.mjs demo/after.html --init-design DESIGN.md
 
@@ -117,9 +122,9 @@ Both demo pages represent a **fictional** product (**Kestrel**) and are used pur
 | Gate: `contrast` (desktop + mobile sRGB) | `FAIL` (`4` fails down to `1.19:1`) | `PASS` (`0` fails across sampled nodes) |
 | Gate: `reflow` (`1440/390/360/320` + spacing) | `FAIL` (`+414px` to `+484px` mobile overflow) | `PASS` (`0px` overflow at all 4 widths) |
 | Gate: `runtime` (first-party errors & images) | `PASS` (`0` errors) | `PASS` (`0` errors) |
-| Gate: `content` (`>= 80` visible chars) | `PASS` (`713` chars) | `PASS` (`2957` chars) |
+| Gate: `content` (`>= 80` visible chars) | `PASS` (`713` chars) | `PASS` (`3660` chars) |
 
-Lab `profile-motion.mjs` snapshot on `demo/after.html` (desktop, headless Chromium): `score=100/100`, `CLS=0.0114` (house `<= 0.05`, field CWV `<= 0.1`), `INP proxy=9ms`, `LCP=876ms`, `avgFps=144`, `0%` dropped frames, `1/1` active canvas, `rmRunningInfinite=0`.
+Lab `profile-motion.mjs` snapshot on `demo/after.html` (desktop, headless Chromium): `score=100/100`, `CLS=0.0022` (house `<= 0.05`, field CWV `<= 0.1`), `INP proxy=0ms`, `avgFps=147`, `0%` dropped frames, `2/2` active canvases, `rmRunningInfinite=0`.
 
 ---
 
@@ -128,7 +133,7 @@ Lab `profile-motion.mjs` snapshot on `demo/after.html` (desktop, headless Chromi
 ```text
 anti-slop-ui/
 ├── SKILL.md                              # Lean entrypoint (<=160 lines): 4 modes, 6 sub-commands, DESIGN.md, gates
-├── README.md                             # Honest docs, limits, 5 CLIs, v3 fictional demo scorecard
+├── README.md                             # Honest docs, limits, 6 CLIs, v3 fictional demo scorecard
 ├── THIRD_PARTY_NOTICES.md                # MPL-2.0 attribution for vendored axe-core 4.10.3
 ├── package.json                          # ESM manifest v1.1.4 + bin entries + npm test/lint/bench
 ├── config/
@@ -183,4 +188,4 @@ MIT (`vendor/axe.min.js` is MPL-2.0; see [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_
 
 ---
 
-Built by cadril (https://cadril.pages.dev)
+Built by [cadril](https://cadril.pages.dev) · X: [@rayenehjm](https://x.com/rayenehjm)
