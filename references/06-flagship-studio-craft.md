@@ -32,50 +32,48 @@ Like practical-effects filmmaking, flagship web craft rejects weightless CGI cli
 
 ## 2.5 Anti-Wireframe Richness Checklist (`house preference`)
 
-Passing hygiene gates alone can yield flat, timid, wireframe-looking pages or narrow centered box-in-box templates. On `Persuade` and `Experience` builds, apply these 5 concrete engineering rules before shipping:
+> **Anti-Single-Studio-Clone Law:** The dark-obsidian + warm-cream + `36px` rounded polarity slabs + italic serif H1 accent + `96x96` grain + 3D/Bayer canvas + cropped monumental dark wordmark combo is **ONE option (Archetype 6)**, never the universal default. Never apply dark slabs, `96x96` grain, floating pill navs, or cropped dark wordmarks onto themes that exclude them.
 
-1. **Full-Bleed Room Flip vs. Floating Dark Box (Container Math):** Dark polarity flips and flagship finales must own the full viewport width (`100vw` edge-to-edge), never float like cramped `960-1240px` dark rectangles inside giant empty side gutters. Keep content aligned inside a `1280-1360px` inner container:
+Passing hygiene gates alone can yield flat, timid, wireframe-looking pages or narrow centered box-in-box templates. On `Persuade` and `Experience` builds, apply these 5 archetype-neutral engineering rules before shipping:
+
+1. **Single-Polarity Discipline First (Full-Bleed Only If Flipping):** Keep single-polarity themes (`alabaster-devtool`, `warm-editorial-linen`, `swiss-ochre-grid`, `botanical-daylight`, `hardware-glass-atelier`, `high-contrast-poster`, `nordic-slate-ledger`, `tactile-ceramic`) cleanly single-polarity using subtle surface steps and `1px` hairlines. **Only if** the chosen theme/concept explicitly uses a dark polarity flip must that band own full viewport width (`100vw` edge-to-edge) with a `1280-1360px` inner container instead of floating like a cramped dark rectangle inside wide side gutters:
 ```css
-/* DO: Full-bleed polarity room with architectural shoulder radii */
+.band-inner { width: 100%; max-width: 1320px; margin: 0 auto; padding-inline: clamp(1.25rem, 4vw, 3rem); }
+/* Optional ONLY for Archetype 6 (Dark Architectural Monolith) polarity-flip rooms: */
 .band-dark {
   position: relative;
   width: 100%;
-  border-radius: 36px 36px 0 0; /* or 0 0 36px 36px / 0 */
   background-color: var(--dark-bg);
   background-image: var(--surface-grain);
   background-size: 96px 96px;
   padding-block: clamp(5.5rem, 10vw, 9.5rem);
 }
-.band-dark::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
-  background: radial-gradient(ellipse 68% 36% at 50% 0%, rgba(255, 255, 255, 0.05), transparent 72%);
-}
-.band-inner { width: 100%; max-width: 1320px; margin: 0 auto; padding-inline: clamp(1.25rem, 4vw, 3rem); }
-/* DO NOT: max-width: 1240px floating dark card surrounded by 100px+ empty light margins */
 ```
-2. **Typographic Counterpoint Budget (`<= 1-2` Moments Per Page):** Pair compressed display sans (`-0.035em` tracking, `line-height: 0.98-1.05`) with `Instrument Serif` or `Newsreader` italic accent words strictly **1 to 2 times per page** (Hero or Manifesto only). Render all remaining section headings (`H2`/`H3`) in pure compressed Display Sans plus `tabular-nums` mono telemetry. Repeating italic serif on 4 or 5 consecutive headings turns an editorial accent into a mechanical gimmick:
+2. **Archetype-Native Typography (Optional Counterpoint Budget `<= 1-2`):** Follow the picked Theme's `fontPair` (grotesk + mono for DevTools/Swiss, serif + sans for Editorial/Botanical, stark neo-grotesk for Poster, mono + grotesk for Terminal). Do NOT inject italic serif accent words into every H1; reserve them strictly for editorial themes where they fit, capped at `<= 1-2` focal moments per page:
 ```css
 h1, h2 { letter-spacing: -0.035em; line-height: 1.0; text-wrap: balance; }
+/* Optional editorial counterpoint only (never default on DevTool/Swiss/Terminal): */
 .serif-em { font-family: "Instrument Serif", "Newsreader", Georgia, serif; font-style: italic; font-weight: 400; letter-spacing: -0.015em; font-size: 1.08em; }
 ```
-3. **Cohesive Finale Architecture:** Merge the Pre-Footer CTA and Footer into **one continuous full-bleed dark floor** (or match one coherent Footer archetype `F1`-`F6` from `references/08-pixlpin-section-patterns.md`). Never glue an isolated floating dark CTA box separated by empty light paper above a tiny disconnected white footer.
-4. **Physical Recessed Depth, Macro-Rhythm & Volumetric Canvas Centerpieces:** Use tactile recessed `.well` containers (zero neon glow), generous section padding (`padding-block: clamp(5.5rem, 10vw, 9.5rem);`), and atmospheric dark-framed `20px` Retina `2x` canvas centerpieces (volumetric point-clouds, cursor-tracked directional light, coordinate rails, `C-infinity` continuous periodic trig loop, `IntersectionObserver` pause, and static `prefers-reduced-motion: reduce` fallback):
+3. **Theme-Matched Footer Architecture:** Match the picked Footer archetype `F1`-`F16` from `config/design-catalog.json` and `references/08-pixlpin-section-patterns.md` (compact `320-380px` colophon, enclosed Swiss `1px` table grid, 4-column utility directory, OR full-bleed dark finale). Never glue an isolated floating dark CTA box above a tiny disconnected white footer, and never force a cropped dark monumental wordmark onto light, utility, or editorial sites.
+4. **Real Depth Per Act Using the Archetype's Native Medium:** Use generous section padding (`padding-block: clamp(5.5rem, 10vw, 9.5rem);`) and give each Act real visual weight matching its archetype: layered `2x` product UI windows on SaaS/DevTools, grounded natural-light photography on Editorial/Daylight sites, exposed modular hairline grids on Swiss builds, tactile recessed `.well` hardware depth, or a volumetric Retina `2x` canvas only when the picked Living Moment calls for one:
 ```css
 .well {
   background: var(--surface-alt);
   border: 1px solid var(--border-strong);
-  border-radius: 10px;
+  border-radius: var(--radius-base, 8px);
   box-shadow: inset 0 1px 2px rgba(17, 18, 20, 0.08), 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 ```
-5. **5-Point Visual Self-Critique Checklist (Post-Audit Screenshot Diff Rubric):** After `lint-static.mjs`, `audit-slop.mjs` v3, and `profile-motion.mjs` pass, inspect `after-full.png` (`1440x900`) and `after-mobile.png` (`390x844`) line by line:
+5. **6-Point Visual Self-Critique Checklist (Post-Audit Screenshot Diff Rubric):** After `lint-static.mjs`, `audit-slop.mjs` v3, and `profile-motion.mjs` pass, inspect `after-full.png` (`1440x900`) and `after-mobile.png` (`390x844`) line by line:
 | Check | Fail Signal | Required Fix |
 | :--- | :--- | :--- |
-| **1. Spatial Authority** | Dark bands or finales float inside wide empty side gutters | Expand polarity bands to `100%` viewport width with `1280-1360px` inner grid |
+| **1. Spatial Authority** | Polarity flip bands (if used) float inside wide empty side gutters | Expand full-bleed bands to `100%` viewport width with `1280-1360px` inner grid |
 | **2. Macro-Rhythm** | Cramped stacked divider bands `< 72px` desktop padding | Open vertical rhythm to `clamp(5.5rem, 10vw, 9.5rem)` (`120-152px` desktop) |
-| **3. Type Restraint** | Italic serif or highlight accent repeated on 3+ headings | Keep counterpoint to `<= 1-2` focal moments; use pure Display Sans elsewhere |
-| **4. Visual Depth** | Flat single-letter diagram or bare white wireframe box | Ground each Act with layered `2x` UI proof, recessed `.well` depth, or volumetric canvas |
-| **5. Finale Cohesion** | Orphan floating dark CTA box above a tiny disconnected footer | Unify Pre-Footer + Footer on one continuous full-bleed floor or archetype `F1`-`F6` |
+| **3. Type Restraint** | Italic serif or highlight accent forced onto non-editorial headings | Match the picked Theme's `fontPair`; keep any counterpoint to `<= 1-2` moments |
+| **4. Visual Depth** | Flat single-letter diagram or bare wireframe box | Ground each Act with real `2x` UI proof, natural-light photo, or picked centerpiece |
+| **5. Footer Cohesion** | Orphan floating dark CTA box above a tiny disconnected footer | Match the picked Footer archetype `F1`-`F16` and Theme polarity cleanly |
+| **6. Anti-Clone Fidelity** | Defaulted to dark obsidian + `36px` slabs + italic serif + grain + cropped dark wordmark despite picking another theme | Rebuild to strictly obey the picked Theme's polarity, chrome, `fontPair`, and Exclusions |
 
 ## 2.6 Autonomous Art-Director Mindset (Killing Disguised AI Slop)
 
@@ -90,22 +88,21 @@ Avoiding neon blobs is not enough. Sterile `1px` wireframe boxes, generic SaaS s
 4. **Directed Physical Motion Grammar:** Ban random `fade-up` spam, bounce curves, and unmotivated 2D hover hops. Restrict animation to purposeful physical/optical mechanics: damped cursor-tracked directional light (`lerp 0.06`), `C-infinity` continuous periodic drift, scroll-velocity-coupled depth, and `0ms` instant data-row highlight vs. `180ms` tactile button detent.
 5. **Mandatory Draft-1-to-Draft-2 Elevation Loop:** Treat the first build that passes CLI audits as **Draft 1**, never the ship artifact. Inspect `1440x900` and `390x844` renders, name the **2 weakest or most template-looking sections**, execute real structural/lighting/depth upgrades in **Draft 2**, and re-run all 3 CLIs before reporting done.
 
-## 2.7 Creative Reference Transmutation Playbook & Unboxed 3D Rule
+## 2.7 Creative Reference Transmutation Playbook (All Archetypes)
 
-Never treat "don't clone" as "ignore a reference's best ideas." Extract a reference's structural energy and **transmute** each pillar natively into the target product's world:
+Never treat "don't clone" as "ignore a reference's best ideas," and never transmute every reference into the same dark monolith. Match each pillar to the **picked Archetype and Theme polarity**:
 
-| Pillar | Reference Motif (Anonymized) | Domain-Native Transmutation Example |
-| :--- | :--- | :--- |
-| **1. Sculptural Hero Motif** | 3D pixel-art hand reaching into canvas | 3D pixel-art **Tracking Eye** for an audit tool, or dithered **Prism** for analytics, floating freely in the void |
-| **2. Interactive Product Stage** | Layered desktop IDE workbench over atmosphere | Real interactive domain workbench over atmospheric depth with live state transitions |
-| **3. Architectural Transitions** | Hard flat light/dark cut | Full-bleed `100vw` polarity shifts with sculpted `28-36px` outer shoulder corners (`0 0 36px 36px` / `36px 36px 0 0`) |
-| **4. Scroll Choreography** | Banned `opacity: 0->1` fade-up spam | Scroll-driven 3D camera zoom/tilt & velocity parallax via `templates/modules/smooth-scroll-bridge.js` |
-| **5. Action Choreography** | Raw abrupt `innerHTML` swap | Scan beam sweep + `dot-matrix-loader.js` status -> staggered row decode -> `odometer-number.js` roll |
-| **6. Button Silhouettes** | Generic flat rectangles everywhere | Deliberate hierarchy: `rounded-full` pill primary CTAs with arrow micro-shift, recessed keycaps, or Swiss hairlines |
+| Pillar | Editorial / Daylight Example | DevTool / Swiss Example | Dark Cinema Example (Archetype 6 only) |
+| :--- | :--- | :--- | :--- |
+| **1. Hero Focal Anchor** | Natural-light editorial photo plate + calm masthead | Peeking live product window or exposed hairline grid | Unboxed 3D/shader/dither centerpiece melting into dark void |
+| **2. Interactive Proof Stage** | Tabbed photo lookbook or live calculator card | Interactive table, CLI replay, or `Cmd+K` workbench | Layered desktop workbench over atmospheric framing |
+| **3. Section Transitions** | Generous whitespace + subtle `1px` linen hairlines | Crisp `0-6px` hairline rules or `1px` surface steps | Full-bleed `100vw` polarity flip (optional `28-36px` shoulders) |
+| **4. Motion Grammar** | Gentle calm reveals & tactile page rhythm | `0ms` instant row hover, crisp `120-180ms` state snaps | Scroll-coupled 3D camera depth & velocity parallax |
+| **5. Control Geometry** | `4-10px` solid ink/terracotta/forest buttons | `0px` Swiss sharp blocks or `6px` beveled buttons | `6px` matte or `999px` pill CTAs (only when picked) |
 
-**Unboxed 3D Rule:** Any 3D, point-cloud, WebGL, or Bayer-dithered centerpiece MUST bleed organically into the surrounding viewport background (radial/alpha edge melt, zero visible outer border, zero rectangular card box shadow). Trapping a sculpture inside a bordered box turns a studio centerpiece into a generic widget.
+**Unboxed 3D Rule (When 3D Is Picked):** Whenever a 3D, point-cloud, WebGL, or Bayer-dithered centerpiece IS part of the picked Hero/Effect, let it bleed organically into the surrounding canvas background (radial/alpha edge melt, zero visible outer border, zero rectangular box shadow).
 
-**Mandatory `templates/` Consumption:** On `Experience` and `Persuade` builds, import or adapt zero-dependency modules directly from `templates/modules/` and `templates/shaders/` (`smooth-scroll-bridge.js`, `ascii-cursor-field.js`, `cursor-light-stage.js`, `odometer-number.js`, `dot-matrix-loader.js`, `static-grain.js`, `bayer-dither.glsl`) instead of writing weak inline throwaway scripts.
+**Conditional `templates/` Consumption:** Import or adapt zero-dependency modules from `templates/modules/` and `templates/shaders/` **only when the picked Living Moment calls for them** (never force `static-grain.js`, `ascii-cursor-field.js`, `dot-matrix-loader.js`, or `odometer-number.js` onto themes that exclude them).
 
 ## 2.8 Real-World Production Safeguards
 
@@ -128,6 +125,12 @@ Every site must commit to **one** structurally distinct archetype. Do not defaul
 | **4. Swiss Typographic / Stark Grid** | `22-36px` fixed micro-mono edge bars | **`0-4px` sharp**, zero drop shadows | Stark matte white or charcoal + `1` volt ink | Staggered `col-start-2` display type + dotted rules | Minimal typographic colophon |
 | **5. Product-First Peeking SaaS** | `56px` full-width hairline bar (no floating pill) | `8-16px` concentric UI bezel | Single light or dark polarity | `35/50` split with live interactive product peeking above `900px` | Compact `320-420px` utility footer |
 | **6. Dark Architectural Monolith** | `44-48px` frosted pill dock | `16-24px` concentric, static `96x96` grain | `1-2` intentional light/dark polarity flips | Act I -> II -> III film pacing + 1 bounded canvas | Monumental `560-840px` footer |
+
+### 4 Concrete Non-Monolith Mini-Recipes (Zero Dark-Slab Bleed)
+- **Warm Editorial Linen (`warm-editorial-linen`):** Single `#FAF7F2` canvas, `60px` masthead with bottom `1px solid #E2DBD0`, `Newsreader` display H1 + `46ch` lead beside a `4:5` natural-light plate (`4px` radius), flat `#FFFFFF` feature rows separated by `1px` rules, solid `#9A3412` `4px` button, compact 3-column `340px` colophon footer.
+- **Crisp Alabaster DevTool (`alabaster-devtool`):** Single `#F7F8FA` canvas, `56px` sticky white hairline topbar with `Cmd+K` search pill, `Inter` H1 (`-0.03em`) above a peeking `#FFFFFF` app window (`1px solid #DDE1E9`, `6px` radius, `0ms` row hover), solid `#1D4ED8` `6px` button, compact 4-column utility footer.
+- **Stark `0px` Swiss Grid (`swiss-ochre-grid`):** Single `#F6F2E9` canvas, exposed `1px solid #CFC7B8` outer & inner grid rails, strictly `border-radius: 0px`, zero drop shadows, zero blur, sharp rectangular `#9A4A10` or `#141414` buttons, `IBM Plex Mono` coordinate tags, enclosed `1px` Swiss table footer.
+- **Tactile Daylight Hardware (`botanical-daylight` / `hardware-glass-atelier`):** Sunlit single-polarity `#F4F7F4` or `#F2F4F8` canvas, transparent-to-solid topbar, crisp natural-light hardware or product photography with soft contact shadow only, `10-14px` rounded solid button (`#0E6B4F` or `#3730A3`), calm 3-4 column directory footer.
 
 ## 4. A-La-Carte Signature Craft Motifs (Pick 1-2 Max - NEVER Stack All 6)
 

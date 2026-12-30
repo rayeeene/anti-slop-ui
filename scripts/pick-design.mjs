@@ -76,9 +76,33 @@ function filterByMode(items, mode) {
   return matched.length > 0 ? matched : items;
 }
 
-function toCss(theme) {
+function filterByModeAndPolarity(items, mode, polarity) {
+  const byMode = filterByMode(items, mode);
+  if (!polarity) return byMode;
+  const matched = byMode.filter((item) => !Array.isArray(item.polarity) || item.polarity.includes(polarity));
+  return matched.length > 0 ? matched : byMode;
+}
+
+function toCss(pick) {
+  const { theme, hero, livingEffect, pricing, footer, microComponents, exclusions } = pick;
   const p = theme.palette;
-  return `:root {\n  /* Theme: ${theme.name} (${theme.id}) */\n  --bg: ${p.bg};\n  --surface: ${p.surface};\n  --surface-subtle: ${p.surfaceSubtle};\n  --line: ${p.line};\n  --ink: ${p.ink};\n  --ink-muted: ${p.inkMuted};\n  --accent: ${p.accent};\n  --accent-ink: ${p.accentInk};\n  --radius-base: ${theme.radius};\n}`;
+  const comment = [
+    `/* === ANTI-SLOP UI BLUEPRINT (mode=${pick.mode}, seed=${pick.seed}) ===`,
+    ` * Theme:            ${theme.name} [${theme.id}] (polarity=${theme.polarity})`,
+    ` * Font Pair:        ${theme.fontPair}`,
+    ` * Chrome:           radius=${theme.radius} | btn=${theme.buttonStyle} | nav=${theme.navStyle}`,
+    ` * Footer Style:     ${theme.footerStyle}`,
+    ` * Hero:             ${hero.id} - ${hero.name}`,
+    ` * Living Moment:    ${livingEffect.id} - ${livingEffect.name} [${livingEffect.moduleOrShader}]`,
+    ` * Pricing:          ${pricing.id} - ${pricing.name}`,
+    ` * Footer:           ${footer.id} - ${footer.name}`,
+    ` * Micro-Components: ${microComponents.map((m) => `${m.id} (${m.name})`).join(', ')}`,
+    ` * Exclusions (>=3): ${exclusions.join('; ')}`,
+    ` * RULE: Strictly obey polarity, chrome, fontPair, and exclusions. Do not substitute dark-monolith defaults.`,
+    ` */`,
+  ].join('\n');
+  const vars = `:root {\n  /* Theme: ${theme.name} (${theme.id}, ${theme.polarity}) */\n  --bg: ${p.bg};\n  --surface: ${p.surface};\n  --surface-subtle: ${p.surfaceSubtle};\n  --line: ${p.line};\n  --ink: ${p.ink};\n  --ink-muted: ${p.inkMuted};\n  --accent: ${p.accent};\n  --accent-ink: ${p.accentInk};\n  --radius-base: ${theme.radius};\n}`;
+  return `${comment}\n${vars}`;
 }
 
 function main() {
@@ -111,16 +135,12 @@ function main() {
   const rng = makeRng(args.seed);
 
   const theme = pickOne(filterByMode(catalog.themes, mode), rng);
-  const hero = pickOne(filterByMode(catalog.heroes, mode), rng);
-  const livingEffect = pickOne(filterByMode(catalog.livingEffects, mode), rng);
-  const pricing = pickOne(filterByMode(catalog.pricing, mode), rng);
-  const footer = pickOne(filterByMode(catalog.footers, mode), rng);
-  const microComponents = pickMany(filterByMode(catalog.microComponents, mode), 3, rng);
-
-  if (args.css) {
-    console.log(toCss(theme));
-    process.exit(0);
-  }
+  const polarity = theme.polarity || null;
+  const hero = pickOne(filterByModeAndPolarity(catalog.heroes, mode, polarity), rng);
+  const livingEffect = pickOne(filterByModeAndPolarity(catalog.livingEffects, mode, polarity), rng);
+  const pricing = pickOne(filterByModeAndPolarity(catalog.pricing, mode, polarity), rng);
+  const footer = pickOne(filterByModeAndPolarity(catalog.footers, mode, polarity), rng);
+  const microComponents = pickMany(filterByModeAndPolarity(catalog.microComponents, mode, polarity), 3, rng);
 
   const result = {
     schemaVersion: SCHEMA_VERSION,
@@ -137,6 +157,11 @@ function main() {
     exclusions: theme.exclusions,
   };
 
+  if (args.css) {
+    console.log(toCss(result));
+    process.exit(0);
+  }
+
   if (args.json) {
     console.log(JSON.stringify(result, null, 2));
     process.exit(0);
@@ -144,6 +169,7 @@ function main() {
 
   console.log(`\n=== ANTI-SLOP UI DESIGN PICK (mode=${result.mode}, seed=${result.seed}) ===`);
   console.log(`Theme:            ${theme.name} [${theme.id}]`);
+  console.log(`  Polarity:       ${theme.polarity || 'unspecified'}`);
   console.log(`  Palette:        bg=${theme.palette.bg} surface=${theme.palette.surface} ink=${theme.palette.ink} muted=${theme.palette.inkMuted} accent=${theme.palette.accent}`);
   console.log(`  Chrome:         radius=${theme.radius} | fonts=${theme.fontPair}`);
   console.log(`  Button/Nav/Ftr: ${theme.buttonStyle} | ${theme.navStyle} | ${theme.footerStyle}`);
@@ -153,7 +179,7 @@ function main() {
   console.log(`Footer:           ${footer.id} - ${footer.name}`);
   console.log(`Micro-Components: ${microComponents.map((m) => `${m.id} (${m.name})`).join(', ')}`);
   console.log(`Exclusions (>=3): ${theme.exclusions.join('; ')}`);
-  console.log(`\nRun with --css for ready-to-paste :root variables.\n`);
+  console.log(`\nObey polarity, chrome, fontPair, and exclusions strictly. Run with --css for ready-to-paste :root tokens + blueprint.\n`);
 }
 
 main();

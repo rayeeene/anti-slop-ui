@@ -63,7 +63,7 @@ Every theme below is verified by `npm test` for `>= 4.5:1` contrast across `ink/
 | `alabaster-devtool` | Light | `#F7F8FA` / `#FFFFFF` | `#111318` / `#4A5262` | `#1D4ED8` / `#FFFFFF` | Inter + IBM Plex Mono |
 | `warm-editorial-linen` | Light | `#FAF7F2` / `#FFFFFF` | `#1A1714` / `#595249` | `#9A3412` / `#FFFFFF` | Newsreader + Inter |
 | `swiss-ochre-grid` | Light | `#F6F2E9` / `#FFFFFF` | `#141414` / `#4E4941` | `#9A4A10` / `#FFFFFF` | Inter + IBM Plex Mono |
-| `obsidian-cinema` | Dark | `#0C0E12` / `#141820` | `#F3F4F6` / `#9CA3AF` | `#D96B27` / `#0C0E12` | Inter + Newsreader + Mono |
+| `obsidian-cinema` | Dark | `#0C0E12` / `#141820` | `#F3F4F6` / `#9CA3AF` | `#D96B27` / `#0C0E12` | Inter + IBM Plex Mono |
 | `botanical-daylight` | Light | `#F4F7F4` / `#FFFFFF` | `#122019` / `#42544B` | `#0E6B4F` / `#FFFFFF` | Newsreader + Inter |
 | `neo-mono-terminal` | Dark | `#0E1114` / `#161B20` | `#EDF2F7` / `#9AA6B2` | `#34D399` / `#081410` | IBM Plex Mono + Inter |
 | `hardware-glass-atelier` | Light | `#F2F4F8` / `#FFFFFF` | `#10141C` / `#495264` | `#3730A3` / `#FFFFFF` | Inter + IBM Plex Mono |
