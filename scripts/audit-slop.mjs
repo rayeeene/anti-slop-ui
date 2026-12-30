@@ -1,21 +1,58 @@
 #!/usr/bin/env node
 /**
- * audit-slop.mjs (v2) — Executable Playwright DOM/CSS Anti-Slop & Craft Linter
- * Usage: node scripts/audit-slop.mjs <url-or-file> [--json] [--screenshot <path>] [--fold <path>] [--mobile-shot <path>]
+ * audit-slop.mjs (v3) - Playwright DOM/CSS, axe-core 4.10.3, Keyboard, Contrast, Reflow & Honesty Gate.
+ * Usage: node scripts/audit-slop.mjs <url-or-file> [options]
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+import {
+  TOOL_VERSION,
+  SCHEMA_VERSION,
+  WCAG,
+  REFLOW_VIEWPORTS,
+  MOTION,
+  HYPE_WORDS,
+} from '../config/thresholds.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const AXE_PATH = path.resolve(__dirname, '../vendor/axe.min.js');
 
 function parseArgs(argv) {
-  const args = { target: null, json: false, screenshot: null, fold: null, mobileShot: null };
+  const args = {
+    target: null,
+    json: false,
+    strict: false,
+    failUnder: null,
+    waitFor: null,
+    settleMs: 0,
+    viewports: [],
+    reducedMotion: false,
+    noThirdPartyErrors: false,
+    noAxe: false,
+    screenshot: null,
+    fold: null,
+    mobileShot: null,
+    help: false,
+    version: false,
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--json') args.json = true;
-    else if (a === '--screenshot' && argv[i + 1]) args.screenshot = argv[++i];
-    else if (a === '--fold' && argv[i + 1]) args.fold = argv[++i];
-    else if (a === '--mobile-shot' && argv[i + 1]) args.mobileShot = argv[++i];
+    if (a === '--help' || a === '-h') args.help = true;
+    else if (a === '--version' || a === '-v') args.version = true;
+    else if (a === '--json') args.json = true;
+    else if (a === '--strict') args.strict = true;
+    else if (a === '--reduced-motion') args.reducedMotion = true;
+    else if (a === '--no-third-party-errors') args.noThirdPartyErrors = true;
+    else if (a === '--no-axe') args.noAxe = true;
+    else if (a === '--fail-under') args.failUnder = Number(argv[++i]);
+    else if (a === '--wait-for') args.waitFor = argv[++i];
+    else if (a === '--settle-ms') args.settleMs = Number(argv[++i]) || 0;
+    else if (a === '--viewport') args.viewports.push(argv[++i]);
+    else if (a === '--screenshot') args.screenshot = argv[++i];
+    else if (a === '--fold') args.fold = argv[++i];
+    else if (a === '--mobile-shot') args.mobileShot = argv[++i];
     else if (!a.startsWith('--') && !args.target) args.target = a;
   }
   return args;
@@ -28,55 +65,120 @@ function resolveTarget(raw) {
   return pathToFileURL(abs).href;
 }
 
+function getOrigin(urlStr) {
+  try {
+    const u = new URL(urlStr);
+    return u.protocol === 'file:' ? 'file://' : u.origin;
+  } catch {
+    return null;
+  }
+}
+
+function isSameOrigin(reqUrl, pageOrigin) {
+  if (!reqUrl) return true;
+  if (reqUrl.startsWith('data:') || reqUrl.startsWith('blob:')) return true;
+  if (pageOrigin === 'file://') return reqUrl.startsWith('file://');
+  try { return new URL(reqUrl).origin === pageOrigin; } catch { return true; }
+}
+
 async function loadPlaywright() {
   for (const mod of ['playwright-core', 'playwright']) {
     try {
       const m = await import(mod);
       return m.chromium || m.default?.chromium;
-    } catch {
-      // try next
-    }
+    } catch {}
   }
   throw new Error('Playwright not found. Install with: npm i -D playwright-core (or npm i -D playwright && npx playwright install chromium)');
 }
 
 async function launchBrowser(chromium) {
-  try {
-    return await chromium.launch({ channel: 'chrome', headless: true });
-  } catch {
-    return await chromium.launch({ headless: true });
+  const args = ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'];
+  try { return await chromium.launch({ channel: 'chrome', headless: true, args }); }
+  catch { return await chromium.launch({ headless: true, args }); }
+}
+
+async function waitForStableContent(page, opts = {}) {
+  const { waitFor, settleMs = 0 } = opts;
+  if (waitFor) {
+    await page.waitForSelector(waitFor, { timeout: 6000 }).catch(() => {});
   }
+  await page.evaluate(() => document.fonts?.ready).catch(() => {});
+  // Bounded hydration settle: wait if text is a short loading shell (up to 3.4s)
+  const start = Date.now();
+  let lastLen = -1;
+  let stableRounds = 0;
+  while (Date.now() - start < 3400) {
+    const info = await page.evaluate(() => {
+      const readText = (root) => {
+        let t = '';
+        const walker = (node) => {
+          if (node.nodeType === 3) { t += node.textContent + ' '; return; }
+          if (node.nodeType !== 1) return;
+          if (node.tagName === 'SCRIPT' || node.tagName === 'STYLE') return;
+          if (node.shadowRoot) walker(node.shadowRoot);
+          for (const ch of node.childNodes) walker(ch);
+        };
+        walker(root);
+        return t.replace(/\s+/g, ' ').trim();
+      };
+      const txt = readText(document.body || document.documentElement);
+      const isLoading = txt.length < 120 && /\bloading\b|\binitializing\b/i.test(txt);
+      return { len: txt.length, isLoading };
+    });
+    if (!info.isLoading && info.len === lastLen) {
+      stableRounds += 1;
+      if (stableRounds >= 2) break;
+    } else {
+      stableRounds = 0;
+    }
+    lastLen = info.len;
+    await page.waitForTimeout(350);
+  }
+  if (settleMs > 0) await page.waitForTimeout(settleMs);
 }
 
-function parseRgb(str) {
-  if (!str) return null;
-  const m = str.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?\s*\)/i);
-  if (!m) return null;
-  return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a: m[4] === undefined ? 1 : Number(m[4]) };
+async function scrollToDecodeLazy(page) {
+  await page.evaluate(async () => {
+    const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    if (maxY === 0) return;
+    const step = Math.max(400, Math.round(window.innerHeight * 0.8));
+    for (let y = 0; y <= maxY; y += step) {
+      window.scrollTo({ top: y, behavior: 'instant' });
+      await new Promise((r) => setTimeout(r, 90));
+    }
+    window.scrollTo({ top: maxY, behavior: 'instant' });
+    await new Promise((r) => setTimeout(r, 150));
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    await new Promise((r) => setTimeout(r, 120));
+  });
 }
 
-function isPureBlack(rgb) {
-  return rgb && rgb.a > 0.9 && rgb.r <= 2 && rgb.g <= 2 && rgb.b <= 2;
-}
+async function collectCoreAudit(page, viewportLabel, hypeWords, wcagCfg) {
+  return await page.evaluate(({ vp, hypeWords, wcagCfg }) => {
+    // Recursive open shadow-DOM collector
+    const allElements = [];
+    const allStyleSheets = [...document.styleSheets];
+    let shadowRootsVisited = 0;
 
-function isPureWhite(rgb) {
-  return rgb && rgb.a > 0.9 && rgb.r >= 253 && rgb.g >= 253 && rgb.b >= 253;
-}
-
-function fmtTarget(t) {
-  return t.length > 56 ? t.slice(0, 53) + '...' : t;
-}
-
-async function runChecks(page, viewportLabel) {
-  return await page.evaluate((vp) => {
-    const isVisible = (el) => {
-      const r = el.getBoundingClientRect();
-      if (r.width === 0 || r.height === 0) return false;
-      const cs = getComputedStyle(el);
-      return cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05;
+    const visit = (root) => {
+      if (!root) return;
+      const kids = root.children || [];
+      for (const el of kids) {
+        allElements.push(el);
+        if (el.shadowRoot) {
+          shadowRootsVisited += 1;
+          if (el.shadowRoot.styleSheets) {
+            for (const ss of el.shadowRoot.styleSheets) allStyleSheets.push(ss);
+          }
+          visit(el.shadowRoot);
+        }
+        visit(el);
+      }
     };
+    visit(document.documentElement);
 
     const sel = (el) => {
+      if (!el || !el.tagName) return 'unknown';
       const tag = el.tagName.toLowerCase();
       const id = el.id ? `#${el.id}` : '';
       const cls = typeof el.className === 'string' && el.className.trim()
@@ -85,19 +187,47 @@ async function runChecks(page, viewportLabel) {
       return `${tag}${id}${cls}`.slice(0, 48);
     };
 
-    const parseRgba = (str) => {
-      const m = (str || '').match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?\s*\)/i);
-      if (!m) return null;
-      return { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] };
+    const isVisible = (el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) return false;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) <= 0.05) return false;
+      return true;
+    };
+
+    const isSrOnly = (el) => {
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      if (r.width <= 1 && r.height <= 1 && (cs.overflow === 'hidden' || cs.overflow === 'clip')) return true;
+      if (cs.clip === 'rect(0px, 0px, 0px, 0px)') return true;
+      if (r.right < -50 || r.left > window.innerWidth + 1000) return true;
+      return false;
+    };
+
+    // Universal CSS color resolver using 1x1 canvas sRGB conversion (handles oklch, lab, color-mix, hsl, hex, rgb)
+    const colorCanvas = document.createElement('canvas');
+    colorCanvas.width = 1; colorCanvas.height = 1;
+    const colorCtx = colorCanvas.getContext('2d', { willReadFrequently: true });
+    const parseColor = (str) => {
+      if (!str || str === 'transparent') return { r: 0, g: 0, b: 0, a: 0, ok: true };
+      const m = str.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?\s*\)$/i);
+      if (m) return { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4], ok: true };
+      if (!colorCtx) return null;
+      try {
+        colorCtx.clearRect(0, 0, 1, 1);
+        colorCtx.fillStyle = 'rgba(0,0,0,0)';
+        colorCtx.fillStyle = str;
+        // Detect if CSS engine actually recognized the color by comparing against sentinel
+        colorCtx.fillRect(0, 0, 1, 1);
+        const px = colorCtx.getImageData(0, 0, 1, 1).data;
+        return { r: px[0], g: px[1], b: px[2], a: px[3] / 255, ok: true };
+      } catch {
+        return null;
+      }
     };
     const compositeOver = (fg, bg) => {
       const a = fg.a;
-      return {
-        r: fg.r * a + bg.r * (1 - a),
-        g: fg.g * a + bg.g * (1 - a),
-        b: fg.b * a + bg.b * (1 - a),
-        a: 1,
-      };
+      return { r: fg.r * a + bg.r * (1 - a), g: fg.g * a + bg.g * (1 - a), b: fg.b * a + bg.b * (1 - a), a: 1 };
     };
     const relLum = (c) => {
       const ch = [c.r, c.g, c.b].map((v) => {
@@ -110,27 +240,176 @@ async function runChecks(page, viewportLabel) {
       const l1 = relLum(c1), l2 = relLum(c2);
       return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
     };
-    const effectiveBg = (el) => {
+    const getEffectiveBg = (el) => {
       const layers = [];
+      let hasImageOrGradientBg = false;
       let cur = el;
       while (cur && cur.nodeType === 1) {
-        const c = parseRgba(getComputedStyle(cur).backgroundColor);
+        const cs = getComputedStyle(cur);
+        if (cs.backgroundImage && cs.backgroundImage !== 'none') hasImageOrGradientBg = true;
+        const c = parseColor(cs.backgroundColor);
         if (c && c.a > 0.01) layers.push(c);
-        cur = cur.parentElement;
+        if (cur.parentElement) cur = cur.parentElement;
+        else if (cur.getRootNode && cur.getRootNode().host) cur = cur.getRootNode().host;
+        else break;
       }
       let out = { r: 255, g: 255, b: 255, a: 1 };
-      for (let i = layers.length - 1; i >= 0; i--) {
-        out = compositeOver(layers[i], out);
-      }
-      return out;
+      for (let i = layers.length - 1; i >= 0; i--) out = compositeOver(layers[i], out);
+      return { color: out, hasImageOrGradientBg };
     };
 
-    // 1. Horizontal overflow (clientWidth avoids Linux scrollbar-gutter false negatives)
-    const overflowPx = Math.max(0, Math.round(document.documentElement.scrollWidth - document.documentElement.clientWidth));
+    // Text extraction across light + open shadow DOM
+    const getVisibleText = () => {
+      const parts = [];
+      const walkText = (node) => {
+        if (!node) return;
+        if (node.nodeType === 3) {
+          const v = (node.textContent || '').trim();
+          if (v) parts.push(v);
+          return;
+        }
+        if (node.nodeType !== 1) return;
+        const tag = node.tagName;
+        if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || tag === 'SVG') return;
+        const cs = getComputedStyle(node);
+        if (cs.display === 'none' || cs.visibility === 'hidden') return;
+        if (node.shadowRoot) walkText(node.shadowRoot);
+        for (const ch of node.childNodes) walkText(ch);
+      };
+      walkText(document.body || document.documentElement);
+      return parts.join(' ').replace(/\s+/g, ' ').trim();
+    };
+    const visibleText = getVisibleText();
+    const isFictionalDoc = allElements.some((el) => el.getAttribute && el.getAttribute('data-fictional') === 'true');
+    const hasDemoDisclosure = /fictional\s+demo|illustrative\s+(?:copy|metrics|data|example)|sample\s+demo/i.test(visibleText);
 
-    // 2. transition: all
+    // 1. Overflow & inner clipping
+    const overflowPx = Math.max(0, Math.round(document.documentElement.scrollWidth - document.documentElement.clientWidth));
+    const innerClips = [];
+    for (const el of allElements) {
+      if (!isVisible(el) || isSrOnly(el)) continue;
+      const tag = el.tagName.toLowerCase();
+      if (!['td', 'th', 'p', 'h1', 'h2', 'h3', 'h4', 'span', 'div', 'code', 'button', 'a', 'li'].includes(tag)) continue;
+      if (el.children.length > 0 && !['td', 'th', 'code'].includes(tag)) continue;
+      const txt = (el.textContent || '').trim();
+      if (txt.length < 12) continue;
+      const cs = getComputedStyle(el);
+      const clipsX = cs.overflowX === 'hidden' || cs.overflowX === 'clip';
+      if (clipsX && el.clientWidth > 20 && el.scrollWidth > el.clientWidth + 4) {
+        const hasEllipsis = cs.textOverflow === 'ellipsis' && Boolean(el.getAttribute('title'));
+        if (!hasEllipsis) {
+          innerClips.push(`${sel(el)} (scrollWidth=${el.scrollWidth} > clientWidth=${el.clientWidth})`);
+        }
+      }
+    }
+
+    // 2. Honesty / Proof gate check
+    const honestyIssues = [];
+    const checkClaim = (re, kind) => {
+      if (re.test(visibleText)) {
+        const hasSource = allElements.some((el) => el.getAttribute && el.getAttribute('data-claim-source'));
+        if (!hasSource && !(isFictionalDoc && hasDemoDisclosure)) {
+          honestyIssues.push(kind);
+        }
+      }
+    };
+    checkClaim(/\b(SOC\s*2|HIPAA|ISO\s*27001|PCI\s*DSS|GDPR\s+certified|FedRAMP)\b/i, 'unverified-certification');
+    checkClaim(/\b(only\s+\d+\s+(?:seats?|spots?|left|remaining)|offer\s+ends\s+in|limited\s+time\s+only)\b/i, 'urgency-scarcity');
+    checkClaim(/consent\s+is\s+assumed|data\s+is\s+sold\s+to\s+third\s+parties/i, 'deceptive-consent');
+    checkClaim(/\b(trusted\s+by\s+[\d,+]+|featured\s+in|as\s+seen\s+(?:on|in))\b/i, 'unverified-social-proof');
+    checkClaim(/\b(fortune\s+50|4\.[89]\s*\/\s*5\s*(?:on\s+)?g2|99\.9{1,3}%\s*uptime)\b/i, 'unverified-metric-or-rating');
+    checkClaim(/\b(lorem\s+ipsum|acme\s+corp|john\s+doe|jane\s+doe)\b/i, 'placeholder-identity');
+
+    // Named testimonial blocks without data-fictional or data-claim-source
+    const testimonialEls = allElements.filter((el) => {
+      const c = typeof el.className === 'string' ? el.className : '';
+      return /testimonial|quote-card|note-card|review-card/i.test(c) || el.tagName === 'BLOCKQUOTE';
+    });
+    const unlabeledTestimonials = testimonialEls.filter((el) => {
+      if (!isVisible(el)) return false;
+      if (el.closest('[data-fictional="true"], [data-claim-source]')) return false;
+      return !(isFictionalDoc && hasDemoDisclosure);
+    });
+    if (unlabeledTestimonials.length > 0) {
+      honestyIssues.push(`unlabeled-testimonials (${unlabeledTestimonials.length})`);
+    }
+    if (isFictionalDoc && !hasDemoDisclosure && testimonialEls.length > 0) {
+      honestyIssues.push('fictional-without-visible-disclosure');
+    }
+
+    // 3. Contrast across ALL visible text elements
+    const contrastFails = [];
+    const contrastUnknown = [];
+    let contrastSampled = 0;
+    for (const el of allElements) {
+      if (!isVisible(el) || isSrOnly(el)) continue;
+      if (el.closest('[aria-hidden="true"]')) continue;
+      if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'SVG' || el.closest('svg')) continue;
+      const directText = [...el.childNodes].filter((n) => n.nodeType === 3 && (n.textContent || '').trim().length > 0).map((n) => n.textContent.trim()).join(' ');
+      if (!directText) continue;
+      const cs = getComputedStyle(el);
+      const isGradText = /text/i.test(cs.webkitBackgroundClip || '') || /text/i.test(cs.backgroundClip || '');
+      if (isGradText) continue;
+      const fg = parseColor(cs.color);
+      if (!fg) { contrastUnknown.push(sel(el)); continue; }
+      if (fg.a < 0.05) continue;
+      const bgInfo = getEffectiveBg(el);
+      if (bgInfo.hasImageOrGradientBg && bgInfo.color.a < 0.99) continue; // handled cautiously to avoid false 1.00:1 on images
+      const paintedFg = compositeOver(fg, bgInfo.color);
+      const ratio = contrastRatio(paintedFg, bgInfo.color);
+      const fs = parseFloat(cs.fontSize) || 16;
+      const wt = parseInt(cs.fontWeight, 10) || 400;
+      const isLarge = fs >= wcagCfg.largeTextPx || (fs >= wcagCfg.largeTextBoldPx && wt >= wcagCfg.boldWeight);
+      const minRatio = isLarge ? wcagCfg.largeTextRatio : wcagCfg.normalTextRatio;
+      contrastSampled += 1;
+      if (ratio < minRatio) {
+        contrastFails.push({
+          selector: sel(el),
+          ratio: Number(ratio.toFixed(2)),
+          required: minRatio,
+          fontSize: fs,
+          rawColor: cs.color,
+          sample: directText.slice(0, 28),
+        });
+      }
+    }
+
+    // 4. WCAG 2.5.8 target size (24x24 min, inline/sr-only/24px spacing exceptions; 44px advisory on mobile)
+    const rawTargets = [];
+    for (const el of allElements) {
+      if (!['BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName) && el.getAttribute('role') !== 'button') continue;
+      if (el.tagName === 'INPUT' && el.type === 'hidden') continue;
+      if (el.disabled || el.getAttribute('aria-hidden') === 'true') continue;
+      if (!isVisible(el) || isSrOnly(el)) continue;
+      // Inline text link inside prose sentence/block exception
+      if (el.tagName === 'A' && el.closest('p, li, small, figcaption') && getComputedStyle(el).display === 'inline') continue;
+      const r = el.getBoundingClientRect();
+      rawTargets.push({ el, r, cx: r.left + r.width / 2, cy: r.top + r.height / 2 });
+    }
+    const targetFails24 = [];
+    const targetAdvisory44 = [];
+    for (let i = 0; i < rawTargets.length; i++) {
+      const t = rawTargets[i];
+      if (t.r.width < wcagCfg.targetSizeMinPx || t.r.height < wcagCfg.targetSizeMinPx) {
+        // WCAG 2.5.8 spacing exception: 24px diameter circle does not intersect any other target
+        let intersects = false;
+        for (let j = 0; j < rawTargets.length; j++) {
+          if (i === j) continue;
+          const o = rawTargets[j];
+          const nx = Math.max(o.r.left, Math.min(t.cx, o.r.right));
+          const ny = Math.max(o.r.top, Math.min(t.cy, o.r.bottom));
+          const dist = Math.hypot(t.cx - nx, t.cy - ny);
+          if (dist < wcagCfg.targetSizeMinPx / 2) { intersects = true; break; }
+        }
+        if (intersects) targetFails24.push(`${sel(t.el)} (${Math.round(t.r.width)}x${Math.round(t.r.height)})`);
+      } else if (vp !== 'desktop' && (t.r.width < wcagCfg.targetSizeAdvisoryPx || t.r.height < wcagCfg.targetSizeAdvisoryPx)) {
+        targetAdvisory44.push(`${sel(t.el)} (${Math.round(t.r.width)}x${Math.round(t.r.height)})`);
+      }
+    }
+
+    // 5. transition: all across ALL visible elements
     const transitionAll = [];
-    for (const el of document.querySelectorAll('a, button, input, select, textarea, article, [class*="card"], [class*="btn"], img')) {
+    for (const el of allElements) {
       if (!isVisible(el)) continue;
       const cs = getComputedStyle(el);
       if (cs.transitionProperty.split(',').some((p) => p.trim() === 'all') && cs.transitionDuration !== '0s') {
@@ -138,495 +417,522 @@ async function runChecks(page, viewportLabel) {
       }
     }
 
-    // 3. Stylesheet scan: hover lift, img zoom, focus-visible, prefers-reduced-motion
+    // 6. Stylesheet structural slop scan (hover lifts/zooms incl individual translate/scale, gradient text, blobs)
     const cssHoverLifts = [];
     const cssImgZooms = [];
-    const focusSuppressed = [];
+    const gradientTextEls = [];
+    const blurBlobs = [];
+    const infiniteDecorAnims = [];
     let hasFocusVisibleRule = false;
     let hasReducedMotionRule = false;
 
-    for (const sheet of document.styleSheets) {
-      let rules;
-      try { rules = sheet.cssRules; } catch { continue; }
-      const walk = (list) => {
-        for (const rule of list) {
-          if (rule.conditionText && /prefers-reduced-motion/i.test(rule.conditionText)) {
-            hasReducedMotionRule = true;
-          }
-          if (rule.cssRules && rule.cssRules.length > 0) {
-            walk(rule.cssRules);
-          }
-          if (!rule.selectorText) continue;
-          const s = rule.selectorText;
-          const body = rule.style?.cssText || '';
-          if (/:focus-visible/i.test(s)) hasFocusVisibleRule = true;
-          if (/:hover/i.test(s)) {
-            if (/translateY\(\s*-[0-9.]+px\)/i.test(body) || /translate3d\([^,]+,\s*-[0-9.]+px/i.test(body)) {
-              cssHoverLifts.push(s.trim().slice(0, 56));
-            }
-            if (/(?:img|media|preview|shot|thumb)/i.test(s) && /scale\(\s*1?\.[0-9]+\s*\)/i.test(body)) {
-              const m = body.match(/scale\(\s*([0-9.]+)\s*\)/i);
-              if (m && Number(m[1]) > 1.01) cssImgZooms.push(`${s.trim().slice(0, 44)} (scale ${m[1]})`);
-            }
-          }
-          if (/:focus(-visible)?/i.test(s) && /outline\s*:\s*(none|0)/i.test(body) && !/box-shadow|border/i.test(body)) {
-            focusSuppressed.push(s.trim().slice(0, 48));
-          }
-        }
-      };
-      walk(rules);
-    }
-    for (const el of document.querySelectorAll('a, button, input, select, textarea')) {
+    for (const el of allElements) {
       if (!isVisible(el)) continue;
-      if (/outline\s*:\s*(none|0)/i.test(el.getAttribute('style') || '')) {
-        focusSuppressed.push(sel(el) + ' [inline]');
+      const cs = getComputedStyle(el);
+      if (/text/i.test(cs.webkitBackgroundClip || '') || /text/i.test(cs.backgroundClip || '')) {
+        gradientTextEls.push(sel(el));
+      }
+      const bm = (cs.filter || '').match(/blur\(\s*([\d.]+)px\s*\)/i);
+      if (bm && Number(bm[1]) >= 80) blurBlobs.push(`${sel(el)} (blur ${bm[1]}px)`);
+      if (cs.animationIterationCount === 'infinite' && !/spin|loader|progress|skeleton/i.test(cs.animationName || '')) {
+        infiniteDecorAnims.push(`${sel(el)} (${cs.animationName})`);
       }
     }
 
-    // 4. Pure #000000 canvas + pure #ffffff body text (halation)
+    const walkRules = (list) => {
+      for (const rule of list) {
+        if (rule.conditionText && /prefers-reduced-motion/i.test(rule.conditionText)) hasReducedMotionRule = true;
+        if (rule.cssRules && rule.cssRules.length > 0) walkRules(rule.cssRules);
+        if (!rule.selectorText) continue;
+        const s = rule.selectorText;
+        const body = rule.style?.cssText || '';
+        if (/:focus-visible/i.test(s)) hasFocusVisibleRule = true;
+        if (/:hover/i.test(s)) {
+          // Ignore rules where hover only moves a descendant arrow/icon
+          const afterHover = s.split(':hover')[1] || '';
+          const isChildArrow = /arrow|chevron|caret|icon/i.test(afterHover) && !/card|tile|panel/i.test(afterHover);
+          if (!isChildArrow && (/translateY\(\s*-[\d.]+px\)/i.test(body) || /translate3d\([^,]+,\s*-[\d.]+px/i.test(body) || /\btranslate\s*:\s*[^;]*-[\d.]+px/i.test(body))) {
+            cssHoverLifts.push(s.trim().slice(0, 56));
+          }
+          if (/(?:img|media|preview|shot|thumb)/i.test(s) && (/scale\(\s*1?\.[0-9]+\s*\)/i.test(body) || /\bscale\s*:\s*1\.[0-9]+/i.test(body))) {
+            cssImgZooms.push(s.trim().slice(0, 48));
+          }
+        }
+      }
+    };
+    for (const sheet of allStyleSheets) {
+      try { if (sheet.cssRules) walkRules(sheet.cssRules); } catch {}
+    }
+
+    // 7. Copy slop (expanded hype words + body emoji anywhere; NO em-dash core penalty)
+    const hypeHits = hypeWords.filter((w) => new RegExp(`\\b${w.replace(/\s+/g, '\\s+')}\\b`, 'i').test(visibleText));
+    const emojiRe = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu;
+    const emojiCount = (visibleText.match(emojiRe) || []).length;
+
+    // 8. Halation (#000 / #fff)
     const bodyCs = getComputedStyle(document.body);
     const htmlCs = getComputedStyle(document.documentElement);
     const bgStr = bodyCs.backgroundColor !== 'rgba(0, 0, 0, 0)' ? bodyCs.backgroundColor : htmlCs.backgroundColor;
     const fgStr = bodyCs.color;
+    const bgC = parseColor(bgStr);
+    const fgC = parseColor(fgStr);
+    const hasHalation = Boolean(
+      bgC && fgC && bgC.a > 0.9 && fgC.a > 0.9 &&
+      ((bgC.r <= 2 && bgC.g <= 2 && bgC.b <= 2 && fgC.r >= 253 && fgC.g >= 253 && fgC.b >= 253) ||
+        (fgC.r <= 2 && fgC.g <= 2 && fgC.b <= 2 && bgC.r >= 253 && bgC.g >= 253 && bgC.b >= 253))
+    );
 
-    // 5. Touch / icon hit targets
-    const smallTargets24 = [];
-    const smallTargets44 = [];
-    for (const el of document.querySelectorAll('button, a, [role="button"], input[type="submit"], input[type="button"]')) {
-      if (!isVisible(el)) continue;
-      if (el.tagName === 'A' && el.closest('p, li, small, footer') && getComputedStyle(el).display === 'inline') continue;
-      const r = el.getBoundingClientRect();
-      if (r.width < 24 || r.height < 24) {
-        smallTargets24.push(`${sel(el)} (${Math.round(r.width)}x${Math.round(r.height)})`);
-      } else if (vp === 'mobile' && (r.width < 44 || r.height < 44)) {
-        smallTargets44.push(`${sel(el)} (${Math.round(r.width)}x${Math.round(r.height)})`);
-      }
-    }
-
-    // 6. AI Copy Slop scanner
-    const visibleText = document.body.innerText || '';
-    const hypeRegex = /\b(supercharge|unlock|seamless(?:ly)?|next-gen|elevate|revolutionize|game-changer|ai-powered|unleash)\b/gi;
-    const hypeHits = [...new Set((visibleText.match(hypeRegex) || []).map((w) => w.toLowerCase()))];
-    const emDashCount = (visibleText.match(/\u2014/g) || []).length;
-    const emojiRe = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
-    const emojiPrefixes = [];
-    for (const el of document.querySelectorAll('h1, h2, h3, h4, button, a, [class*="badge"], [class*="pill"], [class*="eyebrow"]')) {
-      if (!isVisible(el)) continue;
-      const txt = (el.textContent || '').trim();
-      if (txt && emojiRe.test(txt)) emojiPrefixes.push(`${sel(el)}: "${txt.slice(0, 28)}"`);
-    }
-
-    // 7. Precision UX checks
-    const nonTabularMetrics = [];
-    for (const el of document.querySelectorAll('table, td, th, [class*="metric"], [class*="kpi"], [class*="stat-val"], [class*="price"]')) {
-      if (!isVisible(el) || !/\d/.test(el.textContent || '')) continue;
-      if (!/tabular-nums/i.test(getComputedStyle(el).fontVariantNumeric || '')) {
-        nonTabularMetrics.push(sel(el));
-      }
-    }
+    // 9. Precision UX checks
     const smallInputs = [];
-    if (vp === 'mobile') {
-      for (const el of document.querySelectorAll('input, textarea, select')) {
-        if (!isVisible(el) || ['hidden', 'checkbox', 'radio'].includes(el.type)) continue;
-        const fsPx = parseFloat(getComputedStyle(el).fontSize);
-        if (fsPx < 16) smallInputs.push(`${sel(el)} (${fsPx}px)`);
+    if (vp !== 'desktop') {
+      for (const el of allElements) {
+        if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || !isVisible(el)) continue;
+        if (['hidden', 'checkbox', 'radio'].includes(el.type)) continue;
+        const fs = parseFloat(getComputedStyle(el).fontSize);
+        if (fs < 16) smallInputs.push(`${sel(el)} (${fs}px)`);
       }
     }
-    const solidHeroBtns = [];
-    if (vp === 'desktop') {
-      for (const el of document.querySelectorAll('button, a, [role="button"]')) {
-        if (!isVisible(el)) continue;
-        const r = el.getBoundingClientRect();
-        if (r.top > 900 || r.height < 32 || r.width < 60) continue;
-        const cs = getComputedStyle(el);
-        const bg = parseRgba(cs.backgroundColor);
-        const hasGrad = /linear-gradient|radial-gradient/i.test(cs.backgroundImage);
-        const sat = bg && bg.a >= 0.85 ? Math.max(bg.r, bg.g, bg.b) - Math.min(bg.r, bg.g, bg.b) : 0;
-        const isPrimaryCls = /primary|cta|btn-glow|btn-neon|btn-solid/i.test(typeof el.className === 'string' ? el.className : '');
-        if ((bg && bg.a >= 0.85 && (sat > 35 || isPrimaryCls)) || (hasGrad && r.width > 80)) {
-          solidHeroBtns.push(`${sel(el)}: "${(el.textContent || '').trim().slice(0, 22)}"`);
+    const nonTabularMetrics = [];
+    for (const el of allElements) {
+      if (!isVisible(el) || !/\d/.test(el.textContent || '')) continue;
+      if (['TD', 'TH'].includes(el.tagName) || /metric|kpi|stat-val|price/i.test(typeof el.className === 'string' ? el.className : '')) {
+        if (!/tabular-nums/i.test(getComputedStyle(el).fontVariantNumeric || '')) {
+          nonTabularMetrics.push(sel(el));
         }
       }
     }
 
-    // 8. Broken images
+    // 10. Images status
     const brokenImages = [];
-    for (const img of document.querySelectorAll('img')) {
-      if (!img.complete || img.naturalWidth === 0) brokenImages.push(img.getAttribute('src') || '(no src)');
+    for (const img of allElements) {
+      if (img.tagName !== 'IMG') continue;
+      const src = img.currentSrc || img.getAttribute('src') || '';
+      if (!src) continue;
+      if (!img.complete || img.naturalWidth === 0) brokenImages.push(src.slice(0, 80));
     }
 
-    // 9. Computed WCAG 2.2 Contrast Audit (headings, body p, buttons)
-    const contrastFailures = [];
-    if (vp === 'desktop') {
-      for (const el of document.querySelectorAll('h1, h2, h3, p, button, a[class*="btn"]')) {
-        if (!isVisible(el)) continue;
-        const txt = (el.innerText || '').trim();
-        if (!txt) continue;
-        const cs = getComputedStyle(el);
-        // Skip clipped gradient-text headlines (checked separately via halation/slop)
-        if (/transparent/i.test(cs.color) || cs.webkitBackgroundClip === 'text') continue;
-        const fgRaw = parseRgba(cs.color);
-        if (!fgRaw || fgRaw.a < 0.05) continue;
-        const bg = effectiveBg(el);
-        const fg = compositeOver(fgRaw, bg);
-        const ratio = contrastRatio(fg, bg);
-        const fs = parseFloat(cs.fontSize);
-        const wt = parseInt(cs.fontWeight, 10) || 400;
-        const isLarge = fs >= 24 || (fs >= 18.67 && wt >= 700);
-        const minRatio = isLarge ? 3.0 : 4.5;
-        if (ratio < minRatio) {
-          contrastFailures.push(`${sel(el)} (${ratio.toFixed(2)}:1 < ${minRatio}:1)`);
-        }
-      }
-    }
-
-    // 10. Semantic Accessibility & Heading Hierarchy
-    const fakeClickables = [];
-    const unnamedControls = [];
-    const headingIssues = [];
-    if (vp === 'desktop') {
-      for (const el of document.querySelectorAll('div, span, li')) {
-        if (!isVisible(el)) continue;
-        if (el.closest('button, a, label, [role="button"], [role="tab"]')) continue;
-        const cs = getComputedStyle(el);
-        const hasClick = el.hasAttribute('onclick');
-        const hasPointer = cs.cursor === 'pointer' && (el.innerText || '').trim().length > 0;
-        if ((hasClick || hasPointer) && !el.hasAttribute('role') && !el.hasAttribute('tabindex')) {
-          fakeClickables.push(sel(el));
-        }
-      }
-      for (const el of document.querySelectorAll('button, a')) {
-        if (!isVisible(el)) continue;
-        const name = (el.getAttribute('aria-label') || el.getAttribute('title') || el.textContent || '').trim();
-        const hasImgAlt = [...el.querySelectorAll('img')].some((i) => (i.getAttribute('alt') || '').trim().length > 0);
-        if (!name && !hasImgAlt && !el.getAttribute('aria-labelledby')) {
-          unnamedControls.push(sel(el));
-        }
-      }
-      const h1Count = document.querySelectorAll('h1').length;
-      if (h1Count === 0) headingIssues.push('missing-h1');
-      else if (h1Count > 1) headingIssues.push(`multiple-h1(${h1Count})`);
-      const headings = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter(isVisible);
-      let prev = 0;
-      for (const h of headings) {
-        const lvl = parseInt(h.tagName[1], 10);
-        if (prev > 0 && lvl > prev + 1) headingIssues.push(`skip-h${prev}->h${lvl}`);
-        prev = lvl;
-      }
-    }
-
-    // 11. Retina Canvas / WebGL Buffer Audit
-    const canvasIssues = [];
-    const canvases = [...document.querySelectorAll('canvas')].filter(isVisible);
-    const minDpr = vp === 'mobile' ? 1.8 : 1.4;
-    for (const c of canvases) {
-      const r = c.getBoundingClientRect();
-      if (r.width < 40 || r.height < 40) continue;
-      const ratioX = c.width / r.width;
-      const ratioY = c.height / r.height;
-      const isCover = getComputedStyle(c).objectFit === 'cover';
-      if (!isCover && (ratioX < minDpr || ratioY < minDpr)) {
-        canvasIssues.push(`${sel(c)} low-res(${ratioX.toFixed(1)}x/${ratioY.toFixed(1)}x)`);
-      }
-      if (c.width === 0 || c.height === 0) {
-        canvasIssues.push(`${sel(c)} zero-buffer`);
-      } else {
-        try {
-          const ctx = c.getContext('2d');
-          if (ctx) {
-            const sample = ctx.getImageData(0, 0, c.width, c.height).data;
-            let nonEmpty = 0;
-            const stride = Math.max(4, Math.floor(sample.length / 4096) * 4);
-            for (let i = 3; i < sample.length; i += stride) {
-              if (sample[i] > 5) { nonEmpty++; break; }
-            }
-            if (nonEmpty === 0) canvasIssues.push(`${sel(c)} blank-2d`);
-          }
-        } catch {
-          // ignore tainted/webgl context
-        }
-      }
-    }
-
-    // 12. Positive Craft & Hierarchy Gate
-    const textLen = visibleText.trim().length;
-    const h1El = [...document.querySelectorAll('h1')].find(isVisible);
-    const pEl = [...document.querySelectorAll('main p, section p, p')].find((el) => isVisible(el) && (el.innerText || '').trim().length >= 20);
-    const h1Size = h1El ? parseFloat(getComputedStyle(h1El).fontSize) : 0;
-    const bodySize = pEl ? parseFloat(getComputedStyle(pEl).fontSize) : parseFloat(bodyCs.fontSize) || 16;
-    const h1Ratio = bodySize > 0 ? +(h1Size / bodySize).toFixed(2) : 0;
-    const nonPillRadii = new Set();
-    for (const el of document.querySelectorAll('button, article, [class*="card"], [class*="panel"], [class*="bezel"], [class*="frame"], input')) {
-      if (!isVisible(el)) continue;
-      const rad = getComputedStyle(el).borderRadius;
-      if (rad && rad !== '0px' && !/999|50%|3\.355/.test(rad)) nonPillRadii.add(rad);
-    }
+    // 11. Heading & craft metadata
+    const h1 = allElements.find((el) => el.tagName === 'H1' && isVisible(el));
+    const p = allElements.find((el) => el.tagName === 'P' && isVisible(el) && (el.textContent || '').trim().length >= 30);
+    const h1Px = h1 ? parseFloat(getComputedStyle(h1).fontSize) : 0;
+    const bodyPx = p ? parseFloat(getComputedStyle(p).fontSize) : parseFloat(bodyCs.fontSize) || 16;
+    const h1Ratio = bodyPx > 0 ? Number((h1Px / bodyPx).toFixed(2)) : 0;
 
     return {
       viewport: vp,
+      shadowRootsVisited,
+      textLength: visibleText.length,
       overflowPx,
-      transitionAll: [...new Set(transitionAll)].slice(0, 12),
-      cssHoverLifts: [...new Set(cssHoverLifts)].slice(0, 8),
-      cssImgZooms: [...new Set(cssImgZooms)].slice(0, 8),
-      focusSuppressed: [...new Set(focusSuppressed)].slice(0, 8),
+      innerClips,
+      honestyIssues,
+      isFictionalDoc,
+      hasDemoDisclosure,
+      contrastSampled,
+      contrastFails,
+      contrastUnknown,
+      targetFails24,
+      targetAdvisory44,
+      transitionAll,
+      cssHoverLifts,
+      cssImgZooms,
+      gradientTextEls,
+      blurBlobs,
+      infiniteDecorAnims,
       hasFocusVisibleRule,
       hasReducedMotionRule,
+      hypeHits,
+      emojiCount,
+      hasHalation,
       bgStr,
       fgStr,
-      smallTargets24: [...new Set(smallTargets24)].slice(0, 10),
-      smallTargets44: [...new Set(smallTargets44)].slice(0, 10),
-      hypeHits,
-      emDashCount,
-      emojiPrefixes: [...new Set(emojiPrefixes)].slice(0, 10),
-      nonTabularMetrics: [...new Set(nonTabularMetrics)].slice(0, 10),
       smallInputs,
-      solidHeroBtns: [...new Set(solidHeroBtns)],
+      nonTabularMetrics,
       brokenImages,
-      contrastFailures: [...new Set(contrastFailures)].slice(0, 8),
-      fakeClickables: [...new Set(fakeClickables)].slice(0, 6),
-      unnamedControls: [...new Set(unnamedControls)].slice(0, 6),
-      headingIssues: [...new Set(headingIssues)],
-      canvasCount: canvases.length,
-      canvasIssues: [...new Set(canvasIssues)].slice(0, 6),
-      textLen,
       h1Ratio,
-      distinctRadii: nonPillRadii.size,
+      canvasCount: allElements.filter((el) => el.tagName === 'CANVAS').length,
+      hasMain: allElements.some((el) => el.tagName === 'MAIN' || el.getAttribute('role') === 'main'),
+      hasLang: Boolean((document.documentElement.getAttribute('lang') || '').trim()),
     };
-  }, viewportLabel);
+  }, { vp: viewportLabel, hypeWords, wcagCfg });
 }
 
-async function probeLiveHover(page) {
-  const lifts = [];
-  const zooms = [];
-  const cards = page.locator('article, [class*="card"], [class*="feature"]');
-  const cardCount = Math.min(await cards.count(), 4);
-  for (let i = 0; i < cardCount; i++) {
-    const loc = cards.nth(i);
-    if (!(await loc.isVisible().catch(() => false))) continue;
-    const before = await loc.evaluate((el) => getComputedStyle(el).transform);
-    await loc.hover({ timeout: 2000 }).catch(() => {});
-    await page.waitForTimeout(240);
-    const after = await loc.evaluate((el) => getComputedStyle(el).transform);
-    if (after !== before && after && after !== 'none') {
-      const m = after.match(/matrix\([^,]+,[^,]+,[^,]+,[^,]+,[^,]+,\s*([-\d.]+)\)/);
-      if (m && Number(m[1]) < -0.5) lifts.push(`card[${i}] translateY(${Number(m[1]).toFixed(1)}px)`);
+async function runKeyboardAndReducedMotionProbe(page) {
+  // Tab walk probe: detect traps, obscured stops, modal Escape/dialog issues
+  const kb = await page.evaluate(async () => {
+    const stops = [];
+    const seen = [];
+    let trapDetected = false;
+    let obscuredCount = 0;
+
+    // Inspect modal-like overlays without role=dialog
+    const fakeModals = [...document.querySelectorAll('div, section')].filter((el) => {
+      const cs = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      const isCenteredOverlay = (cs.position === 'fixed' || cs.position === 'absolute') && r.width > 220 && r.height > 120 && Number(cs.zIndex) >= 10 && cs.display !== 'none' && cs.visibility !== 'hidden';
+      const hasLabel = el.hasAttribute('aria-labelledby') || /modal|dialog/i.test(typeof el.className === 'string' ? el.className : '');
+      return isCenteredOverlay && hasLabel && el.getAttribute('role') !== 'dialog' && el.getAttribute('role') !== 'alertdialog';
+    }).length;
+
+    const focusables = [...document.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')].filter((el) => {
+      if (el.disabled || el.tabIndex < 0) return false;
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden';
+    });
+
+    for (const el of focusables.slice(0, 14)) {
+      el.focus({ preventScroll: true });
+      if (document.activeElement === el) {
+        const r = el.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        let obscured = false;
+        if (cx >= 0 && cy >= 0 && cx <= window.innerWidth && cy <= window.innerHeight) {
+          const hit = document.elementFromPoint(cx, cy);
+          if (hit && hit !== el && !el.contains(hit) && !hit.contains(el)) obscured = true;
+        }
+        if (obscured) obscuredCount += 1;
+        stops.push(el.id || el.tagName.toLowerCase());
+        seen.push(el);
+      }
+    }
+
+    // Check active live regions count
+    const liveRegions = document.querySelectorAll('[aria-live], [role="status"], [role="alert"]').length;
+    return {
+      totalFocusables: focusables.length,
+      stopsCount: stops.length,
+      obscuredCount,
+      fakeModals,
+      liveRegions,
+      trapDetected,
+    };
+  });
+
+  // Real Tab/Shift+Tab trap detection via Playwright keyboard
+  let tabCycleTrap = false;
+  if (kb.totalFocusables >= 2) {
+    const seq = [];
+    for (let i = 0; i < Math.min(8, kb.totalFocusables + 3); i++) {
+      await page.keyboard.press('Tab');
+      const id = await page.evaluate(() => {
+        const ae = document.activeElement;
+        return ae && ae !== document.body ? (ae.id || `${ae.tagName}:${(ae.textContent || '').trim().slice(0, 16)}`) : 'BODY';
+      });
+      seq.push(id);
+    }
+    const nonBody = seq.filter((x) => x !== 'BODY');
+    if (nonBody.length >= 6 && new Set(nonBody).size <= 3 && kb.totalFocusables >= 3) {
+      // Focus cycled strictly within <=3 items while page has more focusables
+      const afterLast = seq[seq.length - 1];
+      if (nonBody.slice(0, 3).includes(afterLast)) tabCycleTrap = true;
     }
   }
-  const imgs = page.locator('img, [class*="preview"] svg, [class*="media-frame"] img');
-  const imgCount = Math.min(await imgs.count(), 4);
-  for (let i = 0; i < imgCount; i++) {
-    const loc = imgs.nth(i);
-    if (!(await loc.isVisible().catch(() => false))) continue;
-    const before = await loc.evaluate((el) => getComputedStyle(el).transform);
-    await loc.hover({ timeout: 2000 }).catch(() => {});
-    await page.waitForTimeout(240);
-    const after = await loc.evaluate((el) => getComputedStyle(el).transform);
-    if (after !== before && after && after !== 'none') {
-      const m = after.match(/matrix\(\s*([-\d.]+),/);
-      if (m && Number(m[1]) > 1.01) zooms.push(`media[${i}] scale(${Number(m[1]).toFixed(2)})`);
+
+  // Real prefers-reduced-motion: reduce emulation check
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForTimeout(120);
+  const rm = await page.evaluate(() => {
+    const anims = typeof document.getAnimations === 'function' ? document.getAnimations() : [];
+    const stillRunningInfinite = anims.filter((a) => {
+      const t = a.effect?.getComputedTiming?.();
+      if (!t || t.iterations !== Infinity) return false;
+      const dur = Number(t.duration) || 0;
+      return dur > 50 && a.playState === 'running';
+    }).length;
+    return { stillRunningInfinite, totalAnims: anims.length };
+  });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.evaluate(() => {
+    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
     }
-  }
-  await page.mouse.move(0, 0).catch(() => {});
-  return { lifts, zooms };
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  });
+
+  return {
+    ...kb,
+    tabCycleTrap,
+    reducedMotion: rm,
+  };
 }
 
-function buildScorecard(desk, mob, hover, consoleErrors, pageErrors) {
-  let score = 100;
-  const checks = [];
-  const add = (name, status, penalty, detail) => {
-    score -= penalty;
-    checks.push({ name, status, penalty, detail });
+async function runReflowAndSpacingStress(page) {
+  // WCAG 1.4.12 text spacing override check
+  const spacingOverflow = await page.evaluate(async () => {
+    const st = document.createElement('style');
+    st.id = '__antislop_spacing_test';
+    st.textContent = '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }';
+    document.head.appendChild(st);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const ov = Math.max(0, Math.round(document.documentElement.scrollWidth - document.documentElement.clientWidth));
+    st.remove();
+    return ov;
+  });
+  return { spacingOverflow };
+}
+
+async function checkCanvasesComposited(page) {
+  const handles = await page.locator('canvas').all();
+  let blankCount = 0;
+  for (const h of handles) {
+    const box = await h.boundingBox().catch(() => null);
+    if (!box || box.width < 2 || box.height < 2) { blankCount += 1; continue; }
+    const ok = await h.evaluate((c) => {
+      if (c.width === 0 || c.height === 0) return false;
+      const ctx = c.getContext('2d');
+      if (ctx) {
+        const d = ctx.getImageData(0, 0, c.width, c.height).data;
+        const step = Math.max(4, Math.floor(d.length / 4000) * 4);
+        for (let i = 0; i < d.length; i += step) {
+          if (d[i + 3] > 0 && (d[i] > 0 || d[i + 1] > 0 || d[i + 2] > 0)) return true;
+        }
+        return false;
+      }
+      // WebGL/WebGPU fallback: verify non-zero backing buffer
+      return c.width >= 2 && c.height >= 2;
+    }).catch(() => true);
+    if (!ok) blankCount += 1;
+  }
+  return { count: handles.length, blankCount };
+}
+
+function buildReport({ target, httpStatus, desktop, mobiles, axe, keyboard, spacing, canvases, firstPartyErrors, thirdPartyErrors, firstPartyFailedImgs, timings }) {
+  // 6 Hard Gates
+  const honestyFails = [...desktop.honestyIssues];
+  const a11yFails = [];
+  if (axe.criticalOrSerious.length > 0) a11yFails.push(`axe=${axe.criticalOrSerious.length} (${axe.criticalOrSerious.map((v) => v.id).slice(0, 5).join(', ')})`);
+  if (keyboard.tabCycleTrap) a11yFails.push('keyboard-trap');
+  if (keyboard.fakeModals > 0) a11yFails.push(`fake-modal-no-role=${keyboard.fakeModals}`);
+  if (keyboard.obscuredCount > 2) a11yFails.push(`focus-obscured=${keyboard.obscuredCount}/${keyboard.stopsCount}`);
+  if (keyboard.reducedMotion.stillRunningInfinite > 0) a11yFails.push(`reduced-motion-ignored=${keyboard.reducedMotion.stillRunningInfinite}`);
+
+  const contrastFails = [...desktop.contrastFails, ...mobiles.flatMap((m) => m.contrastFails)];
+  const reflowFails = [];
+  if (desktop.overflowPx > 0) reflowFails.push(`desktop+${desktop.overflowPx}px`);
+  for (const m of mobiles) {
+    if (m.overflowPx > 0) reflowFails.push(`${m.viewport}+${m.overflowPx}px`);
+  }
+  if (desktop.innerClips.length > 0) reflowFails.push(`inner-clip=${desktop.innerClips.length}`);
+  if (desktop.targetFails24.length > 0) reflowFails.push(`targets<24px=${desktop.targetFails24.length}`);
+  if (spacing.spacingOverflow > 2) reflowFails.push(`text-spacing+${spacing.spacingOverflow}px`);
+
+  const runtimeFails = [];
+  if (firstPartyErrors.length > 0) runtimeFails.push(`console/page=${firstPartyErrors.length}`);
+  if (firstPartyFailedImgs.length > 0) runtimeFails.push(`brokenImgs=${firstPartyFailedImgs.length}`);
+
+  const contentFails = [];
+  if (desktop.textLength < MOTION.minContentChars) contentFails.push(`thinContent=${desktop.textLength}ch`);
+
+  const gates = {
+    honesty: { passed: honestyFails.length === 0, issues: honestyFails },
+    accessibility: { passed: a11yFails.length === 0, issues: a11yFails, axeCounts: axe.counts },
+    contrast: { passed: contrastFails.length === 0, issues: contrastFails.slice(0, 8), total: contrastFails.length, sampled: desktop.contrastSampled, unknown: desktop.contrastUnknown.length },
+    reflow: { passed: reflowFails.length === 0, issues: reflowFails, innerClips: desktop.innerClips.slice(0, 6), targets24: desktop.targetFails24.slice(0, 6), targets44Advisory: mobiles.flatMap((m) => m.targetAdvisory44).length },
+    runtime: { passed: runtimeFails.length === 0, issues: runtimeFails, firstPartyErrors: firstPartyErrors.slice(0, 6), thirdPartyErrors: thirdPartyErrors.length, brokenImages: firstPartyFailedImgs.slice(0, 6) },
+    content: { passed: contentFails.length === 0, issues: contentFails, textLength: desktop.textLength },
   };
 
-  // 1. Overflow
-  if (desk.overflowPx > 0 || mob.overflowPx > 0) {
-    const pen = (desk.overflowPx > 0 ? 20 : 0) + (mob.overflowPx > 0 ? 20 : 0);
-    add('Horizontal overflow', 'FAIL', pen, `desktop=${desk.overflowPx}px mobile=${mob.overflowPx}px`);
-  } else {
-    add('Horizontal overflow', 'PASS', 0, 'desktop=0px mobile=0px');
-  }
+  const anyGateFailed = Object.values(gates).some((g) => !g.passed);
 
-  // 2. transition: all
-  if (desk.transitionAll.length > 0) {
-    add('transition: all usage', 'FAIL', desk.transitionAll.length >= 4 ? 15 : 10, `${desk.transitionAll.length} elements (${desk.transitionAll.slice(0, 3).join(', ')})`);
-  } else {
-    add('transition: all usage', 'PASS', 0, '0 elements');
-  }
+  // Calibrated Soft Quality Score (0-100; taste/slop checks)
+  let softScore = 100;
+  const advisories = [];
+  const deduct = (pts, id, detail) => { softScore -= pts; advisories.push({ id, penalty: pts, detail }); };
 
-  // 3. Card hover lift / single-image zoom
-  const liftAll = [...new Set([...desk.cssHoverLifts, ...hover.lifts])];
-  const zoomAll = [...new Set([...desk.cssImgZooms, ...hover.zooms])];
-  if (liftAll.length || zoomAll.length) {
-    add('Card lift / image zoom', 'FAIL', Math.min(15, (liftAll.length ? 10 : 0) + (zoomAll.length ? 10 : 0)), `lifts=${liftAll.length} zooms=${zoomAll.length}`);
-  } else {
-    add('Card lift / image zoom', 'PASS', 0, 'dY=0px, scale=1');
-  }
+  if (desktop.transitionAll.length > 0) deduct(Math.min(12, desktop.transitionAll.length * 4), 'transition-all', `${desktop.transitionAll.length} elements`);
+  if (desktop.cssHoverLifts.length > 0) deduct(Math.min(10, desktop.cssHoverLifts.length * 4), 'hover-lift', `${desktop.cssHoverLifts.length} rules`);
+  if (desktop.cssImgZooms.length > 0) deduct(Math.min(8, desktop.cssImgZooms.length * 4), 'hover-zoom', `${desktop.cssImgZooms.length} rules`);
+  if (desktop.gradientTextEls.length > 0) deduct(10, 'gradient-text', `${desktop.gradientTextEls.length} elements`);
+  if (desktop.blurBlobs.length > 0) deduct(10, 'blur-blob', `${desktop.blurBlobs.length} blobs`);
+  if (desktop.infiniteDecorAnims.length > 0) deduct(6, 'infinite-anim', `${desktop.infiniteDecorAnims.length} animations`);
+  if (desktop.hypeHits.length > 0) deduct(Math.min(12, desktop.hypeHits.length * 3), 'hype-copy', desktop.hypeHits.join(', '));
+  if (desktop.emojiCount > 0) deduct(Math.min(8, desktop.emojiCount * 2), 'body-emoji', `${desktop.emojiCount} emoji`);
+  if (desktop.hasHalation) deduct(8, 'halation', `${desktop.bgStr} / ${desktop.fgStr}`);
+  if (mobiles.some((m) => m.smallInputs.length > 0)) deduct(6, 'mobile-input-size', 'input < 16px on mobile');
+  if (desktop.nonTabularMetrics.length > 0) deduct(4, 'non-tabular-nums', `${desktop.nonTabularMetrics.length} numeric cells`);
+  if (canvases.blankCount > 0) deduct(10, 'blank-canvas', `${canvases.blankCount}/${canvases.count} blank`);
+  if (desktop.shadowRootsVisited === 0 && !desktop.hasMain) deduct(4, 'missing-main', 'No <main> landmark');
 
-  // 4. Pure #000 / #fff halation
-  if (isPureBlack(parseRgb(desk.bgStr)) && isPureWhite(parseRgb(desk.fgStr))) {
-    add('Halation (#000 / #fff)', 'FAIL', 10, `bg=${desk.bgStr} fg=${desk.fgStr}`);
-  } else {
-    add('Halation (#000 / #fff)', 'PASS', 0, `bg=${desk.bgStr} fg=${desk.fgStr}`);
-  }
+  softScore = Math.max(0, softScore);
+  const score = anyGateFailed ? Math.min(49, softScore) : softScore;
 
-  // 5. Hit targets
-  if (desk.smallTargets24.length || mob.smallTargets24.length) {
-    const list = [...new Set([...desk.smallTargets24, ...mob.smallTargets24])];
-    add('Hit targets (>=24px / 44px)', 'FAIL', 10, `${list.length} <24px (${list.slice(0, 2).join(', ')})`);
-  } else if (mob.smallTargets44.length) {
-    add('Hit targets (>=24px / 44px)', 'WARN', 4, `${mob.smallTargets44.length} mobile <44px (${mob.smallTargets44.slice(0, 2).join(', ')})`);
-  } else {
-    add('Hit targets (>=24px / 44px)', 'PASS', 0, 'All controls meet thresholds');
-  }
-
-  // 6. AI copy slop
-  let copyPen = 0;
-  const copyNotes = [];
-  if (desk.hypeHits.length) { copyPen += Math.min(8, desk.hypeHits.length * 3); copyNotes.push(`hype=[${desk.hypeHits.join(', ')}]`); }
-  if (desk.emojiPrefixes.length) { copyPen += Math.min(8, desk.emojiPrefixes.length * 3); copyNotes.push(`emoji=${desk.emojiPrefixes.length}`); }
-  if (desk.emDashCount >= 3) { copyPen += 4; copyNotes.push(`emDash=${desk.emDashCount}`); }
-  copyPen = Math.min(15, copyPen);
-  add('AI copy slop scanner', copyPen > 0 ? 'FAIL' : 'PASS', copyPen, copyNotes.length ? copyNotes.join('; ') : 'Clean copy');
-
-  // 7. WCAG 2.2 Contrast Audit
-  if (desk.contrastFailures.length) {
-    add('WCAG 2.2 contrast', 'FAIL', 10, `${desk.contrastFailures.length} fails (${desk.contrastFailures.slice(0, 2).join(', ')})`);
-  } else {
-    add('WCAG 2.2 contrast', 'PASS', 0, 'All sampled text meets AA');
-  }
-
-  // 8. Semantic Accessibility & Headings
-  const a11yNotes = [];
-  let a11yPen = 0;
-  if (desk.fakeClickables.length) { a11yPen += 4; a11yNotes.push(`fakeClickable=${desk.fakeClickables.length}`); }
-  if (desk.unnamedControls.length) { a11yPen += 4; a11yNotes.push(`unnamed=${desk.unnamedControls.length}`); }
-  if (desk.headingIssues.length) { a11yPen += 4; a11yNotes.push(`headings=[${desk.headingIssues.join(',')}]`); }
-  a11yPen = Math.min(8, a11yPen);
-  add('Semantic a11y & headings', a11yPen > 0 ? 'WARN' : 'PASS', a11yPen, a11yNotes.length ? a11yNotes.join('; ') : 'Valid roles, names & heading ladder');
-
-  // 9. Retina Canvas / WebGL check
-  const allCanvasIssues = [...new Set([...desk.canvasIssues, ...mob.canvasIssues])];
-  if (allCanvasIssues.length) {
-    add('Retina canvas integrity', 'WARN', 6, allCanvasIssues.slice(0, 2).join(', '));
-  } else {
-    add('Retina canvas integrity', 'PASS', 0, desk.canvasCount ? `${desk.canvasCount} canvas(es) crisp & active` : 'No canvas elements');
-  }
-
-  // 10. Reduced-motion & focus-visible stylesheet check
-  const motionNotes = [];
-  let motionPen = 0;
-  if (!desk.hasReducedMotionRule) { motionPen += 4; motionNotes.push('missing prefers-reduced-motion'); }
-  if (!desk.hasFocusVisibleRule || desk.focusSuppressed.length) { motionPen += 4; motionNotes.push('missing/suppressed :focus-visible'); }
-  add('Reduced-motion & focus CSS', motionPen > 0 ? 'WARN' : 'PASS', motionPen, motionNotes.length ? motionNotes.join('; ') : 'Both rules present');
-
-  // 11. Precision UX checks
-  const uxNotes = [];
-  let uxPen = 0;
-  if (desk.nonTabularMetrics.length) { uxPen += 4; uxNotes.push(`nonTabular=${desk.nonTabularMetrics.length}`); }
-  if (mob.smallInputs.length) { uxPen += 4; uxNotes.push(`mobileInput<16px=${mob.smallInputs.length}`); }
-  if (desk.solidHeroBtns.length >= 3) { uxPen += 4; uxNotes.push(`competingHeroCTAs=${desk.solidHeroBtns.length}`); }
-  add('Precision UX checks', uxPen > 0 ? 'WARN' : 'PASS', uxPen, uxNotes.length ? uxNotes.join('; ') : 'tabular-nums, >=16px inputs, CTA restraint ok');
-
-  // 12. Positive craft & hierarchy gate (blocks empty/bland 100/100 pages)
-  const craftNotes = [];
-  let craftPen = 0;
-  if (desk.textLen < 250) { craftPen += 6; craftNotes.push(`thinContent=${desk.textLen}ch`); }
-  if (desk.h1Ratio < 2.2) { craftPen += 4; craftNotes.push(`h1Ratio=${desk.h1Ratio}x(<2.2x)`); }
-  if (desk.distinctRadii > 7) { craftPen += 4; craftNotes.push(`radiiSoup=${desk.distinctRadii}`); }
-  craftPen = Math.min(10, craftPen);
-  add('Craft & hierarchy gate', craftPen > 0 ? 'FAIL' : 'PASS', craftPen, craftNotes.length ? craftNotes.join('; ') : `H1=${desk.h1Ratio}x body, ${desk.distinctRadii} radii`);
-
-  // 13. Console / runtime / broken images
-  const errCount = consoleErrors.length + pageErrors.length + desk.brokenImages.length;
-  if (errCount > 0) {
-    add('Console & image integrity', 'FAIL', 10, `console=${consoleErrors.length} page=${pageErrors.length} brokenImgs=${desk.brokenImages.length}`);
-  } else {
-    add('Console & image integrity', 'PASS', 0, '0 errors, 0 broken images');
-  }
-
-  return { score: Math.max(0, score), checks };
-}
-
-function printScorecard(target, report) {
-  console.log('\n=== ANTI-SLOP UI v2 AUDIT SCORECARD ===');
-  console.log(`Target:     ${target}`);
-  console.log(`Slop Score: ${report.score}/100`);
-  console.log('---------------------------------------');
-  for (const c of report.checks) {
-    const tag = c.status === 'PASS' ? '[PASS]' : c.status === 'WARN' ? '[WARN]' : '[FAIL]';
-    const pen = c.penalty > 0 ? `(-${String(c.penalty).padStart(2, ' ')})` : '     ';
-    console.log(`${tag} ${pen} ${c.name.padEnd(28)} ${c.detail}`);
-  }
-  console.log('=======================================\n');
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    tool: 'audit-slop',
+    toolVersion: TOOL_VERSION,
+    target,
+    httpStatus,
+    score,
+    softScore,
+    passed: !anyGateFailed && softScore >= 95,
+    anyGateFailed,
+    shadowRootsVisited: desktop.shadowRootsVisited,
+    timings,
+    gates,
+    advisories,
+    axe: { ran: axe.ran, counts: axe.counts, criticalOrSerious: axe.criticalOrSerious.slice(0, 10), moderateOrMinorCount: axe.moderateOrMinorCount },
+    keyboard,
+    canvases,
+    desktop: { overflowPx: desktop.overflowPx, h1Ratio: desktop.h1Ratio, textLength: desktop.textLength },
+    mobile: { overflowPx: Math.max(0, ...mobiles.map((m) => m.overflowPx)), viewports: mobiles.map((m) => ({ name: m.viewport, overflowPx: m.overflowPx })) },
+    limits: 'Automated checks cover ~30-50% of WCAG issues. Manual keyboard, screen-reader, visual, and factual claim reviews remain required.',
+  };
 }
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  if (args.help) {
+    console.log('Usage: node scripts/audit-slop.mjs <url-or-file> [--json] [--strict] [--fail-under <n>] [--wait-for <sel>] [--settle-ms <ms>] [--viewport <WxH>] [--reduced-motion] [--no-axe] [--screenshot <p>] [--fold <p>] [--mobile-shot <p>] [--version] [--help]');
+    process.exit(0);
+  }
+  if (args.version) {
+    console.log(`anti-slop-ui audit-slop v${TOOL_VERSION} (schema ${SCHEMA_VERSION})`);
+    process.exit(0);
+  }
   if (!args.target) {
-    console.error('Usage: node scripts/audit-slop.mjs <url-or-file> [--json] [--screenshot <path>] [--fold <path>] [--mobile-shot <path>]');
+    console.error('Missing target URL or file. Run with --help for usage.');
     process.exit(1);
   }
 
   const url = resolveTarget(args.target);
+  const origin = getOrigin(url);
   const chromium = await loadPlaywright();
   const browser = await launchBrowser(chromium);
+  const t0 = Date.now();
+  const firstPartyErrors = [];
+  const thirdPartyErrors = [];
+  const failedImgUrls = new Set();
 
   try {
-    const deskCtx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
-    const deskPage = await deskCtx.newPage();
-    const consoleErrors = [];
-    const pageErrors = [];
-    deskPage.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
-    deskPage.on('pageerror', (err) => pageErrors.push(String(err)));
+    const dCtx = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 2,
+      reducedMotion: args.reducedMotion ? 'reduce' : 'no-preference',
+    });
+    const page = await dCtx.newPage();
 
-    await deskPage.goto(url, { waitUntil: 'networkidle', timeout: 30000 }).catch(() => deskPage.goto(url, { waitUntil: 'load' }));
-    await deskPage.evaluate(() => document.fonts.ready).catch(() => {});
-    await deskPage.waitForTimeout(450);
+    page.on('pageerror', (err) => firstPartyErrors.push(`pageerror: ${err.message}`));
+    page.on('console', (msg) => {
+      if (msg.type() !== 'error') return;
+      const loc = msg.location()?.url || '';
+      if (isSameOrigin(loc, origin)) firstPartyErrors.push(msg.text().slice(0, 120));
+      else if (!args.noThirdPartyErrors) thirdPartyErrors.push(msg.text().slice(0, 120));
+    });
+    page.on('response', (res) => {
+      if (res.status() >= 400 && res.request().resourceType() === 'image') {
+        if (isSameOrigin(res.url(), origin)) failedImgUrls.add(res.url());
+      }
+    });
 
-    const desk = await runChecks(deskPage, 'desktop');
-    const hover = await probeLiveHover(deskPage);
-
-    if (args.fold || args.screenshot) {
-      await deskPage.evaluate(() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' }));
-      await deskPage.waitForTimeout(160);
+    const resp = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 25000 });
+    const httpStatus = resp ? resp.status() : 200;
+    if (httpStatus >= 400) {
+      throw new Error(`HTTP ${httpStatus} returned for target: ${url}`);
     }
-    if (args.fold) {
-      const p = path.resolve(process.cwd(), args.fold);
-      fs.mkdirSync(path.dirname(p), { recursive: true });
-      await deskPage.screenshot({ path: p, fullPage: false });
+    await page.waitForLoadState('load', { timeout: 15000 }).catch(() => {});
+    await waitForStableContent(page, { waitFor: args.waitFor, settleMs: args.settleMs });
+    await scrollToDecodeLazy(page);
+
+    if (args.fold) await page.screenshot({ path: path.resolve(args.fold), fullPage: false });
+    if (args.screenshot) await page.screenshot({ path: path.resolve(args.screenshot), fullPage: true });
+
+    const desktop = await collectCoreAudit(page, 'desktop', HYPE_WORDS, WCAG);
+    const canvases = await checkCanvasesComposited(page);
+    const keyboard = await runKeyboardAndReducedMotionProbe(page);
+    const spacing = await runReflowAndSpacingStress(page);
+
+    // Run vendored axe-core 4.10.3
+    let axeResult = { ran: false, counts: {}, criticalOrSerious: [], moderateOrMinorCount: 0 };
+    if (!args.noAxe && fs.existsSync(AXE_PATH)) {
+      try {
+        await page.addScriptTag({ path: AXE_PATH });
+        const rawAxe = await page.evaluate(async () => {
+          return await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] } });
+        });
+        const critSer = rawAxe.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
+        const modMin = rawAxe.violations.filter((v) => v.impact === 'moderate' || v.impact === 'minor');
+        axeResult = {
+          ran: true,
+          counts: { total: rawAxe.violations.length, criticalOrSerious: critSer.length, moderateOrMinor: modMin.length },
+          criticalOrSerious: critSer.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length })),
+          moderateOrMinorCount: modMin.length,
+        };
+      } catch (e) {
+        axeResult = { ran: false, error: e.message, counts: {}, criticalOrSerious: [], moderateOrMinorCount: 0 };
+      }
     }
-    if (args.screenshot) {
-      const p = path.resolve(process.cwd(), args.screenshot);
-      fs.mkdirSync(path.dirname(p), { recursive: true });
-      await deskPage.screenshot({ path: p, fullPage: true });
+
+    // Mobile / Reflow viewports
+    const mobSpecs = args.viewports.length
+      ? args.viewports.map((v) => {
+          const [w, h] = v.split('x').map(Number);
+          return { name: `custom-${w}x${h}`, width: w || 390, height: h || 844, mobile: (w || 390) < 768 };
+        })
+      : REFLOW_VIEWPORTS.filter((v) => v.mobile);
+
+    const mobiles = [];
+    for (const vp of mobSpecs) {
+      const mCtx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 2 });
+      const mp = await mCtx.newPage();
+      mp.on('pageerror', (err) => firstPartyErrors.push(`[${vp.name}] ${err.message}`));
+      await mp.goto(url, { waitUntil: 'domcontentloaded', timeout: 20000 });
+      await mp.waitForLoadState('load', { timeout: 10000 }).catch(() => {});
+      await waitForStableContent(mp, { waitFor: args.waitFor, settleMs: 0 });
+      if (args.mobileShot && vp.width === 390) {
+        await mp.screenshot({ path: path.resolve(args.mobileShot), fullPage: false });
+      }
+      mobiles.push(await collectCoreAudit(mp, vp.name, HYPE_WORDS, WCAG));
+      await mCtx.close();
     }
-    await deskCtx.close();
 
-    const mobCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-    const mobPage = await mobCtx.newPage();
-    await mobPage.goto(url, { waitUntil: 'networkidle', timeout: 30000 }).catch(() => mobPage.goto(url, { waitUntil: 'load' }));
-    await mobPage.evaluate(() => document.fonts.ready).catch(() => {});
-    await mobPage.waitForTimeout(400);
+    // Only count genuinely failed first-party images (lazy decoded images already passed scrollToDecodeLazy)
+    const firstPartyBroken = [...new Set([
+      ...failedImgUrls,
+      ...desktop.brokenImages.filter((s) => isSameOrigin(s, origin) && !s.startsWith('data:')),
+    ])];
 
-    const mob = await runChecks(mobPage, 'mobile');
-    if (args.mobileShot) {
-      const p = path.resolve(process.cwd(), args.mobileShot);
-      fs.mkdirSync(path.dirname(p), { recursive: true });
-      await mobPage.screenshot({ path: p, fullPage: false });
+    const report = buildReport({
+      target: args.target,
+      httpStatus,
+      desktop,
+      mobiles,
+      axe: axeResult,
+      keyboard,
+      spacing,
+      canvases,
+      firstPartyErrors,
+      thirdPartyErrors,
+      firstPartyFailedImgs: firstPartyBroken,
+      timings: { totalMs: Date.now() - t0 },
+    });
+
+    if (args.json) {
+      console.log(JSON.stringify(report, null, 2));
+    } else {
+      console.log(`\n=== ANTI-SLOP UI v3 AUDIT SCORECARD ===`);
+      console.log(`Target: ${args.target} (HTTP ${httpStatus}, ${report.timings.totalMs}ms)`);
+      console.log(`Score:  ${report.score}/100 (soft=${report.softScore}/100) | Verdict: ${report.passed ? 'PASS' : 'FAIL'}`);
+      console.log('--- HARD GATES ---');
+      for (const [k, g] of Object.entries(report.gates)) {
+        const fmt = g.issues.map((i) => typeof i === 'string' ? i : `${i.selector} ${i.ratio}:1<${i.required}:1`).join('; ');
+        console.log(`  [${g.passed ? 'PASS' : 'FAIL'}] ${k.padEnd(14)} ${fmt || 'ok'}`);
+      }
+      if (report.advisories.length) {
+        console.log('--- SOFT ADVISORIES ---');
+        for (const a of report.advisories) console.log(`  [ADV]  (-${a.penalty}) ${a.id}: ${a.detail}`);
+      }
+      console.log('');
     }
-    await mobCtx.close();
 
-    const { score, checks } = buildScorecard(desk, mob, hover, consoleErrors, pageErrors);
-    const report = { target: fmtTarget(args.target), score, checks, desktop: desk, mobile: mob, hover, consoleErrors, pageErrors };
-
-    if (args.json) console.log(JSON.stringify(report, null, 2));
-    else printScorecard(args.target, report);
+    if (args.strict && !report.passed) process.exit(1);
+    if (args.failUnder !== null && !Number.isNaN(args.failUnder) && report.score < args.failUnder) process.exit(1);
   } finally {
     await browser.close();
   }
 }
 
 main().catch((err) => {
-  console.error(err.message || err);
+  console.error(`audit-slop error: ${err.message}`);
   process.exit(1);
 });

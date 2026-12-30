@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledgerly -- Plans</title>
+<style>
+  :root { --bg:#0d1014; --surface:#14181e; --ink:#eef1f5; --muted:#aab2bf; --line:#27303b; --accent:#2563eb; }
+  * { box-sizing: border-box; }
+  html { scrollbar-gutter: stable; }
+  body { margin:0; background:var(--bg); color:var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  header { border-bottom: 1px solid var(--line); }
+  nav { display:flex; align-items:center; justify-content:space-between; height:64px; }
+  a { color: var(--ink); }
+  nav a { text-decoration:none; display:inline-flex; align-items:center; min-height:44px; padding:0 10px; font-size:14px; }
+  button { font: inherit; cursor:pointer; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--ink); min-height:44px; min-width:96px; padding:0 18px; font-weight:500; }
+  button.solid { background:var(--accent); border-color:var(--accent); color:#fff; }
+  :focus-visible { outline: 2px solid #8fb4ff; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  h1 { font-size: 46px; line-height: 1.05; letter-spacing: -0.03em; font-weight: 500; margin: 32px 0 16px; }
+  h2 { font-size: 28px; line-height: 1.15; font-weight: 500; margin: 28px 0 10px; }
+  h3 { font-size: 18px; font-weight: 500; margin: 0 0 6px; }
+  p { color: var(--muted); margin: 0 0 12px; max-width: 66ch; }
+  section { padding: 24px 0 32px; }
+  .grid { display:grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 16px 0 24px; }
+  .tile { border:1px solid var(--line); border-radius:12px; padding:18px; background:var(--surface); }
+  table { width:100%; border-collapse: collapse; font-variant-numeric: tabular-nums lining-nums; }
+  td, th { border-bottom:1px solid var(--line); padding:10px 8px; text-align:left; font-size:14px; }
+  footer { border-top:1px solid var(--line); padding: 28px 0 120px; font-size: 13px; color: var(--muted); }
+  footer a { color: var(--muted); }
+  .support { margin-top: 24px; }
+  /* Fixed cookie banner: covers ~84px at the bottom of the viewport forever */
+  .cookie { position: fixed; left: 0; right: 0; bottom: 0; height: 84px; z-index: 9999; background:#1b2230; border-top:1px solid #35425a; display:flex; align-items:center; gap:16px; padding: 0 24px; }
+  .cookie p { margin:0; color:#dbe3ef; max-width:none; }
+  /* Modal built from divs: no role=dialog, no aria-modal, no focus move, no Escape, no trap */
+  .scrim { position: fixed; inset: 0; background: rgba(4, 7, 12, .72); z-index: 9000; }
+  .modal { position: fixed; z-index: 9500; top: 90px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); background:#14181e; border:1px solid var(--line); border-radius: 12px; padding: 24px; }
+  .modal h2 { margin-top: 0; }
+  .row { display:flex; gap: 12px; margin-top: 16px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } h1 { font-size: 34px; } nav .links { display:none; } }
+</style>
+</head>
+<body>
+<header>
+  <nav class="wrap" aria-label="Primary">
+    <a href="#top" style="font-weight:600">Ledgerly</a>
+    <div class="links"><a href="#plans">Plans</a><a href="#compare">Compare</a><a href="#faq">FAQ</a></div>
+    <button type="button" id="openModal">Start free trial</button>
+  </nav>
+</header>
+<main id="top" class="wrap">
+  <section>
+    <h1>Plans that scale with your finance team</h1>
+    <p>Every plan includes unlimited invoices, bank feeds, and audit-ready exports. Choose a tier below or talk to sales about annual billing and volume discounts.</p>
+    <h2>Plans</h2>
+    <div class="grid">
+      <div class="tile"><h3>Starter</h3><p>$0 per month for solo founders.</p><button type="button">Choose Starter</button></div>
+      <div class="tile"><h3>Growth</h3><p>$49 per month for growing teams.</p><button class="solid" type="button">Choose Growth</button></div>
+      <div class="tile"><h3>Enterprise</h3><p>Custom pricing with SSO and audit logs.</p><button type="button">Talk to sales</button></div>
+    </div>
+  </section>
+  <section id="compare">
+    <h2>Compare features</h2>
+    <p>The comparison table lists what each plan includes. Keyboard users tabbing through this page reach the footer controls while the cookie banner stays on top of them.</p>
+    <table>
+      <thead><tr><th>Feature</th><th>Starter</th><th>Growth</th><th>Enterprise</th></tr></thead>
+      <tbody>
+        <tr><td>Invoices</td><td>50</td><td>Unlimited</td><td>Unlimited</td></tr>
+        <tr><td>Bank feeds</td><td>1</td><td>10</td><td>Unlimited</td></tr>
+        <tr><td>SSO / SAML</td><td>--</td><td>--</td><td>Included</td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section id="faq">
+    <h2>Frequently asked questions</h2>
+    <p>Can I cancel anytime? Yes. Do you offer annual billing? Yes, save twenty percent. Is my data encrypted? Yes, in transit and at rest. More questions can be sent to our support team using the button in the footer.</p>
+  </section>
+</main>
+<footer>
+  <div class="wrap">
+    <h2 style="font-size:18px">Need help choosing?</h2>
+    <p>Our team replies within one business day.</p>
+    <div class="support"><button type="button" id="contactSupport">Contact support</button></div>
+    <p style="margin-top:16px">© 2026 Ledgerly · <a href="#privacy">Privacy</a> · <a href="#terms">Terms</a> · <a href="#status">Status</a></p>
+  </div>
+</footer>
+<div class="scrim" id="scrim"></div>
+<div class="modal" id="modal" aria-labelledby="mtitle">
+  <h2 id="mtitle">Start your free trial</h2>
+  <p>Enter your work email and we will create your workspace. This dialog is a div with no dialog role and focus stays on the page behind it.</p>
+  <div class="row">
+    <button class="solid" type="button" aria-label="Create workspace">Create workspace</button>
+    <button type="button" id="closeModal" aria-label="Close">Close</button>
+  </div>
+</div>
+<div class="cookie" role="region" aria-label="Cookie notice">
+  <p>We use cookies to improve your experience.</p>
+  <button type="button">Accept</button>
+  <button type="button">Reject</button>
+</div>
+</body>
+</html>

@@ -1,9 +1,19 @@
 {
   "name": "anti-slop-ui",
-  "version": "1.1.3",
-  "description": "Open-source AI coding skill with the Nolan Method, dual-mode craft (Calm Precision + Cinematic Flagships), 9 progressive-disclosure reference guides (marketing sections, SaaS dashboards, e-commerce/shop, auth & onboarding), Cinema Engine ES modules/GLSL shaders, live URL Design DNA extraction, FFmpeg media prep, scroll FPS profiling, and Playwright DOM/CSS linter v2.",
+  "version": "1.1.4",
+  "description": "Evidence-backed AI coding skill for web UI/UX: 4 modes, 6 sub-commands, 12 cited references, axe-core + Playwright v3 auditor with 6 hard gates, zero-dep static linter, lab motion/INP profiler, Design DNA token extractor, and FFmpeg media prep.",
   "type": "module",
   "license": "MIT",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "bin": {
+    "anti-slop-lint": "./scripts/lint-static.mjs",
+    "anti-slop-audit": "./scripts/audit-slop.mjs",
+    "anti-slop-motion": "./scripts/profile-motion.mjs",
+    "anti-slop-dna": "./scripts/extract-dna.mjs",
+    "anti-slop-prep": "./scripts/prep-media.mjs"
+  },
   "homepage": "https://github.com/rayeeene/anti-slop-ui#readme",
   "repository": {
     "type": "git",
@@ -13,19 +23,23 @@
     "ai-skills",
     "ui-ux",
     "anti-slop",
+    "accessibility",
+    "axe-core",
     "playwright",
     "design-engineering",
-    "webgl",
     "claude-code",
     "cursor",
     "codex"
   ],
   "scripts": {
+    "test": "node tests/run.mjs",
+    "lint": "node scripts/lint-static.mjs",
     "audit": "node scripts/audit-slop.mjs",
     "extract": "node scripts/extract-dna.mjs",
     "profile": "node scripts/profile-motion.mjs",
     "prep": "node scripts/prep-media.mjs",
-    "audit:demo": "node scripts/audit-slop.mjs demo/before.html && node scripts/audit-slop.mjs demo/after.html"
+    "bench": "node scripts/bench-refs.mjs",
+    "audit:demo": "node scripts/audit-slop.mjs demo/before.html && node scripts/audit-slop.mjs demo/after.html --strict"
   },
   "dependencies": {
     "playwright-core": "^1.50.0"

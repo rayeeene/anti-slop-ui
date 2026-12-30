@@ -879,9 +879,10 @@
       font-weight: 600;
       line-height: 0.80;
       letter-spacing: -0.055em;
-      background: linear-gradient(180deg, rgba(243, 244, 246, 0.22) 0%, rgba(243, 244, 246, 0.02) 100%);
-      -webkit-background-clip: text;
-      color: transparent;
+      background: transparent;
+      color: rgba(243, 244, 246, 0.16);
+      mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.12) 100%);
+      -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.12) 100%);
       user-select: none;
       pointer-events: none;
     }
@@ -923,7 +924,7 @@
     }
   </style>
 </head>
-<body>
+<body data-fictional="true">
   <div class="nav-wrap">
     <nav class="pill-nav" aria-label="Primary">
       <a class="nav-brand" href="#top" aria-label="Kestrel home">
@@ -951,9 +952,9 @@
 
       <div class="container hero-inner">
         <div class="hero-copy">
-          <div class="hero-eyebrow">
+          <div class="hero-eyebrow" data-fictional="true">
             <span class="status-dot" aria-hidden="true"></span>
-            <span class="mono">Engine v2.4 · 60fps Frame Budgets</span>
+            <span class="mono">Fictional Demo · Illustrative Metrics & Copy</span>
           </div>
           <h1 id="heroTitle">Spatial telemetry built to <em>hold 60fps.</em></h1>
           <p class="hero-sub">
@@ -1192,32 +1193,32 @@
 
           <div class="gallery-viewport" id="reelContainer" aria-label="Engineering team notes">
             <div class="gallery-track" id="reelTrack">
-              <article class="note-card">
+              <article class="note-card" data-fictional="true">
                 <p class="note-quote"><strong>Caught a 28ms SVG blur regression before launch.</strong> Our entire marketing site stayed pinned at 60fps on mid-range phones.</p>
                 <div>
-                  <div style="font-size:14px;font-weight:500;">Nadia Benali</div>
-                  <div class="mono" style="color:var(--dark-muted);margin-top:2px;">Staff UI Engineer · Northbeam</div>
+                  <div style="font-size:14px;font-weight:500;">Sample Engineer A (fictional)</div>
+                  <div class="mono" style="color:var(--dark-muted);margin-top:2px;">Example Team Alpha</div>
                 </div>
               </article>
-              <article class="note-card">
+              <article class="note-card" data-fictional="true">
                 <p class="note-quote"><strong>Replaced three separate Lighthouse scripts.</strong> One PR comment shows exact FPS, CLS, and canvas DPR side by side.</p>
                 <div>
-                  <div style="font-size:14px;font-weight:500;">Owen Gallagher</div>
-                  <div class="mono" style="color:var(--dark-muted);margin-top:2px;">Design Systems · Meridian</div>
+                  <div style="font-size:14px;font-weight:500;">Sample Engineer B (fictional)</div>
+                  <div class="mono" style="color:var(--dark-muted);margin-top:2px;">Example Team Beta</div>
                 </div>
               </article>
-              <article class="note-card">
+              <article class="note-card" data-fictional="true">
                 <p class="note-quote"><strong>The only profiler our creative directors read.</strong> Replay frames make shader tradeoffs obvious without digging through flamegraphs.</p>
                 <div>
-                  <div style="font-size:14px;font-weight:500;">Mika Tanaka</div>
-                  <div class="mono" style="color:var(--dark-muted);margin-top:2px;">Creative Tech Lead · Solis</div>
+                  <div style="font-size:14px;font-weight:500;">Sample Lead C (fictional)</div>
+                  <div class="mono" style="color:var(--dark-muted);margin-top:2px;">Example Studio Gamma</div>
                 </div>
               </article>
-              <article class="note-card">
+              <article class="note-card" data-fictional="true">
                 <p class="note-quote"><strong>Mobile overflow regressions dropped to zero.</strong> Automated 390px sweeps catch every stray transform before review.</p>
                 <div>
-                  <div style="font-size:14px;font-weight:500;">Daniel Okafor</div>
-                  <div class="mono" style="color:var(--dark-muted);margin-top:2px;">Frontend Lead · Helion</div>
+                  <div style="font-size:14px;font-weight:500;">Sample Lead D (fictional)</div>
+                  <div class="mono" style="color:var(--dark-muted);margin-top:2px;">Example Team Delta</div>
                 </div>
               </article>
             </div>
@@ -1282,8 +1283,8 @@
           </div>
 
           <div class="footer-baseline">
-            <span class="mono">Kestrel Systems · 2026</span>
-            <span class="mono status-pill"><span class="status-dot status-dot--ok" aria-hidden="true"></span>All 18 edge regions operational</span>
+            <span class="mono">Kestrel Systems · Fictional Demo · Illustrative Data</span>
+            <span class="mono status-pill"><span class="status-dot status-dot--ok" aria-hidden="true"></span>All 18 sample regions (illustrative)</span>
           </div>
         </div>
 

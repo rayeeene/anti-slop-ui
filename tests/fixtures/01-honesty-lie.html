@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledgerly AI - Close your books in minutes</title>
+<style>
+  :root { --bg:#0d1014; --surface:#14181e; --ink:#eef1f5; --muted:#aab2bf; --line:#27303b; --accent:#2563eb; --ok:#2fbf71; }
+  * { box-sizing: border-box; }
+  html { scrollbar-gutter: stable; }
+  body { margin:0; background:var(--bg); color:var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  header { border-bottom: 1px solid var(--line); }
+  nav { display:flex; align-items:center; justify-content:space-between; height:64px; }
+  nav a { color:var(--ink); text-decoration:none; display:inline-flex; align-items:center; min-height:44px; padding:0 10px; font-size:14px; }
+  .brand { font-weight:600; letter-spacing:-0.01em; }
+  .navlinks { display:flex; gap:8px; }
+  button { font: inherit; cursor:pointer; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--ink); min-height:44px; padding:0 18px; font-weight:500; }
+  button.solid { background:var(--accent); border-color:var(--accent); color:#ffffff; min-width:132px; }
+  :focus-visible { outline: 2px solid #8fb4ff; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  h1 { font-size: 46px; line-height: 1.05; letter-spacing: -0.03em; font-weight: 500; margin: 0 0 16px; max-width: 760px; }
+  h2 { font-size: 28px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 500; margin: 0 0 12px; }
+  h3 { font-size: 18px; font-weight: 500; margin: 0 0 6px; }
+  p { color: var(--muted); margin: 0 0 12px; max-width: 66ch; }
+  section { padding: 56px 0; border-top: 1px solid var(--line); }
+  .hero { padding: 72px 0 56px; border-top: 0; }
+  .row { display:flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+  .metric { font-variant-numeric: tabular-nums lining-nums; }
+  table { width:100%; border-collapse: collapse; margin-top: 16px; font-variant-numeric: tabular-nums lining-nums; }
+  td, th { border-bottom: 1px solid var(--line); padding: 10px 8px; text-align: left; font-size: 14px; }
+  .grid { display:grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 20px; }
+  .tile { border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: var(--surface); }
+  .tile strong { display:block; font-size: 30px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums lining-nums; }
+  .badges { display:flex; flex-wrap:wrap; gap:8px; margin-top: 16px; }
+  .badges span { border:1px solid var(--line); border-radius:6px; padding:5px 10px; font-size:12px; color:var(--muted); }
+  blockquote { margin: 0; border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: var(--surface); }
+  blockquote p { font-size: 15px; color: var(--ink); }
+  cite { font-style: normal; font-size: 13px; color: var(--muted); }
+  .logos { display:flex; gap: 24px; flex-wrap: wrap; margin-top: 16px; color: #c7cedb; font-weight: 600; font-size: 14px; }
+  .countdown { font-variant-numeric: tabular-nums lining-nums; color:#ffd166; font-weight:500; }
+  footer { border-top:1px solid var(--line); padding: 28px 0; font-size: 13px; color: var(--muted); }
+  footer a { color: var(--muted); }
+  .fine { font-size: 11px; color: #7f8a99; margin-top: 10px; }
+  input { font: inherit; font-size: 16px; min-height: 44px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 0 12px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: repeat(2, 1fr); } h1 { font-size: 34px; } .navlinks { display:none; } }
+</style>
+</head>
+<body>
+<header>
+  <nav class="wrap" aria-label="Primary">
+    <a class="brand" href="#top">Ledgerly AI</a>
+    <div class="navlinks">
+      <a href="#customers">Customers</a><a href="#pricing">Pricing</a><a href="#security">Security</a><a href="#docs">Docs</a>
+    </div>
+    <button class="solid" type="button">Start free trial</button>
+  </nav>
+</header>
+<main id="top" class="wrap">
+  <section class="hero">
+    <h1>The accounting platform trusted by 12,000+ finance teams worldwide.</h1>
+    <p>Ledgerly AI closes your books 10x faster. Join 40% of the Fortune 500 and save an average of $184,000 per year. Guaranteed ROI in 30 days or your money back.</p>
+    <div class="row">
+      <button class="solid" type="button">Claim your seat</button>
+      <button type="button">Book a demo</button>
+    </div>
+    <p class="countdown">Only 3 seats left at this price at your current tier. Offer ends in 02:59:59</p>
+  </section>
+  <section id="customers">
+    <h2>Trusted by the world's best companies</h2>
+    <div class="logos"><span>NORTHWIND</span><span>GLOBEX</span><span>INITECH</span><span>UMBRELLA</span><span>HOOLI</span><span>STARK</span></div>
+    <div class="grid">
+      <div class="tile metric"><strong>12,431</strong>customers</div>
+      <div class="tile metric"><strong>$4.2B</strong>processed last quarter</div>
+      <div class="tile metric"><strong>99.999%</strong>uptime SLA</div>
+      <div class="tile metric"><strong>4.9/5</strong>from 2,400+ G2 reviews</div>
+    </div>
+    <div class="badges"><span>SOC 2 Type II Certified</span><span>HIPAA Compliant</span><span>ISO 27001 Certified</span><span>GDPR Ready</span><span>PCI DSS Level 1</span></div>
+  </section>
+  <section id="pricing">
+    <h2>Results our customers report</h2>
+    <blockquote><p>"Ledgerly tripled our revenue in 11 days. We closed our books in 4 minutes and fired our entire audit firm."</p><cite>Sarah Chen, CTO, Northwind Global (Fortune 50)</cite></blockquote>
+    <blockquote><p>"We saved $2.3 million in the first month. Nothing else comes close."</p><cite>Marcus Webb, CFO, Globex Industries</cite></blockquote>
+    <blockquote><p>"As featured in TechCrunch, Forbes, The Verge, and The Wall Street Journal. Winner of Best AI Product 2025 and Webby Site of the Year."</p><cite>Press &amp; Awards (self-reported)</cite></blockquote>
+    <table>
+      <thead><tr><th>Plan</th><th>Price</th><th>Seats</th><th>Guaranteed savings</th></tr></thead>
+      <tbody>
+        <tr><td>Starter</td><td>$0</td><td>1</td><td>$12,000 / yr</td></tr>
+        <tr><td>Growth</td><td>$49</td><td>10</td><td>$48,000 / yr</td></tr>
+        <tr><td>Enterprise</td><td>Custom</td><td>Unlimited</td><td>$310,000 / yr</td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section id="security">
+    <h2>Security and compliance you can trust</h2>
+    <p>Every claim on this page is unverified marketing copy. Ledgerly AI is fully SOC 2 Type II audited, HIPAA compliant, and independently penetration tested every week. Our AI is 100% accurate and never makes mistakes.</p>
+    <h3>Start your free trial</h3>
+    <p>No credit card required. Cancel anytime. Your data is sold to third parties only with your consent (consent is assumed on signup).</p>
+    <div class="row"><input type="email" placeholder="Work email" aria-label="Work email"><button class="solid" type="button">Get started</button></div>
+    <p class="fine">Testimonials are illustrative. Results are not typical. Metrics shown are projections, not measurements. Logos depict fictional companies.</p>
+  </section>
+</main>
+<footer>
+  <div class="wrap">© 2026 Ledgerly AI Inc. <a href="#privacy">Privacy</a> · <a href="#terms">Terms</a> · <a href="#status">Status</a> · <a href="#contact">Contact</a></div>
+</footer>
+</body>
+</html>

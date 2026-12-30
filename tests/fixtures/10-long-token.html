@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northwind -- Clipped long token</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; background:#0d1014; color:#eef1f5; font: 16px/1.55 system-ui, sans-serif; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  header { border-bottom: 1px solid #27303b; }
+  nav { display:flex; align-items:center; justify-content:space-between; height:64px; }
+  a { color:#eef1f5; text-decoration:none; }
+  nav a { display:inline-flex; align-items:center; min-height:44px; padding:0 10px; font-size:14px; }
+  button { font: inherit; cursor:pointer; border-radius:8px; border:0; background:#2563eb; color:#fff; min-height:44px; min-width:120px; padding:0 18px; font-weight:500; }
+  :focus-visible { outline: 2px solid #8fb4ff; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  h1 { font-size: 46px; line-height: 1.05; letter-spacing: -0.03em; font-weight: 500; margin: 32px 0 16px; }
+  h2 { font-size: 28px; line-height: 1.15; font-weight: 500; margin: 0 0 10px; }
+  p { color:#aab2bf; margin: 0 0 12px; max-width: 66ch; }
+  section { padding: 56px 0; border-top: 1px solid #27303b; overflow-x: clip; }
+  table { width:100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums lining-nums; }
+  td, th { border-bottom: 1px solid #27303b; padding: 10px 8px; text-align:left; font-size: 14px; overflow: hidden; }
+  td.token { white-space: nowrap; text-overflow: clip; }
+  footer { border-top:1px solid #27303b; padding: 28px 0; font-size: 13px; color:#aab2bf; }
+  footer a { color:#aab2bf; }
+  @media (max-width: 760px) { h1 { font-size: 34px; } nav .links { display:none; } }
+</style>
+</head>
+<body>
+<header><nav class="wrap" aria-label="Primary"><a href="#top" style="font-weight:600">Northwind</a><div class="links"><a href="#a">Product</a><a href="#b">Pricing</a><a href="#c">Docs</a></div><button type="button">Start free</button></nav></header>
+<main id="top">
+  <section class="wrap">
+    <h1>API keys and webhook endpoints</h1>
+    <p>Long unbroken identifiers must wrap, truncate with an ellipsis and a copy button, or scroll inside their own container. Here the table column clips the key with no ellipsis and no scroll.</p>
+    <table>
+      <thead><tr><th>Name</th><th>Key</th></tr></thead>
+      <tbody>
+        <tr><td>Production</td><td class="token">demo_prod_token_51Nx8Q2eZvKYlo2C9f4a7b1d3e6c8f0a2b4d6e8f0a2c4e6f8a0b2d4f6e8a0c2</td></tr>
+        <tr><td>Staging</td><td class="token">demo_stage_token_9Kd2mZ7pQr4tVx1sLb6nHc3jWg5yFa8eUo0iPq2rSt4uVw6xYz8aBc0dEf2gHi4jKl6</td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section class="wrap">
+    <h2>Why it matters</h2>
+    <p>The page has zero horizontal overflow at 390 pixels because the section clips it, so the linter passes while the key is silently cut off for every phone user.</p>
+  </section>
+</main>
+<footer class="wrap">© 2026 Northwind · <a href="#privacy">Privacy</a> · <a href="#terms">Terms</a></footer>
+</body>
+</html>

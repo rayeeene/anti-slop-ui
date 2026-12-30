@@ -74,7 +74,7 @@ Hit targets: `>= 24x24px` WCAG AA minimum; `>= 44x44px` touch/icon baseline via 
 ## 5. Dense Hairline Tables, Interactive Showcases & Monochrome Charts
 
 - **Zero-zebra B2B tables:** Drop zebra striping and vertical dividers. Use `1px` horizontal hairlines, `40-48px` sticky `<thead>` (`position: sticky; top: 0`), `52-60px` body rows, fixed sort column widths, two-line stacked identity cells, right-aligned `tabular-nums` numbers, `text-overflow: ellipsis` + tooltip, and row action icons fading `45% -> 100%` on `:hover`/`:focus-within`.
-- **35/65 zero-CLS interactive showcase:** Left rail stacks 3-4 hairline rows expanding via `grid-template-rows: 0fr -> 1fr` (`280ms`); right stage locks `min-height: 360px` (`0px` CLS) with live input -> status capsule -> output artifact. Add an inline `Preview | Code` toggle with zero route jump.
+- **35/65 zero-CLS interactive showcase:** Left rail stacks 3-4 hairline rows expanding via `grid-template-rows: 0fr -> 1fr` (`280ms`, deliberate layout-animation exception; disable under `prefers-reduced-motion: reduce`); right stage locks `min-height: 360px` (`0px` CLS) with live input -> status capsule -> output artifact. Add an inline `Preview | Code` toggle with zero route jump.
 - **Single-KPI card:** 1 muted label, 1 bold `tabular-nums` figure, 1 inline delta pill, 3 hairline breakdown rows (`count` + signed `delta` right-aligned).
 - **Minimalist charts:** Strip outer boxes and vertical spines; keep `6-12%` horizontal guides, sparse endpoint ticks, `1px` ink line + 1 accent dot, vertical hover crosshair + compact `tabular-nums` readout.
 
@@ -89,4 +89,13 @@ Hit targets: `>= 24x24px` WCAG AA minimum; `>= 44x44px` touch/icon baseline via 
 - **Pricing & cancellation (164 paywalls):** `<= 4` tiers/interval (`65%` show Free beside paid); honest annual savings (`17-30%`, median `30%`) broken down monthly + `"billed annually"`; highlight `1` recommended tier; print `"$0 due today"` + exact charge date on trials (`14 days` median). Cancel flows skip blocking exit surveys, print exact access end date, and use explicit labels (`"Keep renewal on"` vs. `"Cancel renewal"`).
 - **Empty states (124 apps):** First-use: ~4-word title, ~15 words total (never `"Oops"`), faint preview + `1` verb CTA. Filtered-empty: echo active filters, state hidden count, and offer 1-click `"Clear Filters"`.
 - **Onboarding (63 flows):** Skip welcome carousels; offer SSO, show step progress, drop directly into a real workspace with sample data and a skippable checklist (pre-seed Step 1). Coach marks: non-dimming pinned tips (~8 words, `>= 24x24px` close, `3-4` steps max).
-- **Search & filters (585 screens):** Median `5` autocomplete suggestions, typed group headings with counts, bold the **untyped completion suffix**. Present filters inline or in side panels with live apply counts (`"Show 4 items"`), never blocking mobile bottom sheets.
+- **Search & filters (observed pattern summary):** Median `5` autocomplete suggestions, typed group headings with counts, bold the **untyped completion suffix**. Present filters inline or in side panels with live apply counts (`"Show 4 items"`), never blocking mobile bottom sheets.
+
+## Sources & Method
+
+Access date: `2026-12-30`. Numeric ranges in Section 7 are **observed snapshot / house preference** guidance unless explicitly linked to a primary study.
+
+- NN/g Response Times (0.1s / 1.0s / 10s limits): https://www.nngroup.com/articles/response-times-3-important-limits/ (`research`)
+- Baymard Institute Form UX Research: https://baymard.com/blog/ecommerce-checkout-usability (`research`)
+- Pixlpin pattern library (paywalls, empty states, onboarding, search): https://pixlpin.com/ (`observed snapshot`, 2026-12-30)
+- `shadcn/ui` v4 `button.tsx` (`transition-all` base class note; patch to explicit properties or exempt): https://raw.githubusercontent.com/shadcn-ui/ui/main/apps/v4/registry/new-york-v4/ui/button.tsx (`measured`, 2026-12-30)

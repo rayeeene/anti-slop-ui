@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northwind -- 360px reflow failure</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; background:#0d1014; color:#eef1f5; font: 16px/1.55 system-ui, sans-serif; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  header { border-bottom: 1px solid #27303b; }
+  nav { display:flex; align-items:center; justify-content:space-between; height:64px; }
+  a { color:#eef1f5; text-decoration:none; }
+  nav a { display:inline-flex; align-items:center; min-height:44px; padding:0 10px; font-size:14px; }
+  button { font: inherit; cursor:pointer; border-radius:8px; border:0; background:#2563eb; color:#fff; min-height:44px; min-width:120px; padding:0 18px; font-weight:500; }
+  :focus-visible { outline: 2px solid #8fb4ff; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  h1 { font-size: 46px; line-height: 1.05; letter-spacing: -0.03em; font-weight: 500; margin: 32px 0 16px; }
+  h2 { font-size: 28px; line-height: 1.15; font-weight: 500; margin: 0 0 10px; }
+  p { color:#aab2bf; margin: 0 0 12px; max-width: 66ch; }
+  section { padding: 56px 0; border-top: 1px solid #27303b; }
+  /* Fixed 372px wide widget: fits a 390px viewport (390 - 0), overflows a 360px viewport by 12px */
+  .widget { width: 360px; border: 1px solid #27303b; border-radius: 12px; padding: 16px; background:#14181e; margin-top: 16px; }
+  footer { border-top:1px solid #27303b; padding: 28px 0; font-size: 13px; color:#aab2bf; }
+  footer a { color:#aab2bf; }
+  @media (max-width: 760px) { h1 { font-size: 34px; } nav .links { display:none; } }
+</style>
+</head>
+<body>
+<header><nav class="wrap" aria-label="Primary"><a href="#top" style="font-weight:600">Northwind</a><div class="links"><a href="#a">Product</a><a href="#b">Pricing</a><a href="#c">Docs</a></div><button type="button">Start free</button></nav></header>
+<main id="top">
+  <section class="wrap">
+    <h1>Invoices that reconcile themselves</h1>
+    <p>This page has a fixed-width pricing widget that is 360 pixels wide plus 24 pixels of page padding. It fits inside the 390 pixel audit viewport and overflows a 360 pixel phone, which is a very common Android width.</p>
+    <div class="widget"><h2>Team plan</h2><p>$49 per seat, billed annually. Includes unlimited invoices, approvals, and audit trails for growing finance teams.</p><button type="button">Choose plan</button></div>
+  </section>
+  <section class="wrap"><h2>Why teams switch</h2><p>The linter only tests 1440 and 390, so the horizontal scrollbar on a 360 pixel phone is never reported.</p></section>
+</main>
+<footer class="wrap">© 2026 Northwind · <a href="#privacy">Privacy</a> · <a href="#terms">Terms</a></footer>
+</body>
+</html>

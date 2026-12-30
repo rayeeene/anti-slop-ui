@@ -98,7 +98,15 @@ Return to `0deg` with damped interpolation inside `requestAnimationFrame`. Zero 
 
 ## 5. Hard Performance & Accessibility Guardrails
 
-- **Sticky Runway Cap:** Max `2 - 3` `position: sticky` runways per page (`<= 10%` of total scroll distance for narrative chrome; total page height ideally `<= 14vh` multiples on studio/SaaS pages).
+- **Sticky Runway Cap (`Experience` mode / scroll-driven pages ONLY):** Max `2 - 3` pinned scroll-driven runways per page (`<= 10%` of total scroll distance; total page height ideally `<= 14vh` multiples on scroll-driven sites). Do not apply this cap to sticky navbars, docs TOCs, table headers, or ordinary long-form reading pages.
 - **Mobile & Reduced-Motion Flatten:** Collapse sticky pinned scenes to clean static vertical stacks below `900px` and when `matchMedia('(prefers-reduced-motion: reduce)').matches` is true.
 - **Scroll Loop Discipline:** Precompute all layout bounds in `measureLayout()` (init, `fonts.ready`, `ResizeObserver`). Never call `getBoundingClientRect()` or mutate `:root` variables inside scroll listeners.
-- **FPS Target:** Target `>= 55fps` average during continuous scroll (`scripts/profile-motion.mjs`). Target `CLS <= 0.05` (ideally `0.000`).
+- **FPS & Core Web Vitals Targets:** FPS house lab target is `>= 50fps` during scroll (`config/thresholds.mjs`, not a web standard). Lab `CLS <= 0.05` is a stricter house target; true Core Web Vitals (`LCP <= 2.5s`, `INP <= 200ms`, `CLS <= 0.1` at p75) require **field data** split by mobile and desktop.
+
+## Sources & Method
+
+Access date: `2026-12-30`.
+
+- web.dev Core Web Vitals: https://web.dev/articles/vitals (`standard`)
+- MDN View Transition API: https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API (`docs`)
+- MDN `prefers-reduced-motion`: https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion (`docs`)

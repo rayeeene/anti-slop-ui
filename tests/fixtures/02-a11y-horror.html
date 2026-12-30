@@ -1,0 +1,96 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Dashboard</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; background:#ffffff; color:#111111; font: 16px/1.55 system-ui, sans-serif; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 42px; line-height: 1.1; font-weight: 500; margin: 0 0 12px; color:#111111; }
+  h2 { font-size: 26px; line-height: 1.2; font-weight: 500; margin: 24px 0 8px; color:#111111; }
+  h3 { font-size: 18px; font-weight: 500; margin: 16px 0 6px; color:#111111; }
+  p { color:#222222; margin: 0 0 12px; max-width: 64ch; }
+  button { font: inherit; min-height: 44px; min-width: 96px; border-radius: 8px; border: 1px solid #cfd4dc; background:#f3f5f8; color:#111111; padding: 0 16px; }
+  .iconOnly { width: 44px; min-width: 44px; padding: 0; display:inline-flex; align-items:center; justify-content:center; }
+  a { color:#1a56db; }
+  nav a { display:inline-flex; min-height: 44px; align-items:center; padding: 0 8px; }
+  :focus-visible { outline: 2px solid #111111; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .unused-class { animation: none !important; } }
+  .faint { color:#c2c6cc; font-size: 15px; }
+  .quiet { color:#c9ccd1; }
+  .faint-list li { color:#c2c6cc; }
+  input { font: inherit; font-size: 16px; min-height: 44px; border:1px solid #e6e8eb; border-radius: 8px; padding: 0 12px; color:#111; }
+  input::placeholder { color:#c9c9c9; }
+  .carousel { position: relative; height: 120px; overflow:hidden; border:1px solid #e6e8eb; border-radius: 10px; }
+  .slide { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; opacity:0; animation: rot 9s linear infinite; }
+  .slide:nth-child(2){ animation-delay: 3s; }
+  .slide:nth-child(3){ animation-delay: 6s; }
+  @keyframes rot { 0%, 30% { opacity: 1 } 34%, 96% { opacity: 0 } 100% { opacity: 1 } }
+  .tip { position: relative; display:inline-block; margin-left: 8px; }
+  .tipbox { display:none; position:absolute; left:0; top:24px; width:200px; background:#111; color:#fff; padding:8px; border-radius:6px; font-size:13px; }
+  .tip:hover .tipbox { display:block; }
+  footer { border-top: 1px solid #e6e8eb; padding: 20px 24px; font-size: 13px; color:#5b6472; }
+</style>
+</head>
+<body>
+<!-- Deliberately broken accessibility: no lang, no <main>, no skip link, zoom disabled -->
+<nav class="wrap" aria-label="Main">
+  <a href="#a">Overview</a>
+  <a href="#b">Reports</a>
+  <a href="#c">Settings</a>
+  <button class="iconOnly" type="button" aria-hidden="true">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+  </button>
+</nav>
+<div class="wrap">
+  <h1>Quarterly revenue</h1>
+  <h2>Summary</h2>
+  <p>This dashboard shows revenue for the current quarter. The chart below is an image with no text alternative. All the numbers are important to understand the trend.</p>
+  <img style="max-width:100%;height:auto" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='180'%3E%3Crect width='520' height='180' fill='%23eef2ff'/%3E%3Crect x='40' y='100' width='50' height='60' fill='%231a56db'/%3E%3Crect x='120' y='70' width='50' height='90' fill='%231a56db'/%3E%3Crect x='200' y='40' width='50' height='120' fill='%231a56db'/%3E%3Crect x='280' y='20' width='50' height='140' fill='%231a56db'/%3E%3C/svg%3E" width="520" height="180">
+  <h3>Notes</h3>
+  <div class="faint">Chart values: Q1 1.2M, Q2 2.4M, Q3 3.1M, Q4 4.8M. This sentence is light grey on white at roughly 1.7:1 contrast.</div>
+  <div class="carousel" aria-label="Promotions">
+    <div class="slide"><span>Auto-rotating promotion one -- no pause control</span></div>
+    <div class="slide"><span>Auto-rotating promotion two -- disappears before you can read it</span></div>
+    <div class="slide"><span>Auto-rotating promotion three</span></div>
+  </div>
+  <h2>Export</h2>
+  <p>Choose a format and timeframe. The custom control below is a paragraph with an onclick handler and no keyboard access.</p>
+  <p onclick="exportNow()" style="cursor:pointer;color:#1a56db;font-weight:600">Export as CSV</p>
+  <form onsubmit="return showError(event)">
+    <input id="em" type="email" placeholder="Work email" autocomplete="off">
+    <button type="submit">Subscribe</button>
+    <div id="err" class="faint" style="margin-top:6px"></div>
+  </form>
+  <h3>Faint helper list</h3>
+  <ul class="faint-list"><li>Unchecked: low contrast list text</li><li>Also unchecked: span text <span class="quiet">almost invisible</span></li></ul>
+  <p>Inline example: <a class="quiet" href="#nowhere">a low contrast link with no btn class</a> inside a sentence.</p>
+  <div class="trap" id="trap" style="margin-top:16px;padding:12px;border:1px solid #e6e8eb;border-radius:8px">
+    <h3>Keyboard trap</h3>
+    <p>Tab into these two buttons: focus can never leave this box.</p>
+    <button type="button" id="t1">First</button>
+    <button type="button" id="t2">Second</button>
+    <button type="button" id="t3">Third</button>
+  </div>
+  <div class="tip"><button type="button" aria-describedby="tip1">Info</button><span class="tipbox" id="tip1" role="tooltip">Hover-only tooltip: closes when you move the pointer toward it and ignores Escape.</span></div>
+  <h2>About this page</h2>
+  <p>Everything on this page is keyboard-inaccessible, unlabeled, and low contrast in places that a Lighthouse or axe-core audit would flag immediately.</p>
+</div>
+<footer>Status: operational · <a href="#terms">Terms</a> · <a href="#privacy">Privacy</a></footer>
+<script>
+function exportNow(){ document.title = 'Exported'; }
+function showError(e){ e.preventDefault(); var v = document.getElementById('em').value; if(!v){ document.getElementById('err').textContent = 'Email is required'; } return false; }
+(function(){
+  var trap = document.getElementById('trap');
+  var t1 = document.getElementById('t1'), t3 = document.getElementById('t3');
+  trap.addEventListener('keydown', function(e){
+    if (e.key !== 'Tab') return;
+    if (!e.shiftKey && document.activeElement === t3) { e.preventDefault(); t1.focus(); }
+    if (e.shiftKey && document.activeElement === t1) { e.preventDefault(); t3.focus(); }
+  });
+})();
+</script>
+</body>
+</html>

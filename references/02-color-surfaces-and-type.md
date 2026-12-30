@@ -19,15 +19,19 @@ Never reference raw palette primitives in components or name semantic tokens by 
   - *Darker (shadows / active):* `+S, -B`, shift hue `1-10deg` toward perceived luminosity minimums (`0deg` Red, `120deg` Green, `240deg` Blue).
   - *Lighter (hover / highlights):* `-S, +B`, shift hue `1-10deg` toward perceived luminosity maximums (`60deg` Yellow, `180deg` Cyan, `300deg` Magenta).
 
-## 2. Contrast Floors (WCAG 2.2 AA + APCA `Lc`)
+## 2. Contrast Floors (WCAG 2.2 AA vs. APCA `Lc` Advisory)
 
-| Role | WCAG 2.2 AA Floor | APCA `Lc` Target |
+WCAG 2.2 AA is the conformance/legal floor. **APCA `Lc` is experimental (WCAG 3 exploratory), NOT a WCAG 2.2 conformance requirement**, and is listed below as advisory guidance only.
+
+| Role | WCAG 2.2 AA Floor (Normative) | APCA `Lc` (Experimental Advisory) |
 | :--- | :--- | :--- |
 | Small / body copy (`14-16px`) | `>= 4.5:1` | `Lc 75-90` |
 | Short UI labels / captions | `>= 4.5:1` | `Lc 60` |
-| Display headlines (`>= 24px` bold / `36px` reg) | `>= 3:1` | `Lc 45` |
-| Borders, input edges, focus rings, icons | `>= 3:1` | `Lc 30+` |
-| Structural hairline dividers | N/A | `Lc 15` |
+| Large text (`>= 24px` regular OR `>= 18.66px` bold `>= 700`) | `>= 3.0:1` | `Lc 45` |
+| Non-text UI borders, input edges, focus rings, icons | `>= 3.0:1` | `Lc 30+` |
+| Purely decorative hairline dividers | N/A | `Lc 15` |
+
+*Note on uppercase tracked micro-labels (`11-12px`, `+0.05em` to `+0.08em`):* This is an **optional house style**, not a universal requirement. Overuse across every section can feel repetitive or template-like; pair sparingly with plain sentence-case labels.
 
 ## 3. Dark Surface Ladder, Multi-Layer Shadows & Glass Floors
 
@@ -155,13 +159,27 @@ Always wrap in `@media (prefers-reduced-motion: no-preference)`. Guard descender
 - **Hover vertical roll:** Stack two identical labels inside `overflow: hidden; height: 1.2em;`, translate `-50%` over `340ms cubic-bezier(0.16, 1, 0.3, 1)`.
 - **Pointer-radius scramble:** Mono flourishes (`<= 18` chars) only under `@media (hover: hover) and (pointer: fine)`; never scramble body copy, H1s, or buttons.
 
-## 6. 2025-2026 Native CSS Baseline Check
+## 6. 2025-2026 Native CSS Baseline Check (via `webstatus.dev`)
+
+Verified against `https://api.webstatus.dev/v1/features` on `2026-12-30`.
 
 | Feature | Baseline Status | Usage Rule |
 | :--- | :--- | :--- |
-| `oklch()` & relative color `oklch(from ...)` | Widely Available | Safe directly in production tokens & hover shifts |
-| `@starting-style` + `allow-discrete` | Widely Available | Native smooth entry/exit for dialogs & popovers |
-| `font-optical-sizing: auto` | Widely Available | Halve negative display tracking when enabled |
-| `animation-timeline: scroll()/view()` | Newly Available | Gate with `@supports` + `prefers-reduced-motion` |
-| `@view-transition` / `anchor-name` | Newly Available | Progressive enhancement with static fallback |
-| `interpolate-size: allow-keywords` | Limited (Chromium) | Opt-in enhancement only; snap-to-auto safe fallback |
+| `color-mix()` | **Widely Available** | Safe directly in production tokens |
+| `text-wrap: balance` | **Widely Available** | Safe for headings and short blocks |
+| `font-optical-sizing: auto` | **Widely Available** | Halve negative display tracking when enabled |
+| `oklch(from ...)` (relative colors) | **Newly Available** | Provide static hex/rgb fallback if supporting older engines |
+| `@starting-style` + `allow-discrete` | **Newly Available** | Progressive enhancement for dialogs & popovers |
+| `animation-timeline: scroll()/view()` | **Newly Available** | Gate with `@supports` + `prefers-reduced-motion` |
+| `@view-transition` / `anchor-name` | **Newly Available** | Progressive enhancement with static fallback |
+| `field-sizing: content` | **Newly Available** | Progressive enhancement for auto-growing textareas |
+| `interpolate-size: allow-keywords` | **Limited (Chromium)** | Opt-in enhancement only; snap-to-auto safe fallback |
+
+## Sources & Method
+
+Access date: `2026-12-30`.
+
+- W3C Understanding Contrast (Minimum) 1.4.3: https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html (`standard`)
+- W3C Understanding Non-text Contrast 1.4.11: https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html (`standard`)
+- WebStatus Baseline API: https://webstatus.dev/ (`measured`, 2026-12-30)
+- APCA (exploratory contrast model, non-normative): https://github.com/Myndex/SAPC-APCA (`experimental`)

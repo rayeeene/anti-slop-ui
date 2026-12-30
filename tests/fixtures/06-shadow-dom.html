@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledgerly (Web Components build)</title>
+</head>
+<body>
+<!-- Entire UI lives in an open shadow root, as Lit / Spectrum Web Components / Shoelace apps do. -->
+<site-app></site-app>
+<script>
+  class SiteApp extends HTMLElement {
+    connectedCallback() {
+      const root = this.attachShadow({ mode: 'open' });
+      root.innerHTML = `
+        <style>
+          :host { display:block; }
+          * { box-sizing: border-box; }
+          body, .page { background:#0d1014; color:#eef1f5; font: 16px/1.55 system-ui, sans-serif; }
+          .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+          header { border-bottom: 1px solid #27303b; }
+          nav { display:flex; align-items:center; justify-content:space-between; height:64px; }
+          a { color:#eef1f5; text-decoration:none; }
+          nav a { display:inline-flex; align-items:center; min-height:36px; padding:0 10px; font-size:14px; }
+          button { font: inherit; cursor:pointer; border-radius:8px; border:1px solid #27303b; background:#14181e; color:#eef1f5; min-height:44px; min-width:110px; padding:0 18px; font-weight:500; }
+          button.solid { background:#2563eb; border-color:#2563eb; color:#fff; }
+          :focus-visible { outline: 2px solid #8fb4ff; outline-offset: 2px; }
+          @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+          h1 { font-size: 46px; line-height: 1.05; letter-spacing: -0.03em; font-weight: 500; margin: 32px 0 16px; }
+          h2 { font-size: 28px; line-height: 1.15; font-weight: 500; margin: 0 0 10px; }
+          p { color:#aab2bf; margin: 0 0 12px; max-width: 66ch; }
+          section { min-height: 480px; padding: 56px 0; border-top: 1px solid #27303b; }
+          .tiles { display:grid; grid-template-columns: repeat(3, 1fr); gap:16px; margin-top:20px; }
+          .tile { border:1px solid #27303b; border-radius:12px; padding:18px; background:#14181e; }
+          footer { border-top:1px solid #27303b; padding: 28px 0; font-size: 13px; color:#aab2bf; }
+          footer a { color:#aab2bf; }
+          @media (max-width: 760px) { .tiles { grid-template-columns: 1fr; } h1 { font-size: 34px; } nav .links { display:none; } }
+        </style>
+        <div class="page">
+          <header><nav class="wrap" aria-label="Primary"><a href="#top" style="font-weight:600">Ledgerly</a><div class="links"><a href="#a">Product</a><a href="#b">Pricing</a><a href="#c">Docs</a></div><button class="solid" type="button">Start free trial</button></nav></header>
+          <main id="top">
+            <section class="wrap">
+              <h1>Close your books in minutes, not weeks</h1>
+              <p>Ledgerly keeps every invoice, bank feed, and journal entry in one audit-ready workspace that your whole finance team can trust.</p>
+              <div class="tiles">
+                <div class="tile"><h2>Bank feeds</h2><p>Connect accounts and reconcile automatically.</p></div>
+                <div class="tile"><h2>Audit trail</h2><p>Every change is versioned and attributable.</p></div>
+                <div class="tile"><h2>Exports</h2><p>Board-ready statements in one click.</p></div>
+              </div>
+            </section>
+            <section class="wrap"><h2>Built for finance teams</h2><p>Role-based access, approval chains, and variance alerts keep month-end calm and predictable for everyone involved.</p></section>
+          </main>
+          <footer class="wrap">© 2026 Ledgerly · <a href="#privacy">Privacy</a> · <a href="#terms">Terms</a></footer>
+        </div>`;
+    }
+  }
+  customElements.define('site-app', SiteApp);
+</script>
+</body>
+</html>

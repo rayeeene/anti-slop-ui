@@ -43,7 +43,7 @@ Every site must commit to **one** structurally distinct archetype. Do not defaul
 | **5. Product-First Peeking SaaS** | `56px` full-width hairline bar (no floating pill) | `8-16px` concentric UI bezel | Single light or dark polarity | `35/50` split with live interactive product peeking above `900px` | Compact `320-420px` utility footer |
 | **6. Dark Architectural Monolith** | `44-48px` frosted pill dock | `16-24px` concentric, static `96x96` grain | `1-2` intentional light/dark polarity flips | Act I -> II -> III film pacing + 1 bounded canvas | Monumental `560-840px` footer |
 
-## 4. A-La-Carte Signature Craft Motifs (Pick 1-2 Max — NEVER Stack All 6)
+## 4. A-La-Carte Signature Craft Motifs (Pick 1-2 Max - NEVER Stack All 6)
 
 > **Anti-Clone Warning:** Combining all 6 motifs below on every project creates a recognizable single-studio clone template. Treat this section strictly as an **a-la-carte menu**. Pick **1 or 2 motifs** that belong to the product's world, and explicitly exclude at least 3 others in Phase 1.
 
@@ -80,7 +80,7 @@ Choose one domain-native stage: ordered `4x4` Bayer dithering field, monochrome 
 
 ### Pattern 3: Zero-CLS Interactive Product Specimens
 Replace 3 identical static icon cards with either:
-- **Expanding Horizontal 3-Card Accordion:** 1 wide active specimen + 2 narrow vertical title strips (`grid-template-columns` transition, locked container height, `0px` CLS).
+- **Expanding Horizontal 3-Card Accordion:** 1 wide active specimen + 2 narrow vertical title strips (`grid-template-columns` transition, deliberate layout-animation exception; locked container height, `0px` CLS, disable under `prefers-reduced-motion`).
 - **35/65 Interactive Tab-to-Stage Switcher:** Left rail holds hairline rows (`grid-template-rows: 0fr -> 1fr` description), right stage locks `min-height: 360px` with live constant-weight filter tabs and zero-zebra `tabular-nums` tables.
 
 ### Pattern 4: Sibling-Dimming Architectural Index + Damped Floating Preview

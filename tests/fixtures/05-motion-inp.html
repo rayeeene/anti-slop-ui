@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calm static page (with a hidden 650ms click handler)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; background:#0d1014; color:#eef1f5; font: 16px/1.55 system-ui, sans-serif; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  header { border-bottom: 1px solid #27303b; }
+  nav { display:flex; align-items:center; justify-content:space-between; height:64px; }
+  a { color:#eef1f5; text-decoration:none; }
+  nav a { display:inline-flex; align-items:center; min-height:44px; padding:0 10px; font-size:14px; }
+  button { font: inherit; cursor:pointer; border-radius:8px; border:1px solid #27303b; background:#14181e; color:#eef1f5; min-height:44px; min-width:110px; padding:0 18px; font-weight:500; }
+  button.solid { background:#2563eb; border-color:#2563eb; color:#fff; }
+  :focus-visible { outline: 2px solid #8fb4ff; outline-offset: 2px; }
+  h1 { font-size: 46px; line-height: 1.05; letter-spacing: -0.03em; font-weight: 500; margin: 32px 0 16px; }
+  h2 { font-size: 28px; line-height: 1.15; font-weight: 500; margin: 0 0 10px; }
+  p { color:#aab2bf; margin: 0 0 12px; max-width: 66ch; }
+  section { min-height: 900px; padding: 72px 0; border-top: 1px solid #27303b; }
+  .spin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid #27303b; border-top-color: #2563eb; animation: spin 900ms linear infinite; display:inline-block; vertical-align: middle; margin-left: 10px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  footer { border-top:1px solid #27303b; padding: 28px 0; font-size: 13px; color:#aab2bf; }
+  footer a { color:#aab2bf; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+</style>
+</head>
+<body>
+<header>
+  <nav class="wrap" aria-label="Primary">
+    <a href="#top" style="font-weight:600">Calm</a>
+    <div><a href="#a">Product</a><a href="#b">Pricing</a><a href="#c">Docs</a></div>
+    <button class="solid" type="button" id="cta">Open workspace</button>
+  </nav>
+</header>
+<main id="top">
+  <section class="wrap">
+    <h1>A calm page that profiles as perfect</h1>
+    <p>The scroll performance of this page is clean because nothing listens to scroll. But every click on the primary button blocks the main thread for 650 milliseconds, which destroys Interaction to Next Paint.</p>
+    <div style="margin-top:20px"><button class="solid" type="button" id="cta2">Run report</button> <span class="spin" aria-hidden="true"></span></div>
+  </section>
+  <section class="wrap"><h2>Section two</h2><p>Static content. No scroll listeners, no reveals, no canvas. The profiler samples requestAnimationFrame deltas during a programmatic scroll sweep, which will be smooth.</p></section>
+  <section class="wrap"><h2>Section three</h2><p>Static content. This section exists so the page is tall enough for the scroll sweep to do some work.</p></section>
+  <section class="wrap"><h2>Section four</h2><p>Static content. The spinner keeps rotating even when the user asks for reduced motion, because the animation is compositor-only and nothing checks matchMedia.</p></section>
+  <section class="wrap"><h2>Section five</h2><p>Static content. The page ships 120 kilobytes of inline JavaScript that the profiler never weighs.</p></section>
+  <section class="wrap"><h2>Section six</h2><p>Static content. Another paragraph so that the scroll sweep covers a reasonable distance.</p></section>
+  <section class="wrap"><h2>Section seven</h2><p>Static content. The profiler reports a perfect score for this page.</p></section>
+  <section class="wrap"><h2>Section eight</h2><p>Static content. Nearly done.</p></section>
+  <section class="wrap"><h2>Section nine</h2><p>Static content. One more section after this.</p></section>
+  <section class="wrap"><h2>Section ten</h2><p>Static content. End of page.</p></section>
+</main>
+<footer class="wrap">© 2026 Calm · <a href="#privacy">Privacy</a> · <a href="#terms">Terms</a></footer>
+<script>
+  // ~120 KB of inert inline script standing in for a heavy framework bundle.
+  window.__BUNDLE_PAD = 'x'.repeat(120 * 1024);
+  function block(ms) { var end = performance.now() + ms; while (performance.now() < end) {} }
+  ['cta', 'cta2'].forEach(function (id) {
+    document.getElementById(id).addEventListener('click', function () {
+      block(650);
+      var s = document.createElement('div');
+      s.textContent = 'Report ready';
+      s.style.cssText = 'padding:12px;border:1px solid #27303b;border-radius:8px;margin-top:12px';
+      this.parentNode.appendChild(s);
+    });
+  });
+</script>
+</body>
+</html>

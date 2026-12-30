@@ -123,3 +123,12 @@ Always combine `[hidden] { display: none; }` with `visibility: hidden` on closed
 | Empty state tile | `64x64px` (`rounded-2xl`), `max-w-sm` | Dashed frame, `72x72px` circle icon |
 
 Always set `scroll-padding-top: calc(var(--header-h) + 16px)` (WCAG 2.4.11) so anchor jumps clear sticky headers.
+
+## Sources & Method
+
+Access date: `2026-12-30`. Numeric layout ratios and landing-page observations in this file are labelled `observed snapshot` or `house preference`; they are not universal standards.
+
+- W3C WCAG 2.2 (2.4.11 Focus Not Obscured Minimum): https://www.w3.org/TR/WCAG22/ (`standard`)
+- `dubinc/dub` (25,369 stars as of 2026-12-30): https://github.com/dubinc/dub (`measured`)
+- `calcom/cal.com` (51,180 stars as of 2026-12-30): https://github.com/calcom/cal.com (`measured`)
+- Live reference observations (`linear.app`, `stripe.com`, `zed.dev`, `framer.com`): `observed snapshot` (2026-12-30, 1440x900 desktop viewport).

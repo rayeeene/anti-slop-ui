@@ -11,7 +11,7 @@ Capture real running apps at **`deviceScaleFactor: 2` (`2880x1800`)**, lossless 
 | Product UIs, dashboards, tables, charts | **Capture real app (`2x` PNG)** | Melted glyphs and fake chrome destroy trust |
 | Icons, logos, schematics, dot-grids | **Build in SVG / CSS** | Infinite DPR sharpness, theme-aware strokes |
 | Interactive shaders, loupes, dither stages | **Build in WebGL / Canvas** | Responsive and impossible to fake as static raster |
-| Customer logos, headshots, office teams | **Never generate / shoot real** | Uncanny faces/hands + legal liability |
+| Customer logos, testimonials, headshots, certs, metrics | **Never fabricate** | Uncanny faces + FTC 16 CFR Part 465 liability |
 | Grounded context/hardware/still-life plates | **Generate (recipes below)** | Indistinguishable after grain + palette lock |
 
 ## 2. Why Generic AI Still-Life Plates Look Sterile (5-Point Diagnosis)
@@ -100,3 +100,11 @@ renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefau
 renderer.domElement.addEventListener('webglcontextrestored', () => { if (inView && !reduced) { clock.start(); renderer.setAnimationLoop(tick); } });
 if (reduced) renderer.render(scene, camera);
 ```
+
+## Sources & Method
+
+Access date: `2026-12-30`.
+
+- FTC Final Rule on Consumer Reviews and Testimonials (16 CFR Part 465): https://www.ecfr.gov/current/title-16/chapter-I/subchapter-D/part-465 (`regulation`)
+- MDN WebGL Context Loss Best Practices: https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices (`standard`)
+- Three.js `MeshPhysicalMaterial` documentation: https://threejs.org/docs/#api/en/materials/MeshPhysicalMaterial (`docs`)

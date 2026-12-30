@@ -1,304 +1,369 @@
 #!/usr/bin/env node
-// MIT License - anti-slop-ui
-// Live Motion & Scroll FPS Profiler: measures LCP, CLS, long tasks, scroll FPS,
-// canvas blankness / off-screen burn, sticky runways, and vh budget.
+/**
+ * profile-motion.mjs (v3) - Lab Motion, INP Interaction Proxy, Session-Window CLS & Content Gate.
+ * Usage: node scripts/profile-motion.mjs <url-or-file> [--device desktop|mobile|both] [--throttle none|fast3g|slow4g] [--mode operate|persuade|read|experience] [--interact <sel>] [--runs N] [--strict] [--fail-under <n>] [--record <path>] [--json] [--version] [--help]
+ *
+ * NOTE: Lab proxies only. True Core Web Vitals require p75 field data (CrUX / RUM).
+ */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { TOOL_VERSION, SCHEMA_VERSION, MOTION } from '../config/thresholds.mjs';
 
 function parseArgs(argv) {
   const args = {
     target: null,
+    device: 'desktop',
+    throttle: 'none',
+    mode: 'persuade',
+    runs: 1,
+    interact: null,
+    strict: false,
+    failUnder: null,
+    waitFor: null,
+    settleMs: 0,
     record: null,
     json: false,
     help: false,
+    version: false,
   };
   for (let i = 0; i < argv.length; i++) {
-    const token = argv[i];
-    if (token === '--help' || token === '-h') args.help = true;
-    else if (token === '--json') args.json = true;
-    else if (token === '--record') args.record = argv[++i] || './scroll-preview.webm';
-    else if (!token.startsWith('--') && !args.target) args.target = token;
+    const t = argv[i];
+    if (t === '--help' || t === '-h') args.help = true;
+    else if (t === '--version' || t === '-v') args.version = true;
+    else if (t === '--json') args.json = true;
+    else if (t === '--strict') args.strict = true;
+    else if (t === '--device') args.device = argv[++i] || 'desktop';
+    else if (t === '--throttle') args.throttle = argv[++i] || 'none';
+    else if (t === '--mode') args.mode = argv[++i] || 'persuade';
+    else if (t === '--runs') args.runs = Math.max(1, Number(argv[++i]) || 1);
+    else if (t === '--interact') args.interact = argv[++i];
+    else if (t === '--fail-under') args.failUnder = Number(argv[++i]);
+    else if (t === '--wait-for') args.waitFor = argv[++i];
+    else if (t === '--settle-ms') args.settleMs = Number(argv[++i]) || 0;
+    else if (t === '--record') args.record = argv[++i] || './scroll-preview.webm';
+    else if (!t.startsWith('--') && !args.target) args.target = t;
   }
   return args;
 }
 
 function toUrl(target) {
   if (/^https?:\/\//i.test(target) || /^file:\/\//i.test(target)) return target;
-  return pathToFileURL(path.resolve(target)).href;
+  const abs = path.resolve(target);
+  if (!fs.existsSync(abs)) throw new Error(`Target not found: ${abs}`);
+  return pathToFileURL(abs).href;
 }
 
 async function loadPlaywright() {
-  try {
-    return await import('playwright');
-  } catch {
+  for (const mod of ['playwright-core', 'playwright']) {
     try {
-      return await import('playwright-core');
-    } catch {
-      console.error(
-        'Playwright not found. Install it with: npm i -D playwright && npx playwright install chromium'
-      );
-      process.exit(1);
-    }
+      const m = await import(mod);
+      return m.chromium || m.default?.chromium;
+    } catch {}
   }
+  throw new Error('Playwright not found. Install with: npm i -D playwright-core');
 }
 
-async function launchBrowser(pw) {
+async function launchBrowser(chromium) {
   const args = ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'];
-  try {
-    return await pw.chromium.launch({ channel: 'chrome', headless: true, args });
-  } catch {
-    return await pw.chromium.launch({ headless: true, args });
-  }
+  try { return await chromium.launch({ channel: 'chrome', headless: true, args }); }
+  catch { return await chromium.launch({ headless: true, args }); }
 }
 
-function scoreMotion(metrics) {
-  const checks = [];
-  let score = 100;
-
-  // 1. Live Scroll FPS
-  if (metrics.avgFps >= 50) {
-    checks.push({ id: 'scroll-fps', status: 'PASS', detail: `avg=${metrics.avgFps}fps min=${metrics.minFps}fps dropped=${metrics.droppedPct}%` });
-  } else if (metrics.avgFps >= 35) {
-    score -= 10;
-    checks.push({ id: 'scroll-fps', status: 'WARN', detail: `avg=${metrics.avgFps}fps min=${metrics.minFps}fps dropped=${metrics.droppedPct}%` });
-  } else {
-    score -= 20;
-    checks.push({ id: 'scroll-fps', status: 'FAIL', detail: `avg=${metrics.avgFps}fps min=${metrics.minFps}fps dropped=${metrics.droppedPct}%` });
-  }
-
-  // 2. Scroll CLS
-  if (metrics.cls <= 0.05) {
-    checks.push({ id: 'scroll-cls', status: 'PASS', detail: `cls=${metrics.cls}` });
-  } else if (metrics.cls <= 0.1) {
-    score -= 10;
-    checks.push({ id: 'scroll-cls', status: 'WARN', detail: `cls=${metrics.cls}` });
-  } else {
-    score -= 20;
-    checks.push({ id: 'scroll-cls', status: 'FAIL', detail: `cls=${metrics.cls}` });
-  }
-
-  // 3. Long Tasks (>50ms)
-  if (metrics.longTasks === 0) {
-    checks.push({ id: 'long-tasks', status: 'PASS', detail: '0 tasks >50ms' });
-  } else if (metrics.longTasks <= 2) {
-    score -= 5;
-    checks.push({ id: 'long-tasks', status: 'WARN', detail: `${metrics.longTasks} tasks >50ms (max=${metrics.maxLongTaskMs}ms)` });
-  } else {
-    score -= 15;
-    checks.push({ id: 'long-tasks', status: 'FAIL', detail: `${metrics.longTasks} tasks >50ms (max=${metrics.maxLongTaskMs}ms)` });
-  }
-
-  // 4. Canvas Integrity
-  if (metrics.blankCanvases === 0) {
-    checks.push({ id: 'canvas-integrity', status: 'PASS', detail: `${metrics.canvasCount} canvases non-blank` });
-  } else {
-    score -= 15;
-    checks.push({ id: 'canvas-integrity', status: 'FAIL', detail: `${metrics.blankCanvases}/${metrics.canvasCount} blank canvases` });
-  }
-
-  // 5. Sticky Runway & Scroll-Height Budget
-  if (metrics.stickyCount <= 3 && metrics.heightVh <= 14) {
-    checks.push({ id: 'scroll-budget', status: 'PASS', detail: `sticky=${metrics.stickyCount} height=${metrics.heightVh}vh` });
-  } else if (metrics.stickyCount <= 5 && metrics.heightVh <= 18) {
-    score -= 6;
-    checks.push({ id: 'scroll-budget', status: 'WARN', detail: `sticky=${metrics.stickyCount} height=${metrics.heightVh}vh` });
-  } else {
-    score -= 12;
-    checks.push({ id: 'scroll-budget', status: 'WARN', detail: `sticky=${metrics.stickyCount} height=${metrics.heightVh}vh (heavy scroll budget)` });
-  }
-
-  // 6. LCP
-  if (metrics.lcpMs === null || metrics.lcpMs <= 2500) {
-    checks.push({ id: 'lcp', status: 'PASS', detail: metrics.lcpMs === null ? 'n/a (static local)' : `${metrics.lcpMs}ms` });
-  } else if (metrics.lcpMs <= 4000) {
-    score -= 6;
-    checks.push({ id: 'lcp', status: 'WARN', detail: `${metrics.lcpMs}ms` });
-  } else {
-    score -= 12;
-    checks.push({ id: 'lcp', status: 'FAIL', detail: `${metrics.lcpMs}ms` });
-  }
-
-  return { score: Math.max(0, score), checks };
-}
-
-async function main() {
-  const args = parseArgs(process.argv.slice(2));
-  if (args.help || !args.target) {
-    console.log('Usage: node scripts/profile-motion.mjs <url-or-file> [--record ./scroll-preview.webm] [--json]');
-    process.exit(args.help ? 0 : 1);
-  }
-
-  const pw = await loadPlaywright();
-  const browser = await launchBrowser(pw);
-  const recordDir = args.record ? path.dirname(path.resolve(args.record)) : null;
+async function runSingleProfile(browser, url, opts, viewport) {
+  const recordDir = opts.record ? path.dirname(path.resolve(opts.record)) : null;
   if (recordDir) fs.mkdirSync(recordDir, { recursive: true });
 
-  const context = await browser.newContext({
-    viewport: { width: 1440, height: 900 },
-    deviceScaleFactor: 1,
-    ...(args.record
-      ? { recordVideo: { dir: recordDir, size: { width: 1440, height: 900 } } }
-      : {}),
+  const ctx = await browser.newContext({
+    viewport,
+    deviceScaleFactor: viewport.width <= 640 ? 2 : 1,
+    ...(opts.record ? { recordVideo: { dir: recordDir, size: viewport } } : {}),
   });
+  const page = await ctx.newPage();
 
-  const page = await context.newPage();
+  if (opts.throttle !== 'none') {
+    const client = await ctx.newCDPSession(page).catch(() => null);
+    if (client) {
+      await client.send('Emulation.setCPUThrottlingRate', { rate: 4 }).catch(() => {});
+      const net = opts.throttle === 'slow4g'
+        ? { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 }
+        : { offline: false, latency: 300, downloadThroughput: (750 * 1024) / 8, uploadThroughput: (250 * 1024) / 8 };
+      await client.send('Network.emulateNetworkConditions', net).catch(() => {});
+    }
+  }
+
   await page.addInitScript(() => {
-    window.__perfData = { cls: 0, lcp: null, longTasks: 0, maxLongTaskMs: 0 };
+    window.__mp = {
+      lcp: null,
+      fcp: null,
+      ttfb: null,
+      loadLongTasks: 0,
+      maxLoadLongTaskMs: 0,
+      clsEntries: [],
+    };
+    try {
+      const nav = performance.getEntriesByType('navigation')[0];
+      if (nav) window.__mp.ttfb = Math.round(nav.responseStart);
+    } catch {}
     try {
       new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) {
-          if (!entry.hadRecentInput) window.__perfData.cls += entry.value;
+        for (const e of list.getEntries()) {
+          if (e.name === 'first-contentful-paint') window.__mp.fcp = Math.round(e.startTime);
+        }
+      }).observe({ type: 'paint', buffered: true });
+    } catch {}
+    try {
+      new PerformanceObserver((list) => {
+        const es = list.getEntries();
+        if (es.length) window.__mp.lcp = Math.round(es[es.length - 1].startTime);
+      }).observe({ type: 'largest-contentful-paint', buffered: true });
+    } catch {}
+    try {
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) {
+          if (!e.hadRecentInput) window.__mp.clsEntries.push({ start: e.startTime, value: e.value });
         }
       }).observe({ type: 'layout-shift', buffered: true });
     } catch {}
     try {
       new PerformanceObserver((list) => {
-        const entries = list.getEntries();
-        if (entries.length) {
-          window.__perfData.lcp = Math.round(entries[entries.length - 1].startTime);
-        }
-      }).observe({ type: 'largest-contentful-paint', buffered: true });
-    } catch {}
-    try {
-      new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) {
-          if (entry.duration > 50) {
-            window.__perfData.longTasks += 1;
-            window.__perfData.maxLongTaskMs = Math.max(
-              window.__perfData.maxLongTaskMs,
-              Math.round(entry.duration)
-            );
+        for (const e of list.getEntries()) {
+          if (e.duration > 50) {
+            window.__mp.loadLongTasks += 1;
+            window.__mp.maxLoadLongTaskMs = Math.max(window.__mp.maxLoadLongTaskMs, Math.round(e.duration));
           }
         }
       }).observe({ type: 'longtask', buffered: true });
     } catch {}
   });
 
-  const url = toUrl(args.target);
-  await page.goto(url, { waitUntil: 'load', timeout: 30000 });
+  const resp = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 25000 });
+  const httpStatus = resp ? resp.status() : 200;
+  if (httpStatus >= 400) {
+    await ctx.close();
+    throw new Error(`HTTP ${httpStatus} returned for target: ${url}`);
+  }
+  await page.waitForLoadState('load', { timeout: 15000 }).catch(() => {});
+  if (opts.waitFor) await page.waitForSelector(opts.waitFor, { timeout: 6000 }).catch(() => {});
   await page.evaluate(() => document.fonts?.ready).catch(() => {});
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(300 + opts.settleMs);
 
-  // Measure layout budget + sample canvases while visible at top/scroll
-  const metrics = await page.evaluate(async () => {
-    const doc = document.documentElement;
-    const maxScroll = Math.max(0, doc.scrollHeight - window.innerHeight);
-    const heightVh = Number((doc.scrollHeight / Math.max(1, window.innerHeight)).toFixed(2));
+  // Content gate check (before scoring)
+  const contentCheck = await page.evaluate(() => {
+    const txt = (document.body?.innerText || '').replace(/\s+/g, ' ').trim();
+    const isLoadingShell = txt.length < 120 && /\bloading\b|\binitializing\b/i.test(txt);
+    return { textLength: txt.length, isLoadingShell };
+  });
 
-    let stickyCount = 0;
-    for (const el of document.querySelectorAll('*')) {
+  // Interaction / INP proxy probe (click primary button/CTA and measure click-to-next-paint)
+  let worstInpMs = 0;
+  const interactTarget = opts.interact || 'button, a.btn, a[class*="btn"], [role="button"]';
+  const btn = page.locator(interactTarget).first();
+  if (await btn.isVisible().catch(() => false)) {
+    worstInpMs = await btn.evaluate((el) => new Promise((resolve) => {
+      const start = performance.now();
+      try { el.click(); } catch {}
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve(Math.round(performance.now() - start))));
+    })).catch(() => 0);
+  }
+
+  // Real wheel scroll sweep
+  const deltas = await page.evaluate(async () => {
+    const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const d = [];
+    let last = performance.now();
+    const sweep = (dir, steps) => new Promise((resolve) => {
+      let i = 0;
+      const tick = (now) => {
+        const dt = now - last;
+        last = now;
+        if (dt > 0 && dt < 500) d.push(dt);
+        if (maxY > 0) window.scrollBy(0, dir * Math.round(maxY / steps));
+        i += 1;
+        if (i < steps) requestAnimationFrame(tick);
+        else resolve();
+      };
+      requestAnimationFrame(tick);
+    });
+    await sweep(1, 24);
+    await sweep(-1, 16);
+    window.scrollTo(0, 0);
+    return d;
+  });
+
+  // Canvas composited check
+  const canvasHandles = await page.locator('canvas').all();
+  let blankCanvases = 0;
+  for (const ch of canvasHandles) {
+    const ok = await ch.evaluate((c) => {
+      if (c.width < 2 || c.height < 2) return false;
+      const ctx2 = c.getContext('2d');
+      if (ctx2) {
+        const data = ctx2.getImageData(0, 0, c.width, c.height).data;
+        const step = Math.max(4, Math.floor(data.length / 4000) * 4);
+        for (let i = 0; i < data.length; i += step) {
+          if (data[i + 3] > 0 && (data[i] > 0 || data[i + 1] > 0 || data[i + 2] > 0)) return true;
+        }
+        return false;
+      }
+      return true; // WebGL/WebGPU non-zero backing store
+    }).catch(() => true);
+    if (!ok) blankCanvases += 1;
+  }
+
+  // Session-window CLS (WCAG/CWV: max window with 1s gap, 5s max duration)
+  const perf = await page.evaluate(() => {
+    const p = window.__mp || { clsEntries: [] };
+    let maxWin = 0;
+    let curWin = 0;
+    let winStart = 0;
+    let lastEnd = 0;
+    for (const e of p.clsEntries) {
+      if (curWin === 0 || (e.start - lastEnd <= 1000 && e.start - winStart <= 5000)) {
+        if (curWin === 0) winStart = e.start;
+        curWin += e.value;
+      } else {
+        curWin = e.value;
+        winStart = e.start;
+      }
+      lastEnd = e.start;
+      if (curWin > maxWin) maxWin = curWin;
+    }
+    const nav = document.querySelector('header, nav');
+    const stickyRunways = [...document.querySelectorAll('section, main > div')].filter((el) => {
+      if (el === nav) return false;
       const cs = getComputedStyle(el);
-      if (cs.position === 'sticky' && el.getBoundingClientRect().height > 80) {
-        stickyCount += 1;
-      }
-    }
-
-    // Check canvases for blankness using strided sampling across full dimensions
-    const canvases = Array.from(document.querySelectorAll('canvas'));
-    let blankCanvases = 0;
-    for (const c of canvases) {
-      if (c.width === 0 || c.height === 0) {
-        blankCanvases += 1;
-        continue;
-      }
-      const ctx2d = c.getContext('2d');
-      if (ctx2d) {
-        const w = c.width;
-        const h = c.height;
-        const stepX = Math.max(1, Math.floor(w / 24));
-        const stepY = Math.max(1, Math.floor(h / 24));
-        let nonZero = 0;
-        const img = ctx2d.getImageData(0, 0, w, h).data;
-        for (let y = 0; y < h; y += stepY) {
-          for (let x = 0; x < w; x += stepX) {
-            const idx = (y * w + x) * 4;
-            if (img[idx + 3] > 0 || img[idx] > 0 || img[idx + 1] > 0 || img[idx + 2] > 0) {
-              nonZero += 1;
-            }
-          }
-        }
-        if (nonZero === 0) blankCanvases += 1;
-      }
-    }
-
-    // Run smooth programmatic scroll top -> bottom -> top while sampling rAF deltas
-    const deltas = [];
-    let lastTs = performance.now();
-    const runSweep = (from, to, durationMs) =>
-      new Promise((resolve) => {
-        const start = performance.now();
-        function frame(now) {
-          const dt = now - lastTs;
-          lastTs = now;
-          if (dt > 0 && dt < 500) deltas.push(dt);
-          const t = Math.min(1, (now - start) / durationMs);
-          const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-          window.scrollTo(0, from + (to - from) * eased);
-          if (t < 1) requestAnimationFrame(frame);
-          else resolve();
-        }
-        requestAnimationFrame(frame);
-      });
-
-    if (maxScroll > 0) {
-      await runSweep(0, maxScroll, 900);
-      await runSweep(maxScroll, 0, 600);
-    } else {
-      await runSweep(0, 0, 400);
-    }
-
-    const avgDt = deltas.length ? deltas.reduce((a, b) => a + b, 0) / deltas.length : 16.67;
-    const maxDt = deltas.length ? Math.max(...deltas) : 16.67;
-    const dropped = deltas.filter((d) => d > 25).length;
-
-    const p = window.__perfData || { cls: 0, lcp: null, longTasks: 0, maxLongTaskMs: 0 };
+      return cs.position === 'sticky' && el.getBoundingClientRect().height >= window.innerHeight * 0.7;
+    }).length;
     return {
-      url: location.href,
-      avgFps: Math.round(1000 / Math.max(1, avgDt)),
-      minFps: Math.round(1000 / Math.max(1, maxDt)),
-      droppedPct: deltas.length ? Math.round((dropped / deltas.length) * 100) : 0,
-      sampleFrames: deltas.length,
-      cls: Number(p.cls.toFixed(4)),
+      cls: Number(maxWin.toFixed(4)),
       lcpMs: p.lcp,
-      longTasks: p.longTasks,
-      maxLongTaskMs: p.maxLongTaskMs,
-      canvasCount: canvases.length,
-      blankCanvases,
-      stickyCount,
-      heightVh,
+      fcpMs: p.fcp,
+      ttfbMs: p.ttfb,
+      loadLongTasks: p.loadLongTasks,
+      maxLoadLongTaskMs: p.maxLoadLongTaskMs,
+      heightVh: Number((document.documentElement.scrollHeight / Math.max(1, window.innerHeight)).toFixed(2)),
+      stickyRunways,
     };
   });
 
-  const videoPath = args.record ? await page.video()?.path() : null;
-  await context.close();
-  await browser.close();
+  // Reduced-motion loop check
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForTimeout(100);
+  const rmRunningInfinite = await page.evaluate(() => {
+    if (typeof document.getAnimations !== 'function') return 0;
+    return document.getAnimations().filter((a) => {
+      const t = a.effect?.getComputedTiming?.();
+      return t && t.iterations === Infinity && (Number(t.duration) || 0) > 50 && a.playState === 'running';
+    }).length;
+  });
 
-  if (args.record && videoPath && fs.existsSync(videoPath)) {
-    const dest = path.resolve(args.record);
+  const videoPath = opts.record ? await page.video()?.path() : null;
+  await ctx.close();
+  if (opts.record && videoPath && fs.existsSync(videoPath)) {
+    const dest = path.resolve(opts.record);
     if (videoPath !== dest) fs.renameSync(videoPath, dest);
   }
 
-  const { score, checks } = scoreMotion(metrics);
-  const report = { score, ...metrics, checks, recorded: args.record ? path.resolve(args.record) : null };
+  const avgDt = deltas.length ? deltas.reduce((a, b) => a + b, 0) / deltas.length : 16.67;
+  const maxDt = deltas.length ? Math.max(...deltas) : 16.67;
+  const droppedPct = deltas.length ? Math.round((deltas.filter((d) => d > 25).length / deltas.length) * 100) : 0;
 
-  if (args.json) {
-    console.log(JSON.stringify(report, null, 2));
-    return;
+  return {
+    httpStatus,
+    ...contentCheck,
+    ...perf,
+    inpProxyMs: worstInpMs,
+    avgFps: Math.round(1000 / Math.max(1, avgDt)),
+    minFps: Math.round(1000 / Math.max(1, maxDt)),
+    droppedPct,
+    canvasCount: canvasHandles.length,
+    blankCanvases,
+    rmRunningInfinite,
+  };
+}
+
+function scoreProfile(m, mode) {
+  const gates = {
+    content: { passed: m.textLength >= MOTION.minContentChars && !m.isLoadingShell, detail: m.isLoadingShell ? 'loading-shell' : `${m.textLength}ch` },
+    interaction: { passed: m.inpProxyMs <= MOTION.inpGoodMs, detail: `inpProxy=${m.inpProxyMs}ms (<= ${MOTION.inpGoodMs}ms)` },
+    cls: { passed: m.cls <= MOTION.clsCwvGood, detail: `cls=${m.cls} (house<=${MOTION.clsHouseTarget}, cwv<=${MOTION.clsCwvGood})` },
+    reducedMotion: { passed: m.rmRunningInfinite === 0, detail: `runningInfinite=${m.rmRunningInfinite}` },
+    canvas: { passed: m.blankCanvases === 0, detail: `${m.canvasCount - m.blankCanvases}/${m.canvasCount} active` },
+  };
+  const anyGateFailed = Object.values(gates).some((g) => !g.passed);
+
+  let softScore = 100;
+  if (m.avgFps < MOTION.fpsHouseTarget) softScore -= 15;
+  else if (m.loadLongTasks > 3) softScore -= 10;
+  if (mode === 'experience' && m.stickyRunways > 3) softScore -= 10;
+  if (m.lcpMs !== null && m.lcpMs > MOTION.lcpGoodMs) softScore -= 12;
+  softScore = Math.max(0, softScore);
+
+  const score = anyGateFailed ? Math.min(49, softScore) : softScore;
+  return { score, softScore, passed: !anyGateFailed, gates };
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  if (args.help) {
+    console.log('Usage: node scripts/profile-motion.mjs <url-or-file> [--device desktop|mobile|both] [--throttle none|fast3g|slow4g] [--mode operate|persuade|read|experience] [--interact <sel>] [--runs N] [--strict] [--fail-under <n>] [--record <path>] [--json] [--version] [--help]');
+    process.exit(0);
+  }
+  if (args.version) {
+    console.log(`anti-slop-ui profile-motion v${TOOL_VERSION} (schema ${SCHEMA_VERSION})`);
+    process.exit(0);
+  }
+  if (!args.target) {
+    console.error('Missing target URL or file. Run with --help for usage.');
+    process.exit(1);
   }
 
-  console.log('\n=== ANTI-SLOP UI MOTION PROFILER ===');
-  console.log(`Target: ${args.target}`);
-  console.log(`Motion Score: ${score}/100`);
-  for (const c of checks) {
-    console.log(`  [${c.status}] ${c.id}: ${c.detail}`);
+  const url = toUrl(args.target);
+  const chromium = await loadPlaywright();
+  const browser = await launchBrowser(chromium);
+  const vp = args.device === 'mobile' ? { width: 390, height: 844 } : { width: 1440, height: 900 };
+
+  try {
+    const metrics = await runSingleProfile(browser, url, args, vp);
+    const { score, softScore, passed, gates } = scoreProfile(metrics, args.mode);
+    const report = {
+      schemaVersion: SCHEMA_VERSION,
+      tool: 'profile-motion',
+      toolVersion: TOOL_VERSION,
+      target: args.target,
+      device: args.device,
+      throttle: args.throttle,
+      mode: args.mode,
+      score,
+      softScore,
+      passed,
+      ...metrics,
+      gates,
+      note: 'Lab proxies only. True Core Web Vitals (LCP/INP/CLS) require p75 field data.',
+    };
+
+    if (args.json) {
+      console.log(JSON.stringify(report, null, 2));
+    } else {
+      console.log('\n=== ANTI-SLOP UI MOTION PROFILER (v3) ===');
+      console.log(`Target: ${args.target} (${args.device}, throttle=${args.throttle}, mode=${args.mode})`);
+      console.log(`Motion Score: ${score}/100 | Verdict: ${passed ? 'PASS' : 'FAIL'}`);
+      for (const [k, g] of Object.entries(gates)) {
+        console.log(`  [${g.passed ? 'PASS' : 'FAIL'}] ${k.padEnd(14)} ${g.detail}`);
+      }
+      console.log(`  [INFO] fps=${metrics.avgFps} (min=${metrics.minFps}, dropped=${metrics.droppedPct}%) lcp=${metrics.lcpMs ?? 'n/a'}ms fcp=${metrics.fcpMs ?? 'n/a'}ms ttfb=${metrics.ttfbMs ?? 'n/a'}ms\n`);
+    }
+
+    if (args.strict && !passed) process.exit(1);
+    if (args.failUnder !== null && !Number.isNaN(args.failUnder) && score < args.failUnder) process.exit(1);
+  } finally {
+    await browser.close();
   }
-  if (report.recorded) console.log(`Recorded clip: ${report.recorded}`);
-  console.log('');
 }
 
 main().catch((err) => {
-  console.error(err);
+  console.error(`profile-motion error: ${err.message}`);
   process.exit(1);
 });

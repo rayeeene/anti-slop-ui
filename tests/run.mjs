@@ -1,0 +1,249 @@
+#!/usr/bin/env node
+/**
+ * tests/run.mjs - Golden fixture, hygiene, static-lint, DNA, prep-media & motion verification suite.
+ * Run via: npm test
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import http from 'node:http';
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { LEAK_REGEX, DASH_REGEX } from '../config/thresholds.mjs';
+import { lintContent, scoreFindings } from '../scripts/lint-static.mjs';
+
+const ROOT = process.cwd();
+let passed = 0;
+let failed = 0;
+
+async function test(name, fn) {
+  try {
+    await fn();
+    passed += 1;
+    console.log(`  [PASS] ${name}`);
+  } catch (err) {
+    failed += 1;
+    console.error(`  [FAIL] ${name}: ${err.message}`);
+  }
+}
+
+function runNode(args) {
+  return spawnSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 });
+}
+
+function runJson(args) {
+  const r = runNode(args);
+  if (!r.stdout.trim()) throw new Error(`No stdout (exit=${r.status}): ${r.stderr}`);
+  return { status: r.status, json: JSON.parse(r.stdout), stderr: r.stderr };
+}
+
+console.log('\n=== ANTI-SLOP UI v1.1.4 TEST SUITE ===\n');
+
+// 1. Repo hygiene, links, syntax, zero-dash & token-boundary leak regex
+await test('SKILL.md <= 160 lines, valid frontmatter, all links exist', () => {
+  const txt = fs.readFileSync('SKILL.md', 'utf8');
+  const lines = txt.split(/\r?\n/).length;
+  assert.ok(lines <= 160, `SKILL.md is ${lines} lines (max 160)`);
+  assert.match(txt, /^name:\s*anti-slop-ui$/m);
+  const refs = fs.readdirSync('references').filter((f) => f.endsWith('.md'));
+  assert.equal(refs.length, 12, `Expected 12 refs, got ${refs.length}`);
+  const links = txt.match(/\.\/(?:references|scripts|templates)\/[^)\s`"]+/g) || [];
+  for (const rel of new Set(links)) assert.ok(fs.existsSync(rel), `Broken link: ${rel}`);
+});
+
+await test('All scripts & template modules pass node --check; 4 shaders non-empty', () => {
+  for (const f of fs.readdirSync('scripts').filter((x) => x.endsWith('.mjs'))) {
+    execFileSync(process.execPath, ['--check', path.join('scripts', f)]);
+  }
+  const mods = fs.readdirSync('templates/modules').filter((x) => x.endsWith('.js'));
+  assert.equal(mods.length, 7);
+  for (const m of mods) execFileSync(process.execPath, ['--check', path.join('templates/modules', m)]);
+  const shaders = fs.readdirSync('templates/shaders').filter((x) => x.endsWith('.glsl'));
+  assert.equal(shaders.length, 4);
+  for (const s of shaders) assert.ok(fs.readFileSync(path.join('templates/shaders', s), 'utf8').trim().length > 0);
+});
+
+await test('Token-boundary leak regex ignores ordinary words and catches real leaks', () => {
+  assert.equal(LEAK_REGEX.test('forty forty-two raveling comfortable'), false);
+  assert.equal(LEAK_REGEX.test('Built by cadril (https://cadril.pages.dev)'), false);
+  assert.equal(LEAK_REGEX.test('check ve' + 'lin now'), true);
+  assert.equal(LEAK_REGEX.test('C:\\Us' + 'ers\\demo'), true);
+});
+
+await test('Zero leaks & zero literal em/en dashes across repository files', () => {
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => {
+    if (['node_modules', '.git', 'vendor'].includes(e.name)) return [];
+    const p = path.join(d, e.name);
+    return e.isDirectory() ? walk(p) : [p];
+  });
+  for (const f of walk('.')) {
+    if (!/\.(md|mjs|js|glsl|html|json|yml|yaml)$/i.test(f)) continue;
+    const body = fs.readFileSync(f, 'utf8');
+    assert.ok(!LEAK_REGEX.test(body), `Leak in ${f}`);
+    assert.ok(!DASH_REGEX.test(body), `Literal em/en dash in ${f}`);
+  }
+});
+
+// 2. lint-static unit tests (JSX/TSX/Vue/Svelte + suppression reason + --style)
+await test('lint-static handles suppressions requiring reason and opt-in --style dash', () => {
+  const dash = String.fromCharCode(0x2014);
+  const sample = `
+// antislop-ignore-next-line transition-all -- vendored shadcn button
+const a = <button className="transition-all">OK</button>;
+// antislop-ignore-next-line transition-all
+const b = <button className="transition-all">No reason</button>;
+const c = <p>Hello ${dash} world</p>;
+`;
+  const baseFindings = lintContent('Test.tsx', sample, { style: false });
+  assert.equal(baseFindings.filter((f) => f.ruleId === 'transition-all').length, 1, 'Expected only unreasoned suppression to fail');
+  assert.equal(baseFindings.filter((f) => f.ruleId === 'style-dash').length, 0, 'Dash must not run without --style');
+  const styleFindings = lintContent('Test.tsx', sample, { style: true });
+  assert.equal(styleFindings.filter((f) => f.ruleId === 'style-dash').length, 1);
+  assert.ok(scoreFindings(styleFindings).softScore === scoreFindings(baseFindings).softScore, 'style-dash must not lower default score');
+});
+
+await test('lint-static catches demo/before.html gates and passes demo/after.html', () => {
+  const rBefore = runNode(['scripts/lint-static.mjs', 'demo/before.html', '--strict']);
+  assert.notEqual(rBefore.status, 0, 'Expected non-zero under --strict for demo/before.html');
+  const rAfter = runNode(['scripts/lint-static.mjs', 'demo/after.html', '--strict']);
+  assert.equal(rAfter.status, 0, `Expected pass for demo/after.html: ${rAfter.stdout}`);
+});
+
+// 3. CLI ergonomics (--help 0, --version, missing file 1, HTTP 404 non-zero)
+await test('All 5 CLIs support --help (exit 0) and --version', () => {
+  for (const s of ['lint-static.mjs', 'audit-slop.mjs', 'profile-motion.mjs', 'extract-dna.mjs', 'prep-media.mjs']) {
+    assert.equal(runNode([`scripts/${s}`, '--help']).status, 0, `${s} --help should exit 0`);
+    assert.equal(runNode([`scripts/${s}`, '--version']).status, 0, `${s} --version should exit 0`);
+  }
+  assert.equal(runNode(['scripts/audit-slop.mjs', 'does-not-exist.html']).status, 1);
+});
+
+await test('audit-slop exits non-zero on HTTP 404', async () => {
+  const srv = http.createServer((req, res) => { res.writeHead(404); res.end('<h1>Not Found</h1>'); });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const port = srv.address().port;
+  try {
+    const r = runNode(['scripts/audit-slop.mjs', `http://127.0.0.1:${port}/missing`]);
+    assert.notEqual(r.status, 0, 'Expected HTTP 404 to exit non-zero');
+  } finally {
+    srv.close();
+  }
+});
+
+// 4. Demo verification (audit-slop v3 + motion + extract-dna)
+await test('demo/before.html <= 25 & gates fail; demo/after.html == 100 & all gates pass', () => {
+  const b = runJson(['scripts/audit-slop.mjs', 'demo/before.html', '--json']).json;
+  assert.ok(b.score <= 25, `Expected before <= 25, got ${b.score}`);
+  assert.equal(b.anyGateFailed, true);
+
+  const a = runJson(['scripts/audit-slop.mjs', 'demo/after.html', '--strict', '--json']);
+  assert.equal(a.status, 0, `demo/after.html failed --strict: ${JSON.stringify(a.json.gates)}`);
+  assert.equal(a.json.score, 100, `Expected demo/after.html 100/100, got ${a.json.score}`);
+  assert.equal(a.json.axe.counts.criticalOrSerious, 0);
+});
+
+await test('profile-motion passes demo/after.html and fails 12-blank & 05-motion-inp', () => {
+  const a = runJson(['scripts/profile-motion.mjs', 'demo/after.html', '--strict', '--json']);
+  assert.equal(a.status, 0, `motion failed on demo/after.html: ${JSON.stringify(a.json.gates)}`);
+  const blank = runJson(['scripts/profile-motion.mjs', 'tests/fixtures/12-blank.html', '--json']).json;
+  assert.equal(blank.gates.content.passed, false, '12-blank must fail content gate');
+  assert.ok(blank.score <= 49);
+  const inp = runJson(['scripts/profile-motion.mjs', 'tests/fixtures/05-motion-inp.html', '--json']).json;
+  assert.equal(inp.gates.interaction.passed, false, `05-motion-inp must fail interaction gate (got ${inp.inpProxyMs}ms)`);
+});
+
+await test('extract-dna --tokens css/dtcg, --init-design, shadow/SPA & blank refusal', () => {
+  const css = runNode(['scripts/extract-dna.mjs', 'demo/after.html', '--tokens', 'css']);
+  assert.equal(css.status, 0);
+  assert.match(css.stdout, /--color-bg:/);
+  const dtcg = runNode(['scripts/extract-dna.mjs', 'demo/after.html', '--tokens', 'dtcg']);
+  assert.equal(dtcg.status, 0);
+  assert.ok(JSON.parse(dtcg.stdout).color.canvas.$value);
+  const tmpDesign = path.join(ROOT, '.tmp-test-DESIGN.md');
+  try {
+    assert.equal(runNode(['scripts/extract-dna.mjs', 'demo/after.html', '--init-design', tmpDesign]).status, 0);
+    const md = fs.readFileSync(tmpDesign, 'utf8');
+    assert.match(md, /Proof & Claims Policy/);
+    assert.match(md, /Accessibility Decisions/);
+  } finally {
+    fs.rmSync(tmpDesign, { force: true });
+  }
+  const blank = runNode(['scripts/extract-dna.mjs', 'tests/fixtures/12-blank.html', '--tokens', 'css']);
+  assert.notEqual(blank.status, 0, 'extract-dna must refuse tokens on blank page');
+  const shadow = runJson(['scripts/extract-dna.mjs', 'tests/fixtures/06-shadow-dom.html', '--json']).json;
+  assert.ok(shadow.meta.shadowRootsVisited >= 1 && shadow.typography.h1, 'shadow DOM DNA missing');
+  const spa = runJson(['scripts/extract-dna.mjs', 'tests/fixtures/07-spa-late.html', '--json']).json;
+  assert.ok(spa.typography.h1, 'late SPA DNA missing');
+});
+
+// 5. Golden adversarial fixtures
+await test('Fixture 01 (honesty-lie) fails Honesty Gate', () => {
+  const r = runJson(['scripts/audit-slop.mjs', 'tests/fixtures/01-honesty-lie.html', '--json']).json;
+  assert.equal(r.gates.honesty.passed, false);
+  assert.ok(r.score <= 49);
+});
+
+await test('Fixture 02 (a11y-horror) fails Accessibility Gate (axe + trap + reduced motion)', () => {
+  const r = runJson(['scripts/audit-slop.mjs', 'tests/fixtures/02-a11y-horror.html', '--json']).json;
+  assert.equal(r.gates.accessibility.passed, false);
+  assert.ok(r.axe.counts.criticalOrSerious >= 4, `Expected >=4 critical/serious axe issues, got ${r.axe.counts.criticalOrSerious}`);
+});
+
+await test('Fixture 03 (slop-bypass) fails Honesty Gate & catches structural slop', () => {
+  const r = runJson(['scripts/audit-slop.mjs', 'tests/fixtures/03-slop-bypass.html', '--json']).json;
+  assert.equal(r.gates.honesty.passed, false);
+  assert.ok(r.softScore <= 60, `Expected softScore <= 60, got ${r.softScore}`);
+});
+
+await test('Fixture 04 (keyboard-modal) fails Accessibility Gate (fake modal / obscured focus)', () => {
+  const r = runJson(['scripts/audit-slop.mjs', 'tests/fixtures/04-keyboard-modal.html', '--json']).json;
+  assert.equal(r.gates.accessibility.passed, false);
+});
+
+await test('Fixtures 08a (OKLCH) & 08b (hex) BOTH fail Contrast Gate', () => {
+  const a = runJson(['scripts/audit-slop.mjs', 'tests/fixtures/08a-oklch-lowcontrast.html', '--json']).json;
+  const b = runJson(['scripts/audit-slop.mjs', 'tests/fixtures/08b-hex-lowcontrast.html', '--json']).json;
+  assert.equal(a.gates.contrast.passed, false, '08a OKLCH must fail contrast');
+  assert.equal(b.gates.contrast.passed, false, '08b hex must fail contrast');
+});
+
+await test('Fixtures 09 (reflow-360) & 10 (long-token) fail Reflow Gate', () => {
+  const r9 = runJson(['scripts/audit-slop.mjs', 'tests/fixtures/09-reflow-360.html', '--json']).json;
+  assert.equal(r9.gates.reflow.passed, false, '09-reflow-360 must fail reflow');
+  const r10 = runJson(['scripts/audit-slop.mjs', 'tests/fixtures/10-long-token.html', '--json']).json;
+  assert.equal(r10.gates.reflow.passed, false, '10-long-token must fail inner clipping');
+});
+
+await test('Fixture 11 (lazy-images) flags broken first-party image & 13-clean-positive passes', () => {
+  const r11 = runJson(['scripts/audit-slop.mjs', 'tests/fixtures/11-lazy-images.html', '--json']).json;
+  assert.equal(r11.gates.runtime.passed, false);
+  const r13 = runJson(['scripts/audit-slop.mjs', 'tests/fixtures/13-clean-positive.html', '--strict', '--json']);
+  assert.equal(r13.status, 0, `13-clean-positive failed: ${JSON.stringify(r13.json.gates)} ${JSON.stringify(r13.json.advisories)}`);
+});
+
+// 6. prep-media real ffmpeg test (if ffmpeg available)
+await test('prep-media validates invalid args and handles sequence + web-video with real video', () => {
+  assert.notEqual(runNode(['scripts/prep-media.mjs', 'x.mp4', '--fps', '0', '--dry-run']).status, 0);
+  assert.notEqual(runNode(['scripts/prep-media.mjs', 'x.mp4', '--quality', '150', '--dry-run']).status, 0);
+  let hasFfmpeg = false;
+  try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); hasFfmpeg = true; } catch {}
+  if (!hasFfmpeg) { console.log('    (skipping live ffmpeg encode; binary not on PATH)'); return; }
+  const tmpRoot = path.join(ROOT, '.tmp-prep-test');
+  fs.rmSync(tmpRoot, { recursive: true, force: true });
+  fs.mkdirSync(tmpRoot, { recursive: true });
+  try {
+    const sample = path.join(tmpRoot, 'tiny.mp4');
+    execFileSync('ffmpeg', ['-y', '-f', 'lavfi', '-i', 'testsrc=duration=0.6:size=320x180:rate=10', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', sample], { stdio: 'ignore' });
+    const seqOut = path.join(tmpRoot, 'seq');
+    const seq = runJson(['scripts/prep-media.mjs', sample, '--mode', 'sequence', '--fps', '5', '--width', '320', '--out', seqOut]).json;
+    assert.ok(seq.frameCount >= 2 && fs.existsSync(path.join(seqOut, 'manifest.json')));
+    const vidOut = path.join(tmpRoot, 'vid');
+    const vid = runJson(['scripts/prep-media.mjs', sample, '--mode', 'web-video', '--width', '320', '--out', vidOut]).json;
+    assert.ok(fs.existsSync(path.join(vidOut, 'hero.mp4')) && fs.existsSync(path.join(vidOut, 'manifest.json')) && vid.mode === 'web-video');
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+console.log(`\nSUMMARY: ${passed} passed, ${failed} failed\n`);
+if (failed > 0) process.exit(1);

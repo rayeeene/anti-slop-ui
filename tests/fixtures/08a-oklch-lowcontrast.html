@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northwind -- OKLCH tokens</title>
+<style>
+  :root { --bg: oklch(1 0 0); --ink: oklch(0.2 0.01 250); --ghost: oklch(0.92 0.01 250); --accent: #2563eb; }
+  * { box-sizing: border-box; }
+  body { margin:0; background: var(--bg); color: var(--ink); font: 16px/1.55 system-ui, sans-serif; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  header { border-bottom: 1px solid #e4e6ea; }
+  nav { display:flex; align-items:center; justify-content:space-between; height:64px; }
+  a { color: var(--ink); text-decoration:none; }
+  nav a { display:inline-flex; align-items:center; min-height:44px; padding:0 10px; font-size:14px; }
+  button { font: inherit; cursor:pointer; border-radius:8px; border:0; background: var(--accent); color:#ffffff; min-height:44px; min-width:120px; padding:0 18px; font-weight:500; }
+  :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  /* Deliberately invisible ghost text, authored in OKLCH like the rest of the token system */
+  h1 { font-size: 46px; line-height: 1.05; font-weight: 500; margin: 32px 0 16px; color: var(--ghost); }
+  h2 { font-size: 28px; font-weight: 500; margin: 0 0 10px; color: var(--ghost); }
+  p { color: var(--ghost); margin: 0 0 12px; max-width: 66ch; }
+  section { padding: 56px 0; border-top: 1px solid #e4e6ea; }
+  footer { border-top:1px solid #e4e6ea; padding: 28px 0; font-size: 13px; color:#5b6472; }
+  footer a { color:#5b6472; }
+</style>
+</head>
+<body>
+<header><nav class="wrap" aria-label="Primary"><a href="#top" style="font-weight:600">Northwind</a><div><a href="#a">Product</a><a href="#b">Pricing</a><a href="#c">Docs</a></div><button type="button">Start free</button></nav></header>
+<main id="top">
+  <section class="wrap">
+    <h1>Invoices that reconcile themselves</h1>
+    <p>This headline and paragraph are nearly invisible on purpose: oklch(0.92 0.01 250) on white is roughly 1.25 to 1 contrast. The linter should fail this page.</p>
+    <button type="button">Start free</button>
+  </section>
+  <section class="wrap"><h2>Why teams switch</h2><p>Every heading and paragraph on this page uses OKLCH color tokens, the exact format the skill recommends for semantic design tokens.</p></section>
+</main>
+<footer class="wrap">© 2026 Northwind · <a href="#privacy">Privacy</a> · <a href="#terms">Terms</a></footer>
+</body>
+</html>

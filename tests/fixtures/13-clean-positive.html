@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Clean Accessible Fixture</title>
+  <style>
+    :root { --bg: #f6f6f2; --ink: #17191c; --muted: #4b525c; --accent: #1d4ed8; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, sans-serif;
+      font-size: 16px; line-height: 1.55; background: var(--bg); color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .skip { position: absolute; left: -9999px; }
+    .skip:focus { position: fixed; top: 8px; left: 8px; padding: 10px 14px; background: var(--ink); color: var(--bg); z-index: 10; }
+    header, main, footer { max-width: 960px; margin: 0 auto; padding: 24px 20px; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(23,25,28,0.14); }
+    nav a { color: var(--muted); text-decoration: none; margin-left: 16px; min-height: 44px; display: inline-flex; align-items: center; }
+    nav a:hover { color: var(--ink); }
+    h1 { font-size: clamp(32px, 4.5vw, 52px); line-height: 1.08; letter-spacing: -0.03em; margin: 24px 0 12px; }
+    h2 { font-size: 24px; line-height: 1.2; margin: 32px 0 10px; }
+    p { max-width: 65ch; color: var(--muted); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 44px; padding: 0 18px; border-radius: 8px; border: 1px solid var(--accent);
+      background: var(--accent); color: #ffffff; font-size: 15px; font-weight: 500;
+      text-decoration: none; cursor: pointer;
+      transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .btn:hover { background: #1e40af; }
+    label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; color: var(--ink); }
+    input { width: 100%; max-width: 340px; min-height: 44px; padding: 10px 12px; font-size: 16px; border: 1px solid #6b7280; border-radius: 8px; background: #ffffff; color: var(--ink); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .note { font-size: 13px; color: var(--muted); border-top: 1px solid rgba(23,25,28,0.14); padding-top: 16px; }
+    @media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
+  </style>
+</head>
+<body data-fictional="true">
+  <a class="skip" href="#main">Skip to main content</a>
+  <header>
+    <span>Harbor Notes</span>
+    <nav aria-label="Primary">
+      <a href="#features">Overview</a>
+      <a href="#signup">Updates</a>
+    </nav>
+  </header>
+  <main id="main">
+    <h1>Plain documentation that stays fast.</h1>
+    <p>Fictional sample page demonstrating semantic landmarks, readable contrast, accessible form labels, and zero layout shift across desktop and mobile screens.</p>
+    <p><a class="btn" href="#signup">Try sample form</a></p>
+    <section id="features">
+      <h2>What this fixture tests</h2>
+      <p>Every heading follows a clear hierarchy, interactive controls meet WCAG 2.5.8 target size requirements, and visible copy avoids fabricated metrics or testimonials.</p>
+    </section>
+    <section id="signup">
+      <h2>Sample email input</h2>
+      <form id="sampleForm">
+        <label for="email">Email address</label>
+        <input id="email" type="email" autocomplete="email" placeholder="you@example.com" />
+        <p><button class="btn" type="submit">Submit sample</button></p>
+        <p id="status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+  <footer>
+    <p class="note">Fictional demo fixture. No data is transmitted.</p>
+  </footer>
+  <script>
+    document.getElementById('sampleForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      document.getElementById('status').textContent = 'Sample form submitted locally.';
+    });
+  </script>
+</body>
+</html>

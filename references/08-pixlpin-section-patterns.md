@@ -86,3 +86,10 @@ Load this reference when structuring marketing or editorial page sections. Rules
 2. **One Localized Light Seam:** Restrict any glass refraction beam, edge tint, or radial glow to **one** seam or active row, never smeared across every card and button.
 3. **25-35% Quiet Space:** Footers, heroes, and editorial bentos preserve generous negative space rather than packing every cell edge to edge.
 4. **Concise Micro-UI Fidelity:** Use real interactive affordances (keycaps, status dots, `tabular-nums`, inline SVG arrows) with `<= 2` lines of copy per card and `0ms` utility link hover vs. `180-240ms` CTA deceleration.
+
+## Sources & Method
+
+Access date: `2026-12-30`. All patterns in this file are `observed snapshot` / `house preference` options inspired by live entries, not universal mandates.
+
+- Pixlpin inspiration library: https://pixlpin.com/ (`observed snapshot`, 2026-12-30)
+- Honesty & testimonial rules: see `references/12-trust-a11y-and-legal-gates.md` (FTC 16 CFR Part 465). Never ship invented logos, ratings, or quotes.

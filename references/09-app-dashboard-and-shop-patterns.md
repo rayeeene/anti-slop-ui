@@ -41,3 +41,11 @@ Load this reference when building product interfaces: SaaS dashboards, analytics
   3. 2-line `13px` muted helper (`max-w: 280px`).
   4. Single pill `+ Action` button (`>= 44px` tap height on mobile).
 - **A3 - Inline Onboarding Checklist:** Centered `~540px` stack grouped into `3` short sections of `48px` pill-rounded rows (`10px` radius, `1px #EAECEF`, `8px` gap). Each row shows a left completion check/spinner, `13-14px` title, right-aligned `Ready` status pill when done, and inline accordion expansion so users finish setup without navigating away.
+
+## Sources & Method
+
+Access date: `2026-12-30`. All numeric dimensions are `observed snapshot` / `house preference` options.
+
+- Pixlpin app & shop library: https://pixlpin.com/ (`observed snapshot`, 2026-12-30)
+- Baymard checkout usability: https://baymard.com/blog/ecommerce-checkout-usability (`research`)
+- W3C WCAG 2.2 AA (forms, targets, auth): https://www.w3.org/TR/WCAG22/ (`standard`)

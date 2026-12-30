@@ -8,7 +8,8 @@ Load this file when tuning hover latency, scroll-linked animations, Lenis dampin
 - **Conversion CTAs & primary controls:** **`150-200ms cubic-bezier(0.22, 1, 0.36, 1)`** color/surface shift + `active:scale(0.97)` press detent (`70ms`).
 - **Card hover lift:** **Banned (`dY = 0px`).** Use border, surface luminance, or shadow refinement instead of `translateY(-4px)`.
 - **Single-image hover zoom:** **Banned (`scale: 1`).** Reserve `scale(1.10)` (`400ms ease-out`) strictly for multi-image collection triptychs.
-- **Explicit properties only:** Never write `transition: all`. Animate strictly `transform`, `opacity`, `clip-path`, `background-color`, `border-color`, and `color`.
+- **Explicit properties only:** Never write `transition: all` on custom controls. Compositor-friendly animations use `transform`, `opacity`, and `clip-path`. Paint-only transitions (`background-color`, `border-color`, `color`) are fine for small hover feedback, but trigger paint rather than staying strictly compositor-only.
+- **Library conflict (`shadcn/ui` v4):** Verified `2026-12-30` that `shadcn/ui` v4 `button.tsx` includes `transition-all` in its base class. Patch it to explicit properties (`transition-[color,background-color,border-color,box-shadow,transform]`) or suppress with an explicit reason comment.
 - **Hover gating:** Always wrap hover styles inside `@media (hover: hover)` so touch devices never get stuck hover states.
 
 ## 2. Duration & Curve Budget Table
@@ -95,16 +96,27 @@ Drag handle visual `32x5px`, touch target expanded to `44x44px`.
 @view-transition { navigation: auto; }
 ::view-transition-group(*) { animation-duration: 420ms; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
 
-/* Mandatory reduced-motion safety net */
+/* Reduced-motion safety net: prefer explicit per-component opt-out over blanket 0.01ms !important,
+   which can break JS relying on animationend/transitionend. Pair with JS matchMedia checks. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  html { scroll-behavior: auto; }
+  .scroll-pill__bar, .plate-wipe, .ambient-loop {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
   }
 }
 ```
+
+## Sources & Method
+
+Access date: `2026-12-30`.
+
+- `emilkowalski/sonner` (13,866 stars as of 2026-12-30): https://github.com/emilkowalski/sonner (`measured`)
+- `emilkowalski/vaul` (8,903 stars as of 2026-12-30): https://github.com/emilkowalski/vaul (`measured`)
+- `darkroomengineering/lenis` (18,104 stars as of 2026-12-30): https://github.com/darkroomengineering/lenis (`measured`)
+- `radix-ui/primitives` (19,984 stars as of 2026-12-30): https://github.com/radix-ui/primitives (`measured`)
+- `shadcn/ui` v4 `button.tsx`: https://raw.githubusercontent.com/shadcn-ui/ui/main/apps/v4/registry/new-york-v4/ui/button.tsx (`measured`, 2026-12-30)
 
 - **CSS Custom Properties as JS -> CSS bridge:** During drags/scrolls, write `--offset`, `--scale`, `--swipe-amount-x` directly to DOM refs (zero React re-renders per frame).
 - **Theme switch:** Temporarily disable transitions globally during light/dark swaps to prevent half-blended color flashes.

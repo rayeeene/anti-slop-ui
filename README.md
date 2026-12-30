@@ -1,24 +1,48 @@
-# `Anti-Slop UI`
+# `anti-slop-ui`
 
-An open-source AI coding skill that eliminates AI-generated UI slop and lifts interfaces to two distinct peaks of craft: **Mode A (Calm Precision Utility UI/UX)** for SaaS apps and tools, and **Mode B (Cinematic 3-Act Flagships)** with ready-to-use ES modules and GLSL shaders for launches, studios, and editorial brands.
+An open-source AI coding skill and CLI toolkit for web UI/UX engineering. It pairs **6 hard gates** (honesty, accessibility, contrast, reflow, runtime, content) with calibrated visual-craft guidance across **4 contextual modes** (`Operate`, `Persuade`, `Read`, `Experience`) and **6 surgical sub-commands** (`audit`, `polish`, `bolder`, `quieter`, `harden`, `distill`).
 
-![anti-slop-ui v1.1 before and after showcase](demo/x-launch-card.png)
+![anti-slop-ui v1.1.4 before and after showcase](demo/x-launch-card.png)
 
-**Live Interactive Comparison:** [rayeeene.github.io/anti-slop-ui](https://rayeeene.github.io/anti-slop-ui/) (draggable Before/After curtain slider comparing `0/100` vs `100/100` live in the browser)
+**Live Interactive Comparison:** [rayeeene.github.io/anti-slop-ui](https://rayeeene.github.io/anti-slop-ui/) (draggable Before/After curtain slider comparing the fictional Kestrel demo at `16/100` vs `100/100` in the browser)
 
 ---
 
-## Why `anti-slop-ui` Is Different
+## What This Tool Checks, and What It Cannot Check
 
-1. **4-Tool CLI Suite:**
-   - `scripts/audit-slop.mjs` - Executable Playwright DOM/CSS linter v2 (`0-100`, 13 checks: WCAG 2.2 contrast, semantic a11y, heading ladder, Retina canvas DPR, reduced-motion, `clientWidth` overflow).
-   - `scripts/profile-motion.mjs` - Live Scroll FPS, CLS, LCP, long tasks (`>50ms`), canvas blankness, sticky runway budget, and optional `--record` WebM capture.
-   - `scripts/extract-dna.mjs` - Live URL Design DNA extractor powering the Nolan Method (study canon, lock grounded physics, mutate 1-2 product-native signatures).
-   - `scripts/prep-media.mjs` - FFmpeg optimizer for scroll-scrubbed WebP frame sequences (`manifest.json` + `poster.webp`) and muted web videos (`H.264 + WebM + poster.webp`).
-2. **Cinema & Studio Engine (`templates/`):** 7 zero-dependency, MIT-licensed vanilla ES modules (`smooth-scroll-bridge`, `scroll-sequence`, `webgl-image-plane`, `split-text`, `inertia-gallery`, `page-transition`, `static-grain`) plus 4 production GLSL shaders (`scroll-bend`, `bayer-dither`, `ink-reveal`, `ascii-luma`).
-3. **Dual-Mode Craft & Anti-Clone Guardrails:** Routes dashboards/tools to **Mode A** (calm mathematical restraint, `0ms` list hover) and launches/studios to **Mode B** (3-Act film pacing, Scroll-Beat Storyboard, 6 structurally different Archetypes, `>= 3` Explicit Exclusions).
-4. **Brownfield / Existing Repo Safety:** Detects React/Next.js/Vue/Svelte, Tailwind v3/v4, and shadcn/Radix tokens and maps passes onto existing systems without clobbering business logic or adding unnecessary dependencies.
-5. **Progressive Disclosure:** `SKILL.md` stays lean (under 160 lines) and routes agents selectively across 9 focused reference guides and `templates/README.md`.
+`anti-slop-ui` separates **hard engineering/honesty gates** from **soft visual-taste advisories** so a page cannot pass with fabricated claims, keyboard traps, low contrast, broken reflow, or blank content.
+
+- **Hard gates (cap score at `<= 49/100` on failure; exit non-zero under `--strict`):**
+  1. `honesty`: Flags unlabelled certifications (`SOC 2`, `HIPAA`, `ISO 27001`), urgency dark patterns, deceptive consent wording, unverified social proof (`trusted by`), placeholders, and unlabelled testimonials unless sourced (`data-claim-source`) or visibly disclosed as fictional (`data-fictional="true"`).
+  2. `accessibility`: Runs vendored `axe-core` `4.10.3` (MPL-2.0, see [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)), keyboard Tab-cycle trap probe, fake modal role check, obscured-focus check, and real `prefers-reduced-motion: reduce` emulation.
+  3. `contrast`: Samples rendered text against effective backgrounds using a 1x1 canvas sRGB converter (handling `oklch()`, `lab()`, `color-mix()`, `hsl()`, `hex`, and `rgb()`). Skips `aria-hidden="true"` decorative elements.
+  4. `reflow`: Tests `1440x900`, `390x844`, `360x800`, and `320x800` viewports, inner-container horizontal clipping, WCAG 2.5.8 target size (`>= 24x24px` AA; `44x44px` mobile advisory), and WCAG 1.4.12 text-spacing stress.
+  5. `runtime`: Tracks first-party console/page errors and broken first-party images (with lazy-image scroll decoding); reports third-party errors separately.
+  6. `content`: Rejects blank or loading-shell pages (`< 80` visible characters) instead of awarding `100/100`.
+- **Known limits (manual review still required):**
+  - Automated `axe-core` + heuristic checks cover roughly **30-50%** of WCAG 2.2 issues.
+  - `profile-motion.mjs` reports **lab proxies** (headless/local LCP, CLS, INP click-to-next-paint, FPS). Real Core Web Vitals (`LCP <= 2.5s`, `INP <= 200ms`, `CLS <= 0.1`) require **p75 field data**.
+  - This tool does **not** certify WCAG/EAA/ADA compliance, legal accuracy, or real-world factual claims. Human review with real screen readers, touch devices, and primary evidence remains mandatory.
+
+---
+
+## Key Capabilities in `v1.1.4`
+
+1. **5-Tool CLI Suite (`schemaVersion: 3.0.0`, all support `--help`, `--version`, `--json`):**
+   - `scripts/lint-static.mjs` - Zero-dependency static linter (`<200ms`, no browser) for HTML/CSS/SCSS/JSX/TSX/Vue/Svelte with reasoned suppressions (`antislop-ignore-next-line <rule> -- <reason>`) and opt-in `--style` em/en-dash advisory (excluded from default score).
+   - `scripts/audit-slop.mjs` - Playwright + `axe-core` `4.10.3` live browser auditor v3 with 6 hard gates, keyboard/focus probe, universal color contrast, `320/360/390/1440` reflow, and honesty checks.
+   - `scripts/profile-motion.mjs` - Lab motion & interaction profiler (positive content gate, session-window CLS, TTFB/FCP/LCP, INP click-to-next-paint proxy, canvas activity, reduced-motion loop check, `--device`, `--throttle`, `--mode`, `--interact`).
+   - `scripts/extract-dna.mjs` - Live URL / file Design DNA extractor with shadow-DOM traversal, bounded SPA settle, `--tokens css|dtcg`, and `--init-design DESIGN.md` project memory scaffolding.
+   - `scripts/prep-media.mjs` - FFmpeg optimizer for scroll-scrubbed WebP frame sequences (`manifest.json` + `poster.webp`) and muted web videos (`hero.mp4` + `WebM` + `poster.webp`) with atomic temp-dir swap and `ffprobe` validation.
+2. **4 Contextual Modes & 6 Surgical Sub-Commands:**
+   - Modes: `Operate`, `Persuade`, `Read`, `Experience` (scroll-runway budgets apply to `Experience` only).
+   - Sub-commands: `audit`, `polish`, `bolder`, `quieter`, `harden`, `distill`.
+3. **12 Cited References (`references/`):**
+   - Every reference includes a `## Sources & Method` section with URLs, access dates, and explicit labels (`measured`, `observed snapshot`, `house preference`).
+4. **Cinema & Studio Engine (`templates/`):**
+   - 7 zero-dependency MIT vanilla ES modules (`smooth-scroll-bridge`, `scroll-sequence`, `webgl-image-plane`, `split-text`, `inertia-gallery`, `page-transition`, `static-grain`), 4 GLSL shaders (`scroll-bend`, `bayer-dither`, `ink-reveal`, `ascii-luma`), and optional post-edit agent lint hook snippets (`templates/hooks/`).
+5. **Golden Test Suite (`npm test`):**
+   - Runs repo hygiene (line limit, links, syntax, token-boundary leak scan, zero literal `U+2013`/`U+2014` dashes), static-lint unit tests, CLI contract checks, `demo/before.html` & `demo/after.html`, 13 adversarial fixtures, and `prep-media.mjs` tests in CI on both `ubuntu-latest` and `windows-latest`.
 
 ---
 
@@ -39,56 +63,55 @@ cd ~/.agents/skills/anti-slop-ui && npm install
 
 ---
 
-## CLI Tools
+## CLI Usage
 
-### 1. Executable Anti-Slop Linter v2
 ```bash
-node scripts/audit-slop.mjs demo/before.html
-node scripts/audit-slop.mjs demo/after.html --fold demo/after-fold.png --mobile-shot demo/after-mobile.png
-node scripts/audit-slop.mjs https://your-site.com --json
-```
+# 1. Instant zero-browser static lint (<200ms)
+node scripts/lint-static.mjs src/ --strict
+node scripts/lint-static.mjs demo/after.html --json --style
 
-### 2. Live Motion & Scroll FPS Profiler
-```bash
-node scripts/profile-motion.mjs demo/after.html
-node scripts/profile-motion.mjs https://your-site.com --record ./scroll-preview.webm --json
-```
+# 2. Live browser audit v3 (Playwright + axe-core 4.10.3 + 6 hard gates)
+node scripts/audit-slop.mjs demo/after.html --strict --fold demo/after-fold.png --mobile-shot demo/after-mobile.png
+node scripts/audit-slop.mjs https://your-site.com --json --fail-under 90
 
-### 3. Live URL Design DNA Extractor
-```bash
-node scripts/extract-dna.mjs https://zed.dev --out zed-dna.json
-node scripts/extract-dna.mjs demo/after.html
-```
+# 3. Lab motion & interaction profiler
+node scripts/profile-motion.mjs demo/after.html --strict --json
+node scripts/profile-motion.mjs https://your-site.com --mode experience --record ./scroll-preview.webm
 
-### 4. FFmpeg Scroll-Sequence & Web-Video Prep
-```bash
+# 4. Design DNA token export & DESIGN.md project memory
+node scripts/extract-dna.mjs https://zed.dev --tokens css
+node scripts/extract-dna.mjs demo/after.html --tokens dtcg
+node scripts/extract-dna.mjs demo/after.html --init-design DESIGN.md
+
+# 5. FFmpeg scroll-sequence & web-video prep
 node scripts/prep-media.mjs hero.mp4 --mode sequence --fps 24 --width 1280 --out ./media-out
 node scripts/prep-media.mjs hero.mp4 --mode web-video --width 1280 --out ./media-out
 node scripts/prep-media.mjs sample.mp4 --mode sequence --dry-run
+
+# 6. Golden test suite
+npm test
 ```
+
+*(CI note: `--strict` exits non-zero whenever any hard gate fails; `--fail-under <n>` exits non-zero when score falls below `<n>`; HTTP `>= 400` always exits non-zero. Suppressions in `lint-static.mjs` require an explicit reason after `--`: `// antislop-ignore-next-line transition-all -- vendored library primitive`.)*
 
 ---
 
-## Verified v2 Scorecard (`Kestrel` Studio Cinematic SaaS Demo)
+## v3 Scorecard (`Kestrel` Fictional Demo)
 
-Same fictional creative-engineering telemetry SaaS (**Midnight Slate `#090B0E` <-> Cool Quarry Stone `#F3F2EE` + Copper `#D96B27`**), rebuilt with a floating pill navbar, full-bleed dusk concrete hero plate, peeking live console (`tabular-nums` KPIs, single-focus copper peak bar chart, Retina Bayer ordered-dither canvas), interactive `FW1` subsystem matrix, static `96x96` surface grain, flush `0px`-gap hairline bento, two-tone engineering reel, scenic pre-footer access form, and bottom-cropped monumental wordmark.
+Both demo pages represent a **fictional** product (**Kestrel**) and are used purely to calibrate and test the tooling. `demo/after.html` carries `data-fictional="true"` and a visible `Fictional Demo · Illustrative Metrics & Copy` disclosure; `demo/before.html` intentionally includes unverified claims and common AI-slop patterns.
 
-| Check (v2) | `demo/before.html` | `demo/after.html` |
+| Check (`audit-slop.mjs` v3) | `demo/before.html` | `demo/after.html` |
 | :--- | :--- | :--- |
-| **Slop Score** | **`0/100`** | **`100/100`** |
-| Horizontal overflow (`clientWidth`) | `FAIL (-20)` (`mobile=414px`) | `PASS` (`0px / 0px`) |
-| `transition: all` usage | `FAIL (-15)` (`5 elements`) | `PASS` (`0 elements`) |
-| Card lift / image zoom | `FAIL (-15)` (`lifts=5, zooms=1`) | `PASS` (`dY=0px, scale=1`) |
-| Halation (`#000` / `#fff`) | `FAIL (-10)` | `PASS` (`#090B0E / #F3F4F6`) |
-| Hit targets (`>=24px / 44px`) | `FAIL (-10)` (`5 <24px`) | `PASS` (all controls clear) |
-| AI copy slop scanner | `FAIL (-12)` (`8 hype, 6 emDash`) | `PASS` (clean copy) |
-| WCAG 2.2 contrast | `FAIL (-10)` (`1.19:1 < 4.5:1`) | `PASS` (all sampled text AA) |
-| Semantic a11y & headings | `WARN (-4)` (`skip-h1->h3`) | `PASS` (valid ladder & names) |
-| Retina canvas integrity | `PASS` (no canvas) | `PASS` (`1 canvas crisp & active`) |
-| Reduced-motion & focus CSS | `WARN (-8)` (both missing) | `PASS` (both present) |
-| Precision UX checks | `WARN (-8)` (`<16px, 3 CTAs`) | `PASS` (all checks clear) |
-| Craft & hierarchy gate | `PASS` (`H1=3.29x, 2 radii`) | `PASS` (`H1=4.75x, 3 radii`) |
-| Console & image integrity | `PASS` (`0 errors`) | `PASS` (`0 errors`) |
+| **Overall Score** | **`16/100`** (capped, gates failed) | **`100/100`** |
+| **Soft Quality Score** | `16/100` | `100/100` |
+| Gate: `honesty` | `FAIL` (`unverified-certification`, `unverified-social-proof`) | `PASS` (visibly disclosed fictional demo) |
+| Gate: `accessibility` (`axe-core` 4.10.3 + keyboard) | `FAIL` (`axe=1 color-contrast`) | `PASS` (`0` critical/serious, `0` traps, `0` obscured) |
+| Gate: `contrast` (desktop + mobile sRGB) | `FAIL` (`4` fails down to `1.19:1`) | `PASS` (`0` fails across sampled nodes) |
+| Gate: `reflow` (`1440/390/360/320` + spacing) | `FAIL` (`+414px` to `+484px` mobile overflow) | `PASS` (`0px` overflow at all 4 widths) |
+| Gate: `runtime` (first-party errors & images) | `PASS` (`0` errors) | `PASS` (`0` errors) |
+| Gate: `content` (`>= 80` visible chars) | `PASS` (`713` chars) | `PASS` (`2957` chars) |
+
+Lab `profile-motion.mjs` snapshot on `demo/after.html` (desktop, headless Chromium): `score=100/100`, `CLS=0.0114` (house `<= 0.05`, field CWV `<= 0.1`), `INP proxy=9ms`, `LCP=876ms`, `avgFps=144`, `0%` dropped frames, `1/1` active canvas, `rmRunningInfinite=0`.
 
 ---
 
@@ -96,34 +119,45 @@ Same fictional creative-engineering telemetry SaaS (**Midnight Slate `#090B0E` <
 
 ```text
 anti-slop-ui/
-├── SKILL.md                              # Lean 2-phase / 9-pass entrypoint + Nolan Method + Brownfield safety
-├── README.md                             # Docs, 4-tool CLI suite, multi-agent installs, v2 scorecard
-├── index.html                            # Redirects GitHub Pages to ./demo/compare.html
-├── package.json                          # ESM manifest v1.1.3 + playwright-core dependency
-├── .github/workflows/ci.yml              # SKILL.md, leak, template syntax, audit-slop, extract-dna, motion checks
+├── SKILL.md                              # Lean entrypoint (<=160 lines): 4 modes, 6 sub-commands, DESIGN.md, gates
+├── README.md                             # Honest docs, limits, 5 CLIs, v3 fictional demo scorecard
+├── THIRD_PARTY_NOTICES.md                # MPL-2.0 attribution for vendored axe-core 4.10.3
+├── package.json                          # ESM manifest v1.1.4 + bin entries + npm test/lint/bench
+├── config/thresholds.mjs                 # Shared WCAG, reflow, motion, honesty, leak & dash constants
+├── vendor/axe.min.js                     # Vendored axe-core 4.10.3 (MPL-2.0)
+├── .github/workflows/ci.yml              # Dual-OS (ubuntu-latest + windows-latest) npm test matrix
 ├── references/
-│   ├── 01-empirical-laws-and-layout.md   # Empirical 30 (6 disproved myths), hero specs, grid, Z-layers
-│   ├── 02-color-surfaces-and-type.md     # 3-tier tokens, APCA/WCAG, shadows, fluid type, 2025-2026 CSS baseline
-│   ├── 03-components-and-saas-ux.md      # Concentric radii, buttons, 8 states, tables, forms, UX benchmarks
-│   ├── 04-motion-and-micro-physics.md    # Two-speed hover, dY=0, Sonner/Vaul/Lenis/Radix constants
-│   ├── 05-media-webgl-and-imagery.md     # 2x screenshot rules, 6 photo recipes, grain, WebGL guards
-│   ├── 06-flagship-studio-craft.md       # Mode A/B matrix, Nolan Protocol, 6 flagship signature patterns
-│   ├── 07-cinema-studio-engine.md        # Mode B storyboards, cut grammar, image sequences, SplitText, guardrails
-│   ├── 08-pixlpin-section-patterns.md    # 36 curated rules: heroes, features, nav, bento, pricing, FAQ, testimonials, footers
-│   └── 09-app-dashboard-and-shop-patterns.md # 20 curated rules: dashboards, tables, shop PLP/PDP/cart/checkout, auth, empty states
+│   ├── 01-empirical-laws-and-layout.md
+│   ├── 02-color-surfaces-and-type.md
+│   ├── 03-components-and-saas-ux.md
+│   ├── 04-motion-and-micro-physics.md
+│   ├── 05-media-webgl-and-imagery.md
+│   ├── 06-flagship-studio-craft.md
+│   ├── 07-cinema-studio-engine.md
+│   ├── 08-pixlpin-section-patterns.md
+│   ├── 09-app-dashboard-and-shop-patterns.md
+│   ├── 10-modern-product-screens.md      # AI chat, settings/RBAC/API keys, dropzones, docs, 404
+│   ├── 11-micro-components-and-effects-atlas.md # Atomic controls, menus, SVG marks, style diversity
+│   └── 12-trust-a11y-and-legal-gates.md  # Proof pass, FTC/EAA, WCAG 2.2 AA matrix, hard-gate rubric
 ├── templates/
-│   ├── README.md                         # Index and usage snippets for 7 modules + 4 shaders
+│   ├── README.md                         # Index for 7 ES modules + 4 GLSL shaders + hooks
 │   ├── modules/                          # 7 zero-dependency MIT vanilla ES modules
-│   └── shaders/                          # 4 production GLSL vertex/fragment shaders
+│   ├── shaders/                          # 4 production GLSL vertex/fragment shaders
+│   └── hooks/                            # Optional post-edit static lint hook snippets
 ├── scripts/
-│   ├── audit-slop.mjs                    # Executable Playwright DOM/CSS linter v2 (13 checks)
-│   ├── profile-motion.mjs                # Live scroll FPS, CLS, LCP, long tasks & motion profiler
-│   ├── extract-dna.mjs                   # Live URL forensic Design DNA extractor
-│   └── prep-media.mjs                    # FFmpeg scroll-sequence & web-video optimizer
+│   ├── lint-static.mjs                   # Zero-dep static linter (<200ms)
+│   ├── audit-slop.mjs                    # Playwright + axe-core v3 auditor (6 hard gates)
+│   ├── profile-motion.mjs                # Lab motion, session CLS & INP proxy profiler
+│   ├── extract-dna.mjs                   # Design DNA extractor (--tokens css|dtcg, --init-design)
+│   ├── prep-media.mjs                    # FFmpeg sequence & web-video optimizer
+│   └── bench-refs.mjs                    # Optional 14-site calibration benchmark
+├── tests/
+│   ├── run.mjs                           # Golden test runner (npm test)
+│   └── fixtures/                         # 13 adversarial & positive HTML fixtures
 └── demo/
-    ├── assets/                           # Real 16:9 medium-format plates (hero-horizon.jpg, atelier-light.jpg)
+    ├── assets/                           # 16:9 medium-format plates (hero-horizon.jpg, atelier-light.jpg)
     ├── compare.html                      # Interactive Before/After curtain comparison slider
-    ├── x-launch-card.png                 # 1600x900 (2x) X launch & GitHub social preview card
+    ├── x-launch-card.png                 # 1600x900 social preview card (unclipped)
     ├── before.html / before.png / before-fold.png
     └── after.html / after.png / after-fold.png / after-mobile.png
 ```
@@ -132,7 +166,7 @@ anti-slop-ui/
 
 ## License
 
-MIT
+MIT (`vendor/axe.min.js` is MPL-2.0; see [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)).
 
 ---
 

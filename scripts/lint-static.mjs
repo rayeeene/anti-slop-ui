@@ -1,0 +1,325 @@
+#!/usr/bin/env node
+/**
+ * lint-static.mjs - Zero-dependency static UI/UX & honesty linter (<200ms, no Playwright).
+ * Usage: node scripts/lint-static.mjs <file-or-dir> [--json] [--strict] [--fail-under <n>] [--style] [--version] [--help]
+ *
+ * LIMITS: Lightweight regex/static analysis only. It is NOT a substitute for
+ * axe-core, Playwright runtime checks, contrast sampling, or manual review.
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import {
+  TOOL_VERSION,
+  SCHEMA_VERSION,
+  HYPE_WORDS,
+  HONESTY_PATTERNS,
+  DASH_REGEX,
+} from '../config/thresholds.mjs';
+
+const EXT_RE = /\.(html|css|scss|jsx|tsx|vue|svelte)$/i;
+const IGNORE_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.next', 'coverage', 'vendor']);
+const EMOJI_RE = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
+
+export function parseArgs(argv) {
+  const args = { target: null, json: false, strict: false, failUnder: null, style: false, help: false, version: false };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--help' || a === '-h') args.help = true;
+    else if (a === '--version' || a === '-v') args.version = true;
+    else if (a === '--json') args.json = true;
+    else if (a === '--strict') args.strict = true;
+    else if (a === '--style') args.style = true;
+    else if (a === '--fail-under') args.failUnder = Number(argv[++i]);
+    else if (!a.startsWith('--') && !args.target) args.target = a;
+  }
+  return args;
+}
+
+function collectFiles(targetPath) {
+  const stat = fs.statSync(targetPath);
+  if (stat.isFile()) return [targetPath];
+  const out = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (IGNORE_DIRS.has(entry.name)) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (EXT_RE.test(entry.name)) out.push(full);
+    }
+  };
+  walk(targetPath);
+  return out;
+}
+
+function parseSuppression(line) {
+  // Requires explicit non-empty reason after "--"
+  const m = line.match(/antislop-ignore-next-line\s+([a-z0-9-]+)\s+--\s*(.+?)(?:\*\/|-->|$)/i);
+  if (!m) return null;
+  const reason = m[2].trim();
+  if (!reason) return null;
+  return { ruleId: m[1].toLowerCase(), reason };
+}
+
+function stripTags(s) {
+  return s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+export function lintContent(filePath, content, options = {}) {
+  const { style = false } = options;
+  const findings = [];
+  const lines = content.split(/\r?\n/);
+  const ext = path.extname(filePath).toLowerCase();
+  const isHtml = ext === '.html';
+  const isMarkup = isHtml || ['.jsx', '.tsx', '.vue', '.svelte'].includes(ext);
+  const isFictionalDoc = /data-fictional\s*=\s*["']true["']/i.test(content);
+  const hasFocusVisibleGlobal = /:focus-visible|focus-visible:/i.test(content);
+
+  const push = (lineNum, ruleId, severity, confidence, message, prevLine) => {
+    if (prevLine) {
+      const sup = parseSuppression(prevLine);
+      if (sup && (sup.ruleId === ruleId.toLowerCase() || sup.ruleId === 'all')) return;
+    }
+    findings.push({
+      file: filePath,
+      line: lineNum,
+      ruleId,
+      severity, // 'gate' | 'advisory' | 'style'
+      confidence, // 'high' | 'medium' | 'low'
+      message,
+    });
+  };
+
+  let inStyle = ext === '.css' || ext === '.scss';
+  let inScript = false;
+  let seenIds = new Map();
+  const hasBlack = /#000(?:000)?\b|rgb\(\s*0\s*,\s*0\s*,\s*0\s*\)/i.test(content);
+  const hasWhite = /#fff(?:fff)?\b|rgb\(\s*255\s*,\s*255\s*,\s*255\s*\)/i.test(content);
+
+  if (hasBlack && hasWhite && /background(?:-color)?\s*:\s*(?:#000(?:000)?|black)\b/i.test(content) && !/@media\s+print/i.test(content)) {
+    push(1, 'halation-pair', 'advisory', 'low', 'Potential pure #000000 / #ffffff pairing detected; verify soft tinted neutrals at runtime.', null);
+  }
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const prev = i > 0 ? lines[i - 1] : '';
+    const ln = i + 1;
+
+    if (isHtml || ext === '.vue' || ext === '.svelte') {
+      if (/<style\b/i.test(line)) inStyle = true;
+      if (/<\/style>/i.test(line)) inStyle = false;
+      if (/<script\b/i.test(line)) inScript = true;
+      if (/<\/script>/i.test(line)) inScript = false;
+    }
+
+    // Skip pure suppression comments so rule IDs inside comments do not self-trigger
+    if (/antislop-ignore-next-line\b/i.test(line)) {
+      if (style && DASH_REGEX.test(line)) {
+        push(ln, 'style-dash', 'style', 'high', 'Em/en dash detected (--style opt-in advisory; excluded from default score).', prev);
+      }
+      continue;
+    }
+
+    // 1. transition: all / Tailwind transition-all / @apply transition-all / transition-[all]
+    if (/transition(?:-property)?\s*:\s*all\b|\btransition-all\b|\btransition-\[all\]/.test(line)) {
+      push(ln, 'transition-all', 'advisory', 'high', 'Avoid transition: all; animate explicit properties (exempt vendored library primitives with reason).', prev);
+    }
+
+    // 2. Hover lifts / zooms / individual transform properties / scale(0)
+    if (/hover:-translate-y-|translateY\(\s*-|translate3d\([^)]*,\s*-|^\s*translate\s*:\s*0\s+-/i.test(line)) {
+      const isDescendant = /:hover\s+[.#a-z]/i.test(line) && !/card|tile|panel/i.test(line.split(':hover')[1] || '');
+      if (!isDescendant) {
+        push(ln, 'hover-lift', 'advisory', 'medium', 'Vertical hover lift detected; prefer flat surface/border feedback on cards.', prev);
+      }
+    }
+    if (/(?:hover:scale-|^\s*scale\s*:\s*1?\.[0-9]+)/i.test(line) && !/scale\(\s*0\.9/.test(line)) {
+      push(ln, 'hover-zoom', 'advisory', 'medium', 'Hover zoom scale detected; keep single media items static on hover.', prev);
+    }
+    if (/scale\(\s*0\s*\)/i.test(line) && !/scaleX|scaleY/.test(line)) {
+      push(ln, 'scale-zero', 'advisory', 'medium', 'Avoid scale(0) pop-in on popovers/tooltips; start from scale(0.95).', prev);
+    }
+
+    // 3. outline: none without :focus-visible
+    if (/outline\s*:\s*(?:none|0)\b|\boutline-none\b/i.test(line) && !/:focus:not\(:focus-visible\)/i.test(line)) {
+      if (!hasFocusVisibleGlobal) {
+        push(ln, 'focus-outline-none', 'advisory', 'medium', 'outline: none / outline-none found without a :focus-visible replacement in this file.', prev);
+      }
+    }
+
+    // 4. z-index hacks & backdrop-blur without alpha fallback
+    if (/z-\[9{3,}\]|z-index\s*:\s*9{3,}/i.test(line)) {
+      push(ln, 'z-index-hack', 'advisory', 'high', 'Hardcoded z-index >= 999 hack detected; use a named Z-layer token.', prev);
+    }
+    if (/backdrop-blur/i.test(line) && !/\/\s*[789]\d|rgba\([^)]*0\.[6789]/.test(line)) {
+      push(ln, 'backdrop-blur-floor', 'advisory', 'low', 'backdrop-blur without obvious translucent alpha floor (>= 0.70).', prev);
+    }
+
+    // 5. Structural slop (gradient text, giant blur blobs, infinite decorative animations, scroll reveals)
+    if (/(?:-webkit-)?background-clip\s*:\s*text/i.test(line)) {
+      push(ln, 'gradient-text', 'advisory', 'high', 'Gradient text detected; prefer solid high-contrast typography.', prev);
+    }
+    if (/blur\(\s*(?:[89]\d|\d{3,})px\s*\)/i.test(line)) {
+      push(ln, 'blur-blob', 'advisory', 'high', 'Large decorative blur (>= 80px) detected.', prev);
+    }
+    if (/animation\s*:[^;]*\binfinite\b/i.test(line) && !/spin|loader|progress|skeleton/i.test(line)) {
+      push(ln, 'infinite-animation', 'advisory', 'low', 'Infinite decorative CSS animation detected; ensure reduced-motion stop.', prev);
+    }
+    if (/class(?:Name)?=["'][^"']*(?:reveal|fade-up|whileInView)[^"']*["']/i.test(line)) {
+      push(ln, 'scroll-reveal', 'advisory', 'low', 'Scroll-reveal class detected; avoid fade-up spam on body text/cards.', prev);
+    }
+
+    // 6. Markup & static a11y checks (skip pure CSS/JS lines)
+    if (isMarkup && !inStyle && !inScript) {
+      if (/<(?:div|span|p)\b[^>]*\bonclick\s*=/i.test(line) && !/\brole\s*=/i.test(line)) {
+        push(ln, 'static-clickable-nonsemantic', 'gate', 'high', 'Clickable div/span/p missing native <button>/<a> or role + keyboard handler.', prev);
+      }
+      if (/<img\b/i.test(line) && !/\balt\s*=/i.test(line)) {
+        push(ln, 'static-img-alt', 'gate', 'high', '<img> element missing alt attribute.', prev);
+      }
+      if (/aria-hidden\s*=\s*["']true["']/i.test(line) && /<(?:button|a|input|select|textarea)\b/i.test(line)) {
+        push(ln, 'static-aria-hidden-focus', 'gate', 'high', 'Focusable element marked aria-hidden="true".', prev);
+      }
+      if (/user-scalable\s*=\s*no|maximum-scale\s*=\s*1(?:\.0)?\b/i.test(line)) {
+        push(ln, 'static-meta-viewport-zoom', 'gate', 'high', 'Meta viewport disables user pinch-to-zoom (WCAG 1.4.4).', prev);
+      }
+      if (/tabindex\s*=\s*["'][1-9]\d*["']/i.test(line)) {
+        push(ln, 'static-positive-tabindex', 'gate', 'high', 'Avoid positive tabindex values; rely on DOM focus order.', prev);
+      }
+      const idMatch = line.match(/\bid\s*=\s*["']([^"']+)["']/);
+      if (idMatch) {
+        const id = idMatch[1];
+        if (seenIds.has(id)) {
+          push(ln, 'static-duplicate-id', 'gate', 'high', `Duplicate id="${id}" (first seen line ${seenIds.get(id)}).`, prev);
+        } else {
+          seenIds.set(id, ln);
+        }
+      }
+
+      // Copy & honesty checks on visible markup text
+      const textOnly = stripTags(line);
+      if (textOnly && !/<!--|^\s*\/\//.test(line)) {
+        if (EMOJI_RE.test(textOnly)) {
+          push(ln, 'body-emoji', 'advisory', 'medium', 'Decorative emoji detected in visible UI copy.', prev);
+        }
+        for (const hw of HYPE_WORDS) {
+          if (new RegExp(`\\b${hw.replace(/\s+/g, '\\s+')}\\b`, 'i').test(textOnly)) {
+            push(ln, 'hype-copy', 'advisory', 'medium', `Generic hype phrase detected: "${hw}".`, prev);
+            break;
+          }
+        }
+        if (!isFictionalDoc) {
+          if (HONESTY_PATTERNS.certifications.test(textOnly)) {
+            push(ln, 'unverified-cert', 'gate', 'medium', 'Certification/compliance badge text requires source verification or data-fictional="true".', prev);
+          }
+          if (HONESTY_PATTERNS.urgency.test(textOnly)) {
+            push(ln, 'dark-pattern-urgency', 'gate', 'medium', 'Urgency/scarcity claim requires verification or removal.', prev);
+          }
+          if (HONESTY_PATTERNS.consentDarkPattern.test(textOnly)) {
+            push(ln, 'dark-pattern-consent', 'gate', 'high', 'Deceptive consent wording detected ("consent is assumed" / data sold).', prev);
+          }
+          if (HONESTY_PATTERNS.trustedBy.test(textOnly)) {
+            push(ln, 'unverified-social-proof', 'gate', 'medium', 'Social proof ("trusted by" / "featured in") requires source or data-fictional="true".', prev);
+          }
+          if (HONESTY_PATTERNS.placeholders.test(textOnly)) {
+            push(ln, 'placeholder-copy', 'gate', 'high', 'Placeholder brand/text left in UI copy.', prev);
+          }
+        }
+      }
+    }
+
+    // 7. Opt-in --style dash advisory (excluded from default score)
+    if (style && DASH_REGEX.test(line)) {
+      push(ln, 'style-dash', 'style', 'high', 'Em/en dash detected (--style opt-in advisory; excluded from default score).', prev);
+    }
+  }
+
+  // Whole-document HTML checks
+  if (isHtml) {
+    if (!/<html[^>]*\blang\s*=/i.test(content)) {
+      push(1, 'static-html-lang', 'gate', 'high', '<html> element missing lang attribute.', null);
+    }
+    if (!/<title\b[^>]*>.+<\/title>/is.test(content)) {
+      push(1, 'static-title', 'gate', 'high', 'Document missing non-empty <title>.', null);
+    }
+    if (!/<main\b|role\s*=\s*["']main["']/i.test(content)) {
+      push(1, 'static-main-landmark', 'gate', 'medium', 'Document missing <main> landmark.', null);
+    }
+  }
+
+  return findings;
+}
+
+export function scoreFindings(findings) {
+  const gateCount = findings.filter((f) => f.severity === 'gate').length;
+  const advisoryCount = findings.filter((f) => f.severity === 'advisory').length;
+  const styleCount = findings.filter((f) => f.severity === 'style').length;
+  const softScore = Math.max(0, 100 - advisoryCount * 4);
+  const score = gateCount > 0 ? Math.min(49, Math.max(0, softScore - gateCount * 10)) : softScore;
+  return { score, softScore, gateCount, advisoryCount, styleCount, passed: gateCount === 0 && softScore >= 90 };
+}
+
+function main() {
+  const args = parseArgs(process.argv.slice(2));
+  if (args.help) {
+    console.log('Usage: node scripts/lint-static.mjs <file-or-dir> [--json] [--strict] [--fail-under <n>] [--style] [--version] [--help]');
+    console.log('Zero-dependency static UI/UX & honesty linter (<200ms). Not a substitute for axe-core or Playwright runtime checks.');
+    process.exit(0);
+  }
+  if (args.version) {
+    console.log(`anti-slop-ui lint-static v${TOOL_VERSION} (schema ${SCHEMA_VERSION})`);
+    process.exit(0);
+  }
+  if (!args.target) {
+    console.error('Missing target path. Run with --help for usage.');
+    process.exit(1);
+  }
+  const abs = path.resolve(process.cwd(), args.target);
+  if (!fs.existsSync(abs)) {
+    console.error(`Target not found: ${abs}`);
+    process.exit(1);
+  }
+
+  const t0 = performance.now();
+  const files = collectFiles(abs);
+  const findings = [];
+  for (const f of files) {
+    try {
+      const content = fs.readFileSync(f, 'utf8');
+      findings.push(...lintContent(path.relative(process.cwd(), f) || f, content, { style: args.style }));
+    } catch {
+      // skip unreadable/binary
+    }
+  }
+  const elapsedMs = Math.round(performance.now() - t0);
+  const summary = scoreFindings(findings);
+  const report = {
+    schemaVersion: SCHEMA_VERSION,
+    tool: 'lint-static',
+    toolVersion: TOOL_VERSION,
+    target: args.target,
+    filesScanned: files.length,
+    elapsedMs,
+    limits: 'Static regex analysis only. Does not replace axe-core, Playwright runtime checks, contrast sampling, or manual review.',
+    ...summary,
+    findings,
+  };
+
+  if (args.json) {
+    console.log(JSON.stringify(report, null, 2));
+  } else {
+    console.log(`\n=== ANTI-SLOP UI STATIC LINT (${elapsedMs}ms, ${files.length} file(s)) ===`);
+    console.log(`Static Hygiene: ${summary.score}/100 | gates=${summary.gateCount} advisories=${summary.advisoryCount}${args.style ? ` style=${summary.styleCount}` : ''}`);
+    for (const f of findings.slice(0, 30)) {
+      console.log(`  [${f.severity.toUpperCase()}] ${f.file}:${f.line} ${f.ruleId}: ${f.message}`);
+    }
+    if (findings.length > 30) console.log(`  ... and ${findings.length - 30} more (use --json for full list)`);
+    console.log('');
+  }
+
+  if (args.strict && summary.gateCount > 0) process.exit(1);
+  if (args.failUnder !== null && !Number.isNaN(args.failUnder) && summary.score < args.failUnder) process.exit(1);
+}
+
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+if (isMain) main();
