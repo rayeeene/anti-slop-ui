@@ -1,7 +1,7 @@
 {
   "name": "anti-slop-ui",
-  "version": "1.1.2",
-  "description": "Open-source AI coding skill with the Nolan Method, dual-mode craft (Calm Precision + Cinematic Flagships), Cinema Engine ES modules/GLSL shaders, live URL Design DNA extraction, FFmpeg media prep, scroll FPS profiling, and Playwright DOM/CSS linter v2.",
+  "version": "1.1.3",
+  "description": "Open-source AI coding skill with the Nolan Method, dual-mode craft (Calm Precision + Cinematic Flagships), 8 progressive-disclosure reference guides (incl. Pixlpin footer/nav/bento/pricing/FAQ/CTA patterns), Cinema Engine ES modules/GLSL shaders, live URL Design DNA extraction, FFmpeg media prep, scroll FPS profiling, and Playwright DOM/CSS linter v2.",
   "type": "module",
   "license": "MIT",
   "homepage": "https://github.com/rayeeene/anti-slop-ui#readme",

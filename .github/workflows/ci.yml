@@ -32,7 +32,7 @@ jobs:
               if (!fs.existsSync(rel)) throw new Error(`Broken link in SKILL.md: ${rel}`);
             }
             const refFiles = fs.readdirSync("references").filter((f) => f.endsWith(".md"));
-            if (refFiles.length < 7) throw new Error(`Expected >= 7 reference files, found ${refFiles.length}`);
+            if (refFiles.length < 8) throw new Error(`Expected >= 8 reference files, found ${refFiles.length}`);
             const modules = fs.readdirSync("templates/modules").filter((f) => f.endsWith(".js"));
             if (modules.length !== 7) throw new Error(`Expected 7 template modules, found ${modules.length}`);
             for (const m of modules) {

@@ -18,7 +18,7 @@ An open-source AI coding skill that eliminates AI-generated UI slop and lifts in
 2. **Cinema & Studio Engine (`templates/`):** 7 zero-dependency, MIT-licensed vanilla ES modules (`smooth-scroll-bridge`, `scroll-sequence`, `webgl-image-plane`, `split-text`, `inertia-gallery`, `page-transition`, `static-grain`) plus 4 production GLSL shaders (`scroll-bend`, `bayer-dither`, `ink-reveal`, `ascii-luma`).
 3. **Dual-Mode Craft & Anti-Clone Guardrails:** Routes dashboards/tools to **Mode A** (calm mathematical restraint, `0ms` list hover) and launches/studios to **Mode B** (3-Act film pacing, Scroll-Beat Storyboard, 6 structurally different Archetypes, `>= 3` Explicit Exclusions).
 4. **Brownfield / Existing Repo Safety:** Detects React/Next.js/Vue/Svelte, Tailwind v3/v4, and shadcn/Radix tokens and maps passes onto existing systems without clobbering business logic or adding unnecessary dependencies.
-5. **Progressive Disclosure:** `SKILL.md` stays lean (under 160 lines) and routes agents selectively across 7 focused reference guides and `templates/README.md`.
+5. **Progressive Disclosure:** `SKILL.md` stays lean (under 160 lines) and routes agents selectively across 8 focused reference guides and `templates/README.md`.
 
 ---
 
@@ -99,7 +99,7 @@ anti-slop-ui/
 ├── SKILL.md                              # Lean 2-phase / 9-pass entrypoint + Nolan Method + Brownfield safety
 ├── README.md                             # Docs, 4-tool CLI suite, multi-agent installs, v2 scorecard
 ├── index.html                            # Redirects GitHub Pages to ./demo/compare.html
-├── package.json                          # ESM manifest v1.1.2 + playwright-core dependency
+├── package.json                          # ESM manifest v1.1.3 + playwright-core dependency
 ├── .github/workflows/ci.yml              # SKILL.md, leak, template syntax, audit-slop, extract-dna, motion checks
 ├── references/
 │   ├── 01-empirical-laws-and-layout.md   # Empirical 30 (6 disproved myths), hero specs, grid, Z-layers
@@ -108,7 +108,8 @@ anti-slop-ui/
 │   ├── 04-motion-and-micro-physics.md    # Two-speed hover, dY=0, Sonner/Vaul/Lenis/Radix constants
 │   ├── 05-media-webgl-and-imagery.md     # 2x screenshot rules, 6 photo recipes, grain, WebGL guards
 │   ├── 06-flagship-studio-craft.md       # Mode A/B matrix, Nolan Protocol, 6 flagship signature patterns
-│   └── 07-cinema-studio-engine.md        # Mode B storyboards, cut grammar, image sequences, SplitText, guardrails
+│   ├── 07-cinema-studio-engine.md        # Mode B storyboards, cut grammar, image sequences, SplitText, guardrails
+│   └── 08-pixlpin-section-patterns.md    # 26 audited Pixlpin rules: footers, navbars, bento, pricing, FAQ, CTAs
 ├── templates/
 │   ├── README.md                         # Index and usage snippets for 7 modules + 4 shaders
 │   ├── modules/                          # 7 zero-dependency MIT vanilla ES modules
