@@ -4,11 +4,12 @@ Zero-dependency, MIT-licensed vanilla ES modules and GLSL shaders for adding tac
 
 All modules support `prefers-reduced-motion: reduce`, adaptive Retina DPR (`2` mobile / `1.5` desktop), `IntersectionObserver` + `visibilitychange` off-screen pause where animated, and expose a clean `destroy()` (or `revert()`) method for React/Next.js/Vue/Svelte/Astro cleanup.
 
-## ES Modules (`templates/modules/` - 11 total)
+## ES Modules (`templates/modules/` - 12 total)
 
 | Module | Purpose | Quick Usage |
 | :--- | :--- | :--- |
-| `smooth-scroll-bridge.js` | Native-first damped wheel / Lenis bridge with velocity callback | `const sc = createSmoothScrollBridge({ onScroll: ({ progress, velocity }) => {} }); sc.destroy();` |
+| `smooth-scroll-bridge.js` | Native-first damped wheel / Lenis bridge with velocity callback (`enableWheelSmoothing: true` in `Experience` mode) | `const sc = createSmoothScrollBridge({ enableWheelSmoothing: true, damping: 0.11, onScroll: ({ progress, velocity }) => {} }); sc.destroy();` |
+| `webgl-monolith.js` | Pure WebGL2 solid-lit extruded monolith + orbiting cubes (`alpha: true`, Canvas2D fallback) | `const m = createWebglMonolith(canvas, { accent: '#D96B27' }); m.setScroll(p); m.destroy();` |
 | `scroll-sequence.js` | 60fps Retina `<canvas>` WebP frame-sequence scrubber with progressive preload | `const seq = createScrollSequence({ canvas, frameCount: 60, getSrc: (i) => \`./frames/frame-\${String(i).padStart(4, '0')}.webp\` }); seq.destroy();` |
 | `webgl-image-plane.js` | Vanilla WebGL DOM-synced image plane with velocity skew + pointer ripple | `const plane = createWebGLImagePlane({ img, canvas }); plane.setVelocity(v); plane.destroy();` |
 | `split-text.js` | Accessible SplitText (`aria-label` safe, `0.12em` descender guard, `ResizeObserver`) | `const split = splitText(el, { type: 'words' }); split.revert();` |

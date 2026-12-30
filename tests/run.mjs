@@ -56,7 +56,7 @@ await test('All scripts & template modules pass node --check; 6 shaders non-empt
     execFileSync(process.execPath, ['--check', path.join('scripts', f)]);
   }
   const mods = fs.readdirSync('templates/modules').filter((x) => x.endsWith('.js'));
-  assert.equal(mods.length, 11, `Expected 11 ES modules, got ${mods.length}`);
+  assert.equal(mods.length, 12, `Expected 12 ES modules, got ${mods.length}`);
   for (const m of mods) execFileSync(process.execPath, ['--check', path.join('templates/modules', m)]);
   const shaders = fs.readdirSync('templates/shaders').filter((x) => x.endsWith('.glsl'));
   assert.equal(shaders.length, 6, `Expected 6 GLSL shaders, got ${shaders.length}`);
@@ -351,6 +351,36 @@ await test('audit-slop flags empty-visual-box & lint-static flags file-module-co
     assert.ok(r.advisories.some((a) => a.id === 'empty-visual-box'), `Expected empty-visual-box advisory, got ${JSON.stringify(r.advisories)}`);
   } finally {
     fs.rmSync(tmpEmpty, { force: true });
+  }
+});
+
+await test('Regression: lint-static static-aria-hidden-focus checks opening tag only', () => {
+  const ok = lintContent('ok.html', '<!doctype html><html lang="en"><head><title>T</title></head><body><main><a href="#x">Go <span aria-hidden="true">-&gt;</span></a><button type="button">Run <span aria-hidden="true">+</span></button></main></body></html>');
+  assert.equal(ok.filter((f) => f.ruleId === 'static-aria-hidden-focus').length, 0, 'Child aria-hidden span must NOT fail focusable check');
+  const bad = lintContent('bad.html', '<!doctype html><html lang="en"><head><title>T</title></head><body><main><button aria-hidden="true">Bad</button></main></body></html>');
+  assert.equal(bad.filter((f) => f.ruleId === 'static-aria-hidden-focus').length, 1, 'aria-hidden on button itself MUST fail');
+});
+
+await test('Regression: extract-dna smoothScroll/bgPhotoCount/webglCount/footer SVG + nested stickyRunways', () => {
+  const tmpHtml = path.join(ROOT, '.tmp-alive-probe.html');
+  fs.writeFileSync(tmpHtml, `<!doctype html><html lang="en" class="lenis"><head><title>Alive Probe</title><style>
+    body { margin:0; background:#14120B; color:#EDECEC; font-family:sans-serif; }
+    .runway { min-height: 180vh; }
+    .pin { position: sticky; top: 0; height: 90vh; }
+  </style></head><body><main><section class="runway"><div class="pin"><h1>Alive Heading</h1><p>This sample page verifies nested sticky detection, smooth scroll, and large footer SVG wordmark extraction cleanly.</p></div></section></main>
+  <footer><svg width="320" height="80" viewBox="0 0 320 80"><rect width="320" height="80" fill="currentColor"/></svg></footer></body></html>`, 'utf8');
+  try {
+    const dna = runJson(['scripts/extract-dna.mjs', tmpHtml, '--json']).json;
+    assert.equal(dna.motion.smoothScroll, true, 'Expected smoothScroll=true with .lenis class');
+    assert.equal(typeof dna.media.bgPhotoCount, 'number', 'media.bgPhotoCount must be number');
+    assert.equal(typeof dna.media.webglCount, 'number', 'media.webglCount must be number');
+    assert.equal(dna.layout.footer.hasOversizedWordmark, true, 'Large footer SVG must flag hasOversizedWordmark');
+    assert.ok(dna.motion.scrollAnimations.stickySectionCount >= 1, 'Nested sticky stage must count in stickySectionCount');
+
+    const pm = runJson(['scripts/profile-motion.mjs', tmpHtml, '--json']).json;
+    assert.ok(pm.stickyRunways >= 1, `Nested sticky stage must count in profile-motion stickyRunways (got ${pm.stickyRunways})`);
+  } finally {
+    fs.rmSync(tmpHtml, { force: true });
   }
 });
 

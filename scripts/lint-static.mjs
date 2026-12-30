@@ -196,8 +196,20 @@ export function lintContent(filePath, content, options = {}) {
           push(ln, 'static-img-alt', 'gate', 'high', '<img> element missing alt attribute.', prev);
         }
       }
-      if (/aria-hidden\s*=\s*["']true["']/i.test(line) && /<(?:button|a|input|select|textarea)\b/i.test(line)) {
-        push(ln, 'static-aria-hidden-focus', 'gate', 'high', 'Focusable element marked aria-hidden="true".', prev);
+      if (/<(?:button|a|input|select|textarea)\b/i.test(line)) {
+        const focusRe = /<(?:button|a|input|select|textarea)\b/gi;
+        let fm;
+        while ((fm = focusRe.exec(line)) !== null) {
+          const rest = line.slice(fm.index);
+          let openTag = rest;
+          const gtIdx = rest.indexOf('>');
+          if (gtIdx !== -1) openTag = rest.slice(0, gtIdx + 1);
+          else openTag = readOpeningTag(i).slice(Math.max(0, fm.index));
+          if (/\baria-hidden\s*=\s*["']true["']/i.test(openTag)) {
+            push(ln, 'static-aria-hidden-focus', 'gate', 'high', 'Focusable element marked aria-hidden="true".', prev);
+            break;
+          }
+        }
       }
       if (/user-scalable\s*=\s*no|maximum-scale\s*=\s*1(?:\.0)?\b/i.test(line)) {
         push(ln, 'static-meta-viewport-zoom', 'gate', 'high', 'Meta viewport disables user pinch-to-zoom (WCAG 1.4.4).', prev);

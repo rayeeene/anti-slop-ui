@@ -252,6 +252,9 @@ async function collectCoreAudit(page, viewportLabel, hypeWords, wcagCfg) {
       while (cur && cur.nodeType === 1) {
         const cs = getComputedStyle(cur);
         if (cs.backgroundImage && cs.backgroundImage !== 'none') hasImageOrGradientBg = true;
+        if (cur !== el && !hasOpaqueBg && cur.querySelector && cur.querySelector(':scope > canvas, :scope > img')) {
+          hasImageOrGradientBg = true;
+        }
         const c = parseColor(cs.backgroundColor);
         if (c && c.a > 0.01) {
           layers.push(c);
@@ -289,7 +292,7 @@ async function collectCoreAudit(page, viewportLabel, hypeWords, wcagCfg) {
     };
     const visibleText = getVisibleText();
     const isFictionalDoc = allElements.some((el) => el.getAttribute && el.getAttribute('data-fictional') === 'true');
-    const hasDemoDisclosure = /fictional\s+demo|illustrative\s+(?:copy|metrics|data|example)|sample\s+demo/i.test(visibleText);
+    const hasDemoDisclosure = /fictional\s+demo|illustrative\s+(?:copy|metrics|data|example|binaries)|sample\s+(?:demo|inspect|preview|data|report|pdf)|demo\s+(?:preview|dataset|mode)/i.test(visibleText);
 
     // 1. Overflow & inner clipping
     const overflowPx = Math.max(0, Math.round(document.documentElement.scrollWidth - document.documentElement.clientWidth));

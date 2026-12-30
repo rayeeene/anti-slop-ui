@@ -231,10 +231,11 @@ async function runSingleProfile(browser, url, opts, viewport) {
       if (curWin > maxWin) maxWin = curWin;
     }
     const nav = document.querySelector('header, nav');
-    const stickyRunways = [...document.querySelectorAll('section, main > div')].filter((el) => {
+    const stickyRunways = [...document.querySelectorAll('main *, body > section *')].filter((el) => {
       if (el === nav) return false;
+      if (/^(HEADER|NAV|ASIDE|THEAD|TH)$/.test(el.tagName)) return false;
       const cs = getComputedStyle(el);
-      return cs.position === 'sticky' && el.getBoundingClientRect().height >= window.innerHeight * 0.7;
+      return cs.position === 'sticky' && el.getBoundingClientRect().height >= window.innerHeight * 0.55;
     }).length;
     return {
       cls: Number(maxWin.toFixed(4)),
