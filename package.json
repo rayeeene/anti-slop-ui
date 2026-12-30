@@ -1,7 +1,7 @@
 {
   "name": "anti-slop-ui",
   "version": "1.1.4",
-  "description": "Evidence-backed AI coding skill for web UI/UX: 4 modes, 6 sub-commands, 12 cited references, axe-core + Playwright v3 auditor with 6 hard gates, zero-dep static linter, lab motion/INP profiler, Design DNA token extractor, and FFmpeg media prep.",
+  "description": "Evidence-backed AI coding skill for web UI/UX: 4 modes, 6 sub-commands, 14 cited references, 12 WCAG-AA themes, 86+ randomized templates, axe-core + Playwright v3 auditor with 6 hard gates, zero-dep static linter, lab motion/INP profiler, Design DNA extractor, and FFmpeg media prep.",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -12,7 +12,8 @@
     "anti-slop-audit": "./scripts/audit-slop.mjs",
     "anti-slop-motion": "./scripts/profile-motion.mjs",
     "anti-slop-dna": "./scripts/extract-dna.mjs",
-    "anti-slop-prep": "./scripts/prep-media.mjs"
+    "anti-slop-prep": "./scripts/prep-media.mjs",
+    "anti-slop-pick": "./scripts/pick-design.mjs"
   },
   "homepage": "https://github.com/rayeeene/anti-slop-ui#readme",
   "repository": {
@@ -38,6 +39,7 @@
     "extract": "node scripts/extract-dna.mjs",
     "profile": "node scripts/profile-motion.mjs",
     "prep": "node scripts/prep-media.mjs",
+    "pick": "node scripts/pick-design.mjs",
     "bench": "node scripts/bench-refs.mjs",
     "audit:demo": "node scripts/audit-slop.mjs demo/before.html && node scripts/audit-slop.mjs demo/after.html --strict"
   },

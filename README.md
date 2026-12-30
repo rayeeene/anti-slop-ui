@@ -28,21 +28,24 @@ An open-source AI coding skill and CLI toolkit for web UI/UX engineering. It pai
 
 ## Key Capabilities in `v1.1.4`
 
-1. **5-Tool CLI Suite (`schemaVersion: 3.0.0`, all support `--help`, `--version`, `--json`):**
+1. **6-Tool CLI Suite (`schemaVersion: 3.0.0`, all support `--help`, `--version`, `--json`):**
+   - `scripts/pick-design.mjs` - Randomized or seeded Theme & Template Mixer pulling 1 of **12 WCAG-AA-verified UI themes**, 1 of **20 Heroes**, 1 of **18 Living Centerpieces**, 1 of **14 Pricing** layouts, 1 of **16 Footers**, and 3 of **18 Micro-Components** (`--mode`, `--seed`, `--css`, `--list`) so agents stop repeating one dry layout.
    - `scripts/lint-static.mjs` - Zero-dependency static linter (`<200ms`, no browser) for HTML/CSS/SCSS/JSX/TSX/Vue/Svelte with reasoned suppressions (`antislop-ignore-next-line <rule> -- <reason>`) and opt-in `--style` em/en-dash advisory (excluded from default score).
    - `scripts/audit-slop.mjs` - Playwright + `axe-core` `4.10.3` live browser auditor v3 with 6 hard gates, keyboard/focus probe, universal color contrast, `320/360/390/1440` reflow, and honesty checks.
    - `scripts/profile-motion.mjs` - Lab motion & interaction profiler (positive content gate, session-window CLS, TTFB/FCP/LCP, INP click-to-next-paint proxy, canvas activity, reduced-motion loop check, `--device`, `--throttle`, `--mode`, `--interact`).
    - `scripts/extract-dna.mjs` - Live URL / file Design DNA extractor with shadow-DOM traversal, bounded SPA settle, `--tokens css|dtcg`, and `--init-design DESIGN.md` project memory scaffolding.
    - `scripts/prep-media.mjs` - FFmpeg optimizer for scroll-scrubbed WebP frame sequences (`manifest.json` + `poster.webp`) and muted web videos (`hero.mp4` + `WebM` + `poster.webp`) with atomic temp-dir swap and `ffprobe` validation.
-2. **4 Contextual Modes & 6 Surgical Sub-Commands:**
+2. **124 Audited `pixlpin.com` Patterns & Anti-Dry Living Craft:**
+   - Adds **68 freshly audited entries** (18 living/WebGL/ASCII/particle/shader effects, 14 heroes, 10 pricing, 10 footers, 16 micro-components & distinct UI themes) on top of the 56 existing patterns.
+3. **4 Contextual Modes & 6 Surgical Sub-Commands:**
    - Modes: `Operate`, `Persuade`, `Read`, `Experience` (scroll-runway budgets apply to `Experience` only).
    - Sub-commands: `audit`, `polish`, `bolder`, `quieter`, `harden`, `distill`.
-3. **12 Cited References (`references/`):**
+4. **14 Cited References (`references/`):**
    - Every reference includes a `## Sources & Method` section with URLs, access dates, and explicit labels (`measured`, `observed snapshot`, `house preference`).
-4. **Cinema & Studio Engine (`templates/`):**
-   - 7 zero-dependency MIT vanilla ES modules (`smooth-scroll-bridge`, `scroll-sequence`, `webgl-image-plane`, `split-text`, `inertia-gallery`, `page-transition`, `static-grain`), 4 GLSL shaders (`scroll-bend`, `bayer-dither`, `ink-reveal`, `ascii-luma`), and optional post-edit agent lint hook snippets (`templates/hooks/`).
-5. **Golden Test Suite (`npm test`):**
-   - Runs repo hygiene (line limit, links, syntax, token-boundary leak scan, zero literal `U+2013`/`U+2014` dashes), static-lint unit tests, CLI contract checks, `demo/before.html` & `demo/after.html`, 13 adversarial fixtures, and `prep-media.mjs` tests in CI on both `ubuntu-latest` and `windows-latest`.
+5. **Living-UI & Cinema Engine (`templates/`):**
+   - **11** zero-dependency MIT vanilla ES modules (`smooth-scroll-bridge`, `scroll-sequence`, `webgl-image-plane`, `split-text`, `inertia-gallery`, `page-transition`, `static-grain`, `ascii-cursor-field`, `cursor-light-stage`, `odometer-number`, `dot-matrix-loader`), **6** GLSL shaders (`scroll-bend`, `bayer-dither`, `ink-reveal`, `ascii-luma`, `liquid-glass-refract`, `ray-traced-emitters`), and optional post-edit agent lint hook snippets (`templates/hooks/`).
+6. **Golden Test Suite (`npm test`):**
+   - Runs repo hygiene (line limit, links, syntax, token-boundary leak scan, zero literal `U+2013`/`U+2014` dashes), static-lint unit tests, CLI contract checks, mathematical WCAG AA contrast checks across all **12 themes**, `demo/before.html` & `demo/after.html`, 13 adversarial fixtures, and `prep-media.mjs` tests in CI on both `ubuntu-latest` and `windows-latest`.
 
 ---
 
@@ -66,6 +69,11 @@ cd ~/.agents/skills/anti-slop-ui && npm install
 ## CLI Usage
 
 ```bash
+# 0. Randomize a fresh WCAG-AA-verified Theme + Hero + Living Effect + Pricing + Footer + Micro-UI
+node scripts/pick-design.mjs --mode persuade
+node scripts/pick-design.mjs --mode experience --seed launch-q2 --css
+node scripts/pick-design.mjs --list
+
 # 1. Instant zero-browser static lint (<200ms)
 node scripts/lint-static.mjs src/ --strict
 node scripts/lint-static.mjs demo/after.html --json --style
@@ -123,7 +131,9 @@ anti-slop-ui/
 ├── README.md                             # Honest docs, limits, 5 CLIs, v3 fictional demo scorecard
 ├── THIRD_PARTY_NOTICES.md                # MPL-2.0 attribution for vendored axe-core 4.10.3
 ├── package.json                          # ESM manifest v1.1.4 + bin entries + npm test/lint/bench
-├── config/thresholds.mjs                 # Shared WCAG, reflow, motion, honesty, leak & dash constants
+├── config/
+│   ├── thresholds.mjs                    # Shared WCAG, reflow, motion, honesty, leak & dash constants
+│   └── design-catalog.json               # 12 WCAG-AA themes + 86 randomized section/effect/micro-UI blueprints
 ├── vendor/axe.min.js                     # Vendored axe-core 4.10.3 (MPL-2.0)
 ├── .github/workflows/ci.yml              # Dual-OS (ubuntu-latest + windows-latest) npm test matrix
 ├── references/
@@ -138,13 +148,16 @@ anti-slop-ui/
 │   ├── 09-app-dashboard-and-shop-patterns.md
 │   ├── 10-modern-product-screens.md      # AI chat, settings/RBAC/API keys, dropzones, docs, 404
 │   ├── 11-micro-components-and-effects-atlas.md # Atomic controls, menus, SVG marks, style diversity
-│   └── 12-trust-a11y-and-legal-gates.md  # Proof pass, FTC/EAA, WCAG 2.2 AA matrix, hard-gate rubric
+│   ├── 12-trust-a11y-and-legal-gates.md  # Proof pass, FTC/EAA, WCAG 2.2 AA matrix, hard-gate rubric
+│   ├── 13-living-effects-and-themes-catalog.md # 18 living/WebGL/ASCII effects + 12 WCAG-AA themes
+│   └── 14-pixlpin-templates-and-randomizer.md # 50+ hero/pricing/footer/micro templates + mixer workflow
 ├── templates/
-│   ├── README.md                         # Index for 7 ES modules + 4 GLSL shaders + hooks
-│   ├── modules/                          # 7 zero-dependency MIT vanilla ES modules
-│   ├── shaders/                          # 4 production GLSL vertex/fragment shaders
+│   ├── README.md                         # Index for 11 ES modules + 6 GLSL shaders + hooks
+│   ├── modules/                          # 11 zero-dependency MIT vanilla ES modules
+│   ├── shaders/                          # 6 production GLSL vertex/fragment shaders
 │   └── hooks/                            # Optional post-edit static lint hook snippets
 ├── scripts/
+│   ├── pick-design.mjs                   # Random / seeded Theme & Template Mixer CLI
 │   ├── lint-static.mjs                   # Zero-dep static linter (<200ms)
 │   ├── audit-slop.mjs                    # Playwright + axe-core v3 auditor (6 hard gates)
 │   ├── profile-motion.mjs                # Lab motion, session CLS & INP proxy profiler

@@ -43,7 +43,7 @@ Check for a local `DESIGN.md` at session start. If absent on a redesign/new buil
    Optional reference extraction: `node scripts/extract-dna.mjs <reference-url> --tokens css`.
 2. **Proof & Claims Pass (Mandatory):** Inventory every metric, percentage, customer count, logo, certification (`SOC 2`, `HIPAA`, `ISO`), award, rating, testimonial, urgency/scarcity line, and privacy claim. Source each (`data-claim-source`), mark fictional demos (`data-fictional="true"` + visible disclosure), or remove it.
 3. **Triage:** Any **hard-gate failure** blocks ship regardless of score. After gates pass: `<= 65` full 9-pass rebuild, `66-94` targeted polish, `>= 95` report plainly with 2-3 optional refinements.
-4. **Lock Direction + Anti-Clone Exclusions:** Choose **1 Mode**, **1 Archetype** (Warm Editorial, Crisp DevTool, Tactile Daylight, Swiss Stark Grid, Product-First Peeking SaaS, Dark Architectural Monolith), **1-2 Living Moments max**, **1 Signature**, and **`>= 3` Explicit Exclusions** (e.g., `No pill nav, no dark grain, no cropped mega-footer`).
+4. **Lock Direction + Randomizer + Anti-Clone Exclusions:** Run `node scripts/pick-design.mjs --mode <mode>` to pull a fresh, WCAG-AA-verified **Theme + Hero + 1 Living Centerpiece + Pricing + Footer + 3 Micro-Components + `>= 3` Explicit Exclusions** (or pass `--seed <name>` / `--css` for repeatable tokens) so every site feels alive and never repeats one template.
 5. **Pause for confirmation** before editing unless told to proceed immediately.
 
 ## Phase 2: 9 Craft Passes
@@ -84,4 +84,6 @@ Report plainly: which **6 Hard Gates** (`honesty`, `accessibility`, `contrast`, 
 | [references/10-modern-product-screens.md](./references/10-modern-product-screens.md) | AI chat, settings/RBAC/API keys, dropzones, docs, 404 |
 | [references/11-micro-components-and-effects-atlas.md](./references/11-micro-components-and-effects-atlas.md) | Atomic controls, menus, effects, SVG marks, style diversity |
 | [references/12-trust-a11y-and-legal-gates.md](./references/12-trust-a11y-and-legal-gates.md) | Proof pass, FTC/EAA, WCAG 2.2 AA matrix, scoring rubric |
-| [templates/README.md](./templates/README.md) | Copying zero-dep ES modules, GLSL shaders, or lint hooks |
+| [references/13-living-effects-and-themes-catalog.md](./references/13-living-effects-and-themes-catalog.md) | 18 living/WebGL/ASCII effects, physics, 12 WCAG-AA themes |
+| [references/14-pixlpin-templates-and-randomizer.md](./references/14-pixlpin-templates-and-randomizer.md) | Randomized Heroes, Pricing, Footers, Micro-UI (`pick-design`) |
+| [templates/README.md](./templates/README.md) | Copying 11 zero-dep ES modules, 6 GLSL shaders, or lint hooks |

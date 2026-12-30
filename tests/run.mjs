@@ -46,20 +46,20 @@ await test('SKILL.md <= 160 lines, valid frontmatter, all links exist', () => {
   assert.ok(lines <= 160, `SKILL.md is ${lines} lines (max 160)`);
   assert.match(txt, /^name:\s*anti-slop-ui$/m);
   const refs = fs.readdirSync('references').filter((f) => f.endsWith('.md'));
-  assert.equal(refs.length, 12, `Expected 12 refs, got ${refs.length}`);
+  assert.equal(refs.length, 14, `Expected 14 refs, got ${refs.length}`);
   const links = txt.match(/\.\/(?:references|scripts|templates)\/[^)\s`"]+/g) || [];
   for (const rel of new Set(links)) assert.ok(fs.existsSync(rel), `Broken link: ${rel}`);
 });
 
-await test('All scripts & template modules pass node --check; 4 shaders non-empty', () => {
+await test('All scripts & template modules pass node --check; 6 shaders non-empty', () => {
   for (const f of fs.readdirSync('scripts').filter((x) => x.endsWith('.mjs'))) {
     execFileSync(process.execPath, ['--check', path.join('scripts', f)]);
   }
   const mods = fs.readdirSync('templates/modules').filter((x) => x.endsWith('.js'));
-  assert.equal(mods.length, 7);
+  assert.equal(mods.length, 11, `Expected 11 ES modules, got ${mods.length}`);
   for (const m of mods) execFileSync(process.execPath, ['--check', path.join('templates/modules', m)]);
   const shaders = fs.readdirSync('templates/shaders').filter((x) => x.endsWith('.glsl'));
-  assert.equal(shaders.length, 4);
+  assert.equal(shaders.length, 6, `Expected 6 GLSL shaders, got ${shaders.length}`);
   for (const s of shaders) assert.ok(fs.readFileSync(path.join('templates/shaders', s), 'utf8').trim().length > 0);
 });
 
@@ -110,12 +110,56 @@ await test('lint-static catches demo/before.html gates and passes demo/after.htm
 });
 
 // 3. CLI ergonomics (--help 0, --version, missing file 1, HTTP 404 non-zero)
-await test('All 5 CLIs support --help (exit 0) and --version', () => {
-  for (const s of ['lint-static.mjs', 'audit-slop.mjs', 'profile-motion.mjs', 'extract-dna.mjs', 'prep-media.mjs']) {
+await test('All 6 CLIs support --help (exit 0) and --version', () => {
+  for (const s of ['lint-static.mjs', 'audit-slop.mjs', 'profile-motion.mjs', 'extract-dna.mjs', 'prep-media.mjs', 'pick-design.mjs']) {
     assert.equal(runNode([`scripts/${s}`, '--help']).status, 0, `${s} --help should exit 0`);
     assert.equal(runNode([`scripts/${s}`, '--version']).status, 0, `${s} --version should exit 0`);
   }
   assert.equal(runNode(['scripts/audit-slop.mjs', 'does-not-exist.html']).status, 1);
+});
+
+await test('pick-design catalog integrity & WCAG AA contrast across all 12 themes', () => {
+  const cat = JSON.parse(fs.readFileSync('config/design-catalog.json', 'utf8'));
+  assert.ok(cat.themes.length >= 12);
+  assert.ok(cat.heroes.length >= 20);
+  assert.ok(cat.livingEffects.length >= 18);
+  assert.ok(cat.pricing.length >= 14);
+  assert.ok(cat.footers.length >= 16);
+  assert.ok(cat.microComponents.length >= 18);
+
+  const hexToLum = (hex) => {
+    const h = hex.replace('#', '');
+    const rgb = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+      .map((c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  };
+  const ratio = (a, b) => {
+    const l1 = hexToLum(a), l2 = hexToLum(b);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  };
+  for (const t of cat.themes) {
+    const p = t.palette;
+    for (const [label, fg, bg] of [
+      ['ink/bg', p.ink, p.bg],
+      ['ink/surface', p.ink, p.surface],
+      ['inkMuted/bg', p.inkMuted, p.bg],
+      ['inkMuted/surface', p.inkMuted, p.surface],
+      ['accentInk/accent', p.accentInk, p.accent],
+    ]) {
+      const r = ratio(fg, bg);
+      assert.ok(r >= 4.5, `Theme ${t.id} ${label} contrast ${r.toFixed(2)}:1 < 4.5:1`);
+    }
+    assert.ok(t.exclusions.length >= 3, `Theme ${t.id} needs >=3 exclusions`);
+  }
+
+  const pA = runJson(['scripts/pick-design.mjs', '--mode', 'persuade', '--seed', 'alpha', '--json']).json;
+  const pB = runJson(['scripts/pick-design.mjs', '--mode', 'persuade', '--seed', 'beta', '--json']).json;
+  assert.equal(pA.microComponents.length, 3);
+  assert.notEqual(JSON.stringify([pA.theme.id, pA.hero.id, pA.livingEffect.id]), JSON.stringify([pB.theme.id, pB.hero.id, pB.livingEffect.id]), 'Different seeds should vary picks');
+  const css = runNode(['scripts/pick-design.mjs', '--mode', 'operate', '--seed', 'demo', '--css']);
+  assert.equal(css.status, 0);
+  assert.match(css.stdout, /--bg:/);
+  assert.match(css.stdout, /--accent:/);
 });
 
 await test('audit-slop exits non-zero on HTTP 404', async () => {
