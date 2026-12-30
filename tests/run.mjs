@@ -290,6 +290,7 @@ await test('Fixture 11 (lazy-images) flags broken first-party image & 13-clean-p
 await test('prep-media validates invalid args and handles sequence + web-video with real video', () => {
   assert.notEqual(runNode(['scripts/prep-media.mjs', 'x.mp4', '--fps', '0', '--dry-run']).status, 0);
   assert.notEqual(runNode(['scripts/prep-media.mjs', 'x.mp4', '--quality', '150', '--dry-run']).status, 0);
+  assert.notEqual(runNode(['scripts/prep-media.mjs', 'x.mp4', '--out', '.']).status, 0, 'prep-media must reject --out .');
   let hasFfmpeg = false;
   try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); hasFfmpeg = true; } catch {}
   if (!hasFfmpeg) { console.log('    (skipping live ffmpeg encode; binary not on PATH)'); return; }
@@ -308,6 +309,25 @@ await test('prep-media validates invalid args and handles sequence + web-video w
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
+});
+
+// 7. Multiline lint-static, self-linted templates & profile-motion --device both --runs 2
+await test('lint-static handles multiline JSX/HTML tags and templates/modules self-lint cleanly', () => {
+  const multiline = `<img\n  src="hero.jpg"\n  alt="Product view"\n/>\n<div\n  className="card"\n  role="button"\n  onClick={fn}\n>Click</div>`;
+  const findings = lintContent('component.jsx', multiline);
+  assert.equal(findings.filter((f) => f.severity === 'gate').length, 0, `Unexpected gate on multiline JSX: ${JSON.stringify(findings)}`);
+  const modDir = path.join(ROOT, 'templates', 'modules');
+  for (const f of fs.readdirSync(modDir)) {
+    const res = lintContent(path.join('templates/modules', f), fs.readFileSync(path.join(modDir, f), 'utf8'));
+    assert.equal(res.length, 0, `Template ${f} triggered lint finding: ${JSON.stringify(res)}`);
+  }
+});
+
+await test('profile-motion supports --device both and --runs 2', () => {
+  const r = runJson(['scripts/profile-motion.mjs', 'tests/fixtures/13-clean-positive.html', '--device', 'both', '--runs', '2', '--json']);
+  assert.equal(r.status, 0, `profile-motion --device both failed: ${r.stderr}`);
+  assert.ok(r.json.devices && r.json.devices.desktop && r.json.devices.mobile, 'devices.desktop/mobile missing');
+  assert.equal(r.json.runs, 2);
 });
 
 console.log(`\nSUMMARY: ${passed} passed, ${failed} failed\n`);

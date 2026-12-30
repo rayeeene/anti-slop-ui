@@ -142,6 +142,10 @@ export function prepMedia(args) {
   if (!inputExists) throw new Error(`Input file not found: ${resolvedInput}`);
 
   const outDir = path.resolve(args.out);
+  if (outDir === process.cwd()) {
+    throw new Error('Refusing to use current working directory as --out; specify a dedicated output subdirectory.');
+  }
+  fs.mkdirSync(path.dirname(outDir), { recursive: true });
   const tmpDir = path.join(path.dirname(outDir), `.tmp-media-${Date.now()}-${Math.floor(Math.random() * 1000)}`);
   fs.mkdirSync(tmpDir, { recursive: true });
 
@@ -188,9 +192,18 @@ export function prepMedia(args) {
     }
     fs.writeFileSync(path.join(tmpDir, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8');
 
-    // Clean stale frames/outputs and atomically promote tmpDir -> outDir
+    // Clean stale frames/outputs and atomically promote tmpDir -> outDir (with Windows/EXDEV fallback)
     fs.rmSync(outDir, { recursive: true, force: true });
-    fs.renameSync(tmpDir, outDir);
+    try {
+      fs.renameSync(tmpDir, outDir);
+    } catch (renameErr) {
+      if (renameErr && ['EPERM', 'EXDEV', 'EBUSY'].includes(renameErr.code)) {
+        fs.cpSync(tmpDir, outDir, { recursive: true });
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+      } else {
+        throw renameErr;
+      }
+    }
     return manifest;
   } catch (err) {
     fs.rmSync(tmpDir, { recursive: true, force: true });

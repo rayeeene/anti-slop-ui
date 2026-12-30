@@ -24,7 +24,7 @@ export function createPageTransition(options = {}) {
       'position:fixed',
       'inset:0',
       `background:${curtainColor}`,
-      'z-index:9999',
+      'z-index:var(--z-overlay, 90)',
       'pointer-events:none',
       'transform:scaleY(0)',
       'transform-origin:bottom center',

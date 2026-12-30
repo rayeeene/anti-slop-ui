@@ -179,7 +179,7 @@ async function runSingleProfile(browser, url, opts, viewport) {
         const dt = now - last;
         last = now;
         if (dt > 0 && dt < 500) d.push(dt);
-        if (maxY > 0) window.scrollBy(0, dir * Math.round(maxY / steps));
+        if (maxY > 0) window.scrollBy({ top: dir * Math.round(maxY / steps), behavior: 'instant' });
         i += 1;
         if (i < steps) requestAnimationFrame(tick);
         else resolve();
@@ -188,7 +188,7 @@ async function runSingleProfile(browser, url, opts, viewport) {
     });
     await sweep(1, 24);
     await sweep(-1, 16);
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: 'instant' });
     return d;
   });
 
@@ -305,6 +305,43 @@ function scoreProfile(m, mode) {
   return { score, softScore, passed: !anyGateFailed, gates };
 }
 
+function median(nums) {
+  const valid = nums.filter((n) => typeof n === 'number' && Number.isFinite(n)).sort((a, b) => a - b);
+  if (valid.length === 0) return null;
+  const mid = Math.floor(valid.length / 2);
+  return valid.length % 2 === 1 ? valid[mid] : (valid[mid - 1] + valid[mid]) / 2;
+}
+
+function aggregateRuns(runs) {
+  if (runs.length === 1) return runs[0];
+  const base = runs[0];
+  return {
+    ...base,
+    cls: Number((median(runs.map((r) => r.cls)) ?? 0).toFixed(4)),
+    inpProxyMs: Math.round(median(runs.map((r) => r.inpProxyMs)) ?? 0),
+    avgFps: Math.round(median(runs.map((r) => r.avgFps)) ?? 0),
+    minFps: Math.round(median(runs.map((r) => r.minFps)) ?? 0),
+    droppedPct: Math.round(median(runs.map((r) => r.droppedPct)) ?? 0),
+    lcpMs: median(runs.map((r) => r.lcpMs)),
+    fcpMs: median(runs.map((r) => r.fcpMs)),
+    ttfbMs: median(runs.map((r) => r.ttfbMs)),
+    blankCanvases: Math.max(...runs.map((r) => r.blankCanvases || 0)),
+    rmRunningInfinite: Math.max(...runs.map((r) => r.rmRunningInfinite || 0)),
+    isLoadingShell: runs.some((r) => r.isLoadingShell),
+    runsCount: runs.length,
+  };
+}
+
+async function runDevice(browser, url, args, vp) {
+  const samples = [];
+  for (let i = 0; i < args.runs; i++) {
+    samples.push(await runSingleProfile(browser, url, args, vp));
+  }
+  const metrics = aggregateRuns(samples);
+  const scored = scoreProfile(metrics, args.mode);
+  return { metrics, ...scored };
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
@@ -323,41 +360,70 @@ async function main() {
   const url = toUrl(args.target);
   const chromium = await loadPlaywright();
   const browser = await launchBrowser(chromium);
-  const vp = args.device === 'mobile' ? { width: 390, height: 844 } : { width: 1440, height: 900 };
 
   try {
-    const metrics = await runSingleProfile(browser, url, args, vp);
-    const { score, softScore, passed, gates } = scoreProfile(metrics, args.mode);
-    const report = {
-      schemaVersion: SCHEMA_VERSION,
-      tool: 'profile-motion',
-      toolVersion: TOOL_VERSION,
-      target: args.target,
-      device: args.device,
-      throttle: args.throttle,
-      mode: args.mode,
-      score,
-      softScore,
-      passed,
-      ...metrics,
-      gates,
-      note: 'Lab proxies only. True Core Web Vitals (LCP/INP/CLS) require p75 field data.',
-    };
+    let report;
+    if (args.device === 'both') {
+      const desktopRes = await runDevice(browser, url, args, { width: 1440, height: 900 });
+      const mobileRes = await runDevice(browser, url, args, { width: 390, height: 844 });
+      const passed = desktopRes.passed && mobileRes.passed;
+      const score = Math.min(desktopRes.score, mobileRes.score);
+      const softScore = Math.min(desktopRes.softScore, mobileRes.softScore);
+      report = {
+        schemaVersion: SCHEMA_VERSION,
+        tool: 'profile-motion',
+        toolVersion: TOOL_VERSION,
+        target: args.target,
+        device: 'both',
+        throttle: args.throttle,
+        mode: args.mode,
+        runs: args.runs,
+        score,
+        softScore,
+        passed,
+        ...desktopRes.metrics,
+        gates: desktopRes.gates,
+        devices: {
+          desktop: { score: desktopRes.score, softScore: desktopRes.softScore, passed: desktopRes.passed, ...desktopRes.metrics, gates: desktopRes.gates },
+          mobile: { score: mobileRes.score, softScore: mobileRes.softScore, passed: mobileRes.passed, ...mobileRes.metrics, gates: mobileRes.gates },
+        },
+        note: 'Lab proxies only. True Core Web Vitals (LCP/INP/CLS) require p75 field data.',
+      };
+    } else {
+      const vp = args.device === 'mobile' ? { width: 390, height: 844 } : { width: 1440, height: 900 };
+      const res = await runDevice(browser, url, args, vp);
+      report = {
+        schemaVersion: SCHEMA_VERSION,
+        tool: 'profile-motion',
+        toolVersion: TOOL_VERSION,
+        target: args.target,
+        device: args.device,
+        throttle: args.throttle,
+        mode: args.mode,
+        runs: args.runs,
+        score: res.score,
+        softScore: res.softScore,
+        passed: res.passed,
+        ...res.metrics,
+        gates: res.gates,
+        note: 'Lab proxies only. True Core Web Vitals (LCP/INP/CLS) require p75 field data.',
+      };
+    }
 
     if (args.json) {
       console.log(JSON.stringify(report, null, 2));
     } else {
       console.log('\n=== ANTI-SLOP UI MOTION PROFILER (v3) ===');
-      console.log(`Target: ${args.target} (${args.device}, throttle=${args.throttle}, mode=${args.mode})`);
-      console.log(`Motion Score: ${score}/100 | Verdict: ${passed ? 'PASS' : 'FAIL'}`);
-      for (const [k, g] of Object.entries(gates)) {
+      console.log(`Target: ${args.target} (${args.device}, throttle=${args.throttle}, mode=${args.mode}, runs=${args.runs})`);
+      console.log(`Motion Score: ${report.score}/100 | Verdict: ${report.passed ? 'PASS' : 'FAIL'}`);
+      for (const [k, g] of Object.entries(report.gates)) {
         console.log(`  [${g.passed ? 'PASS' : 'FAIL'}] ${k.padEnd(14)} ${g.detail}`);
       }
-      console.log(`  [INFO] fps=${metrics.avgFps} (min=${metrics.minFps}, dropped=${metrics.droppedPct}%) lcp=${metrics.lcpMs ?? 'n/a'}ms fcp=${metrics.fcpMs ?? 'n/a'}ms ttfb=${metrics.ttfbMs ?? 'n/a'}ms\n`);
+      console.log(`  [INFO] fps=${report.avgFps} (min=${report.minFps}, dropped=${report.droppedPct}%) lcp=${report.lcpMs ?? 'n/a'}ms fcp=${report.fcpMs ?? 'n/a'}ms ttfb=${report.ttfbMs ?? 'n/a'}ms\n`);
     }
 
-    if (args.strict && !passed) process.exit(1);
-    if (args.failUnder !== null && !Number.isNaN(args.failUnder) && score < args.failUnder) process.exit(1);
+    if (args.strict && !report.passed) process.exit(1);
+    if (args.failUnder !== null && !Number.isNaN(args.failUnder) && report.score < args.failUnder) process.exit(1);
   } finally {
     await browser.close();
   }

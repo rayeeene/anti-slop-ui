@@ -173,6 +173,14 @@ export function createWebGLImagePlane({ img, canvas }) {
     ready = false;
   }
 
+  function onContextRestored() {
+    upload();
+  }
+
+  function onVisibility() {
+    if (!document.hidden && visible) schedule();
+  }
+
   const io = new IntersectionObserver((entries) => {
     visible = entries.some((e) => e.isIntersecting);
     if (visible) schedule();
@@ -184,6 +192,8 @@ export function createWebGLImagePlane({ img, canvas }) {
 
   canvas.addEventListener('pointermove', onPointerMove, { passive: true });
   canvas.addEventListener('webglcontextlost', onContextLost);
+  canvas.addEventListener('webglcontextrestored', onContextRestored);
+  document.addEventListener('visibilitychange', onVisibility);
   img.addEventListener('load', upload);
 
   resize();
@@ -202,6 +212,8 @@ export function createWebGLImagePlane({ img, canvas }) {
       ro.disconnect();
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('webglcontextlost', onContextLost);
+      canvas.removeEventListener('webglcontextrestored', onContextRestored);
+      document.removeEventListener('visibilitychange', onVisibility);
       img.removeEventListener('load', upload);
       img.style.opacity = '';
       gl.deleteTexture(tex);

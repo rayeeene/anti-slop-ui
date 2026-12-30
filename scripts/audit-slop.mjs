@@ -215,9 +215,13 @@ async function collectCoreAudit(page, viewportLabel, hypeWords, wcagCfg) {
       if (!colorCtx) return null;
       try {
         colorCtx.clearRect(0, 0, 1, 1);
-        colorCtx.fillStyle = 'rgba(0,0,0,0)';
+        colorCtx.fillStyle = '#010203';
+        const sentinel = colorCtx.fillStyle;
         colorCtx.fillStyle = str;
-        // Detect if CSS engine actually recognized the color by comparing against sentinel
+        if (colorCtx.fillStyle === sentinel && !/^\s*(?:#010203|rgb\(\s*1\s*,\s*2\s*,\s*3\s*\)|transparent|rgba\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0\s*\))\s*$/i.test(str)) {
+          return null;
+        }
+        colorCtx.clearRect(0, 0, 1, 1);
         colorCtx.fillRect(0, 0, 1, 1);
         const px = colorCtx.getImageData(0, 0, 1, 1).data;
         return { r: px[0], g: px[1], b: px[2], a: px[3] / 255, ok: true };
@@ -243,19 +247,23 @@ async function collectCoreAudit(page, viewportLabel, hypeWords, wcagCfg) {
     const getEffectiveBg = (el) => {
       const layers = [];
       let hasImageOrGradientBg = false;
+      let hasOpaqueBg = false;
       let cur = el;
       while (cur && cur.nodeType === 1) {
         const cs = getComputedStyle(cur);
         if (cs.backgroundImage && cs.backgroundImage !== 'none') hasImageOrGradientBg = true;
         const c = parseColor(cs.backgroundColor);
-        if (c && c.a > 0.01) layers.push(c);
+        if (c && c.a > 0.01) {
+          layers.push(c);
+          if (c.a >= 0.98) hasOpaqueBg = true;
+        }
         if (cur.parentElement) cur = cur.parentElement;
         else if (cur.getRootNode && cur.getRootNode().host) cur = cur.getRootNode().host;
         else break;
       }
       let out = { r: 255, g: 255, b: 255, a: 1 };
       for (let i = layers.length - 1; i >= 0; i--) out = compositeOver(layers[i], out);
-      return { color: out, hasImageOrGradientBg };
+      return { color: out, hasImageOrGradientBg, hasOpaqueBg };
     };
 
     // Text extraction across light + open shadow DOM
@@ -354,7 +362,10 @@ async function collectCoreAudit(page, viewportLabel, hypeWords, wcagCfg) {
       if (!fg) { contrastUnknown.push(sel(el)); continue; }
       if (fg.a < 0.05) continue;
       const bgInfo = getEffectiveBg(el);
-      if (bgInfo.hasImageOrGradientBg && bgInfo.color.a < 0.99) continue; // handled cautiously to avoid false 1.00:1 on images
+      if (bgInfo.hasImageOrGradientBg && !bgInfo.hasOpaqueBg) {
+        contrastUnknown.push(sel(el));
+        continue;
+      }
       const paintedFg = compositeOver(fg, bgInfo.color);
       const ratio = contrastRatio(paintedFg, bgInfo.color);
       const fs = parseFloat(cs.fontSize) || 16;
@@ -708,13 +719,15 @@ function buildReport({ target, httpStatus, desktop, mobiles, axe, keyboard, spac
   if (keyboard.reducedMotion.stillRunningInfinite > 0) a11yFails.push(`reduced-motion-ignored=${keyboard.reducedMotion.stillRunningInfinite}`);
 
   const contrastFails = [...desktop.contrastFails, ...mobiles.flatMap((m) => m.contrastFails)];
+  const allInnerClips = [...desktop.innerClips, ...mobiles.flatMap((m) => m.innerClips)];
+  const allTargetFails24 = [...desktop.targetFails24, ...mobiles.flatMap((m) => m.targetFails24)];
   const reflowFails = [];
   if (desktop.overflowPx > 0) reflowFails.push(`desktop+${desktop.overflowPx}px`);
   for (const m of mobiles) {
     if (m.overflowPx > 0) reflowFails.push(`${m.viewport}+${m.overflowPx}px`);
   }
-  if (desktop.innerClips.length > 0) reflowFails.push(`inner-clip=${desktop.innerClips.length}`);
-  if (desktop.targetFails24.length > 0) reflowFails.push(`targets<24px=${desktop.targetFails24.length}`);
+  if (allInnerClips.length > 0) reflowFails.push(`inner-clip=${allInnerClips.length}`);
+  if (allTargetFails24.length > 0) reflowFails.push(`targets<24px=${allTargetFails24.length}`);
   if (spacing.spacingOverflow > 2) reflowFails.push(`text-spacing+${spacing.spacingOverflow}px`);
 
   const runtimeFails = [];
@@ -728,7 +741,7 @@ function buildReport({ target, httpStatus, desktop, mobiles, axe, keyboard, spac
     honesty: { passed: honestyFails.length === 0, issues: honestyFails },
     accessibility: { passed: a11yFails.length === 0, issues: a11yFails, axeCounts: axe.counts },
     contrast: { passed: contrastFails.length === 0, issues: contrastFails.slice(0, 8), total: contrastFails.length, sampled: desktop.contrastSampled, unknown: desktop.contrastUnknown.length },
-    reflow: { passed: reflowFails.length === 0, issues: reflowFails, innerClips: desktop.innerClips.slice(0, 6), targets24: desktop.targetFails24.slice(0, 6), targets44Advisory: mobiles.flatMap((m) => m.targetAdvisory44).length },
+    reflow: { passed: reflowFails.length === 0, issues: reflowFails, innerClips: allInnerClips.slice(0, 6), targets24: allTargetFails24.slice(0, 6), targets44Advisory: mobiles.flatMap((m) => m.targetAdvisory44).length },
     runtime: { passed: runtimeFails.length === 0, issues: runtimeFails, firstPartyErrors: firstPartyErrors.slice(0, 6), thirdPartyErrors: thirdPartyErrors.length, brokenImages: firstPartyFailedImgs.slice(0, 6) },
     content: { passed: contentFails.length === 0, issues: contentFails, textLength: desktop.textLength },
   };

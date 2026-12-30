@@ -61,13 +61,21 @@ export function createCursorLightStage({
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, width, height);
 
-    // Primary soft radial falloff
+    // Primary soft radial falloff using caller-supplied emitterColor
     const grad = ctx.createRadialGradient(lx, ly, 4, lx, ly, Math.max(width, height) * 0.65);
     grad.addColorStop(0, emitterColor);
-    grad.addColorStop(0.28, 'rgba(217, 107, 39, 0.20)');
-    grad.addColorStop(1, 'rgba(12, 14, 18, 0)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, width, height);
+
+    ctx.save();
+    ctx.globalAlpha = 0.22;
+    const midGrad = ctx.createRadialGradient(lx, ly, 0, lx, ly, Math.max(width, height) * 0.42);
+    midGrad.addColorStop(0, emitterColor);
+    midGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = midGrad;
+    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
 
     // Crisp cast shadow wedges behind geometric solids
     const minDim = Math.min(width, height);
@@ -103,9 +111,13 @@ export function createCursorLightStage({
     }
   }
 
+  let lastDraw = 0;
   function loop(now) {
     if (!running || !visible || mqReduced.matches) { rafId = 0; return; }
-    draw(now, false);
+    if (now - lastDraw >= 32) {
+      lastDraw = now;
+      draw(now, false);
+    }
     rafId = requestAnimationFrame(loop);
   }
 
@@ -125,12 +137,17 @@ export function createCursorLightStage({
     if (document.hidden && rafId) { cancelAnimationFrame(rafId); rafId = 0; }
     else start();
   };
+  const onReduced = () => {
+    if (mqReduced.matches && rafId) { cancelAnimationFrame(rafId); rafId = 0; draw(0, true); }
+    else start();
+  };
 
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerleave', onLeave);
   document.addEventListener('visibilitychange', onVis);
+  mqReduced.addEventListener?.('change', onReduced);
 
-  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { measure(); if (mqReduced.matches) draw(0, true); }) : null;
+  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { measure(); draw(performance.now(), mqReduced.matches || !visible); }) : null;
   ro?.observe(canvas);
   const io = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver((entries) => {
     visible = entries[0]?.isIntersecting ?? true;
@@ -140,6 +157,7 @@ export function createCursorLightStage({
   io?.observe(canvas);
 
   measure();
+  draw(performance.now(), mqReduced.matches);
   start();
 
   return {
@@ -149,6 +167,7 @@ export function createCursorLightStage({
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerleave', onLeave);
       document.removeEventListener('visibilitychange', onVis);
+      mqReduced.removeEventListener?.('change', onReduced);
       ro?.disconnect();
       io?.disconnect();
     },

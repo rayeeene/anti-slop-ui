@@ -169,13 +169,29 @@ export function lintContent(filePath, content, options = {}) {
       push(ln, 'scroll-reveal', 'advisory', 'low', 'Scroll-reveal class detected; avoid fade-up spam on body text/cards.', prev);
     }
 
-    // 6. Markup & static a11y checks (skip pure CSS/JS lines)
-    if (isMarkup && !inStyle && !inScript) {
-      if (/<(?:div|span|p)\b[^>]*\bonclick\s*=/i.test(line) && !/\brole\s*=/i.test(line)) {
-        push(ln, 'static-clickable-nonsemantic', 'gate', 'high', 'Clickable div/span/p missing native <button>/<a> or role + keyboard handler.', prev);
+    // 6. Markup & static a11y checks (skip pure CSS/JS lines and // comments)
+    if (isMarkup && !inStyle && !inScript && !/^\s*\/\//.test(line)) {
+      const readOpeningTag = (startIdx) => {
+        let joined = lines[startIdx];
+        if (!joined.includes('>')) {
+          for (let k = startIdx + 1; k < Math.min(lines.length, startIdx + 13); k++) {
+            joined += ' ' + lines[k];
+            if (lines[k].includes('>')) break;
+          }
+        }
+        return joined;
+      };
+      if (/<(?:div|span|p)\b/i.test(line)) {
+        const tagText = readOpeningTag(i);
+        if (/\bonclick\s*=/i.test(tagText) && !/\brole\s*=/i.test(tagText)) {
+          push(ln, 'static-clickable-nonsemantic', 'gate', 'high', 'Clickable div/span/p missing native <button>/<a> or role + keyboard handler.', prev);
+        }
       }
-      if (/<img\b/i.test(line) && !/\balt\s*=/i.test(line)) {
-        push(ln, 'static-img-alt', 'gate', 'high', '<img> element missing alt attribute.', prev);
+      if (/<img\b/i.test(line)) {
+        const tagText = readOpeningTag(i);
+        if (!/\balt\s*=/i.test(tagText)) {
+          push(ln, 'static-img-alt', 'gate', 'high', '<img> element missing alt attribute.', prev);
+        }
       }
       if (/aria-hidden\s*=\s*["']true["']/i.test(line) && /<(?:button|a|input|select|textarea)\b/i.test(line)) {
         push(ln, 'static-aria-hidden-focus', 'gate', 'high', 'Focusable element marked aria-hidden="true".', prev);

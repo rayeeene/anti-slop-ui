@@ -55,7 +55,10 @@ export function createOdometerNumber(el, initialText = '') {
         inner.append(oldNode, newNode);
         slot.append(inner);
         requestAnimationFrame(() => {
-          inner.style.transform = 'translateY(-1.15em)';
+          requestAnimationFrame(() => {
+            // antislop-ignore-next-line hover-lift -- vertically clipped odometer digit roll, not card hover
+            inner.style.transform = 'translateY(-1.15em)';
+          });
         });
       } else {
         slot.textContent = ch === ' ' ? '\u00a0' : ch;

@@ -102,13 +102,17 @@ export function createAsciiCursorField({
     }
   }
 
+  let lastDraw = 0;
   function loop(now) {
     if (!running) return;
     if (!visible || mqReduced.matches) {
       rafId = 0;
       return;
     }
-    renderFrame(now, false);
+    if (now - lastDraw >= 32) {
+      lastDraw = now;
+      renderFrame(now, false);
+    }
     rafId = requestAnimationFrame(loop);
   }
 
@@ -143,7 +147,7 @@ export function createAsciiCursorField({
   document.addEventListener('visibilitychange', onVisibility);
   mqReduced.addEventListener?.('change', onReducedChange);
 
-  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { measure(); if (mqReduced.matches) renderFrame(0, true); }) : null;
+  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { measure(); renderFrame(performance.now(), mqReduced.matches || !visible); }) : null;
   ro?.observe(canvas);
 
   const io = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver((entries) => {
@@ -154,6 +158,7 @@ export function createAsciiCursorField({
   io?.observe(canvas);
 
   measure();
+  renderFrame(performance.now(), mqReduced.matches);
   start();
 
   return {

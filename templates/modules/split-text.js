@@ -78,6 +78,7 @@ export function splitText(element, options = {}) {
 
   build();
   ro.observe(element);
+  mqReduced.addEventListener?.('change', build);
 
   return {
     get elements() {
@@ -86,6 +87,7 @@ export function splitText(element, options = {}) {
     revert() {
       clearTimeout(resizeTimer);
       ro.disconnect();
+      mqReduced.removeEventListener?.('change', build);
       element.textContent = originalText;
       if (originalAriaLabel === null) element.removeAttribute('aria-label');
       else element.setAttribute('aria-label', originalAriaLabel);

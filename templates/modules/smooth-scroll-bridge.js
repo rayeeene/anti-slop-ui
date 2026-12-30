@@ -69,13 +69,13 @@ export function createSmoothScrollBridge(options = {}) {
     if (Math.abs(diff) < 0.2 && Math.abs(velocity) < 0.05) {
       currentY = targetY;
       velocity = 0;
-      window.scrollTo(0, currentY);
+      window.scrollTo({ top: currentY, behavior: 'instant' });
       emit();
       rafId = 0;
       return;
     }
 
-    window.scrollTo(0, currentY);
+    window.scrollTo({ top: currentY, behavior: 'instant' });
     emit();
     rafId = requestAnimationFrame(tick);
   }
@@ -87,7 +87,13 @@ export function createSmoothScrollBridge(options = {}) {
   }
 
   function onNativeScroll() {
-    if (enableWheelSmoothing && !mqReduced.matches && !isTouch) return;
+    if (enableWheelSmoothing && !mqReduced.matches && !isTouch) {
+      if (!rafId) {
+        currentY = window.scrollY || 0;
+        targetY = currentY;
+      }
+      return;
+    }
     targetY = window.scrollY || 0;
     schedule();
   }

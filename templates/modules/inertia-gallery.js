@@ -126,10 +126,22 @@ export function createInertiaGallery({ container, track, friction = 0.92 }) {
     const stepSize = Math.max(180, container.clientWidth * 0.55);
     if (e.key === 'ArrowRight') {
       e.preventDefault();
+      if (mqReduced.matches) {
+        x = Math.max(minX, Math.min(0, x - stepSize));
+        vx = 0;
+        apply();
+        return;
+      }
       vx = -stepSize * 0.14;
       if (!rafId) rafId = requestAnimationFrame(step);
     } else if (e.key === 'ArrowLeft') {
       e.preventDefault();
+      if (mqReduced.matches) {
+        x = Math.max(minX, Math.min(0, x + stepSize));
+        vx = 0;
+        apply();
+        return;
+      }
       vx = stepSize * 0.14;
       if (!rafId) rafId = requestAnimationFrame(step);
     }
