@@ -17,30 +17,44 @@ jobs:
         with:
           node-version: 22
 
-      - name: Validate SKILL.md metadata, links, and de-personalization
+      - name: Validate SKILL.md, templates, shaders, links, and de-personalization
         run: |
           node -e '
             const fs = require("fs");
             const path = require("path");
+            const { execFileSync } = require("child_process");
             const txt = fs.readFileSync("SKILL.md", "utf8");
             const lines = txt.split(/\r?\n/).length;
             if (lines > 160) throw new Error(`SKILL.md too long: ${lines} lines (max 160)`);
             if (!/^name:\s*anti-slop-ui$/m.test(txt)) throw new Error("Missing name: anti-slop-ui");
-            const matches = txt.match(/\.\/(?:references|scripts)\/[^)\s`"]+/g) || [];
+            const matches = txt.match(/\.\/(?:references|scripts|templates)\/[^)\s`"]+/g) || [];
             for (const rel of new Set(matches)) {
               if (!fs.existsSync(rel)) throw new Error(`Broken link in SKILL.md: ${rel}`);
+            }
+            const refFiles = fs.readdirSync("references").filter((f) => f.endsWith(".md"));
+            if (refFiles.length < 7) throw new Error(`Expected >= 7 reference files, found ${refFiles.length}`);
+            const modules = fs.readdirSync("templates/modules").filter((f) => f.endsWith(".js"));
+            if (modules.length !== 8) throw new Error(`Expected 8 template modules, found ${modules.length}`);
+            for (const m of modules) {
+              execFileSync(process.execPath, ["--check", path.join("templates/modules", m)], { stdio: "inherit" });
+            }
+            const shaders = fs.readdirSync("templates/shaders").filter((f) => f.endsWith(".glsl"));
+            if (shaders.length !== 4) throw new Error(`Expected 4 GLSL shaders, found ${shaders.length}`);
+            for (const s of shaders) {
+              const body = fs.readFileSync(path.join("templates/shaders", s), "utf8").trim();
+              if (!body) throw new Error(`Empty shader: ${s}`);
             }
             const leakRe = /velin|regline|orty|rayene|getorty|C:\\Users\\/i;
             const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
               const p = path.join(dir, e.name);
               return e.isDirectory() ? walk(p) : [p];
             });
-            const files = ["SKILL.md", ...walk("references"), ...walk("scripts"), ...walk("demo")].filter((f) => /\.(md|mjs|html)$/i.test(f));
+            const files = ["SKILL.md", "LICENSE", ...walk("references"), ...walk("templates"), ...walk("scripts"), ...walk("demo")].filter((f) => f === "LICENSE" || /\.(md|mjs|js|glsl|html)$/i.test(f));
             for (const f of files) {
               const body = fs.readFileSync(f, "utf8");
               if (leakRe.test(body)) throw new Error(`Leak detected in ${f}`);
             }
-            console.log(`SKILL.md valid: ${lines} lines, ${new Set(matches).size} links verified, 0 leaks across ${files.length} files`);
+            console.log(`SKILL.md valid: ${lines} lines, ${new Set(matches).size} links, ${refFiles.length} refs, ${modules.length} modules, ${shaders.length} shaders, 0 leaks across ${files.length} files`);
           '
 
       - name: Install dependencies
@@ -65,13 +79,27 @@ jobs:
             }
           '
 
-      - name: Smoke-test extract-dna.mjs
+      - name: Smoke-test extract-dna.mjs and prep-media.mjs
         run: |
           node scripts/extract-dna.mjs demo/after.html --out dna.json
+          node scripts/prep-media.mjs sample.mp4 --mode sequence --dry-run > prep.json
           node -e '
             const fs = require("fs");
             const dna = JSON.parse(fs.readFileSync("dna.json", "utf8"));
             if (!dna.palette || !dna.palette.canvasBg) throw new Error("Missing palette.canvasBg");
             if (!dna.typography || dna.typography.h1ToBodyRatio < 2.2) throw new Error("Invalid typography.h1ToBodyRatio");
-            console.log(`extract-dna ok: canvas=${dna.palette.canvasBg}, h1Ratio=${dna.typography.h1ToBodyRatio}x`);
+            const prep = JSON.parse(fs.readFileSync("prep.json", "utf8"));
+            if (!prep.dryRun || !Array.isArray(prep.commands) || prep.commands.length < 2) throw new Error("Invalid prep-media dry-run");
+            console.log(`extract-dna ok: canvas=${dna.palette.canvasBg}, h1Ratio=${dna.typography.h1ToBodyRatio}x | prep-media dry-run ok`);
+          '
+
+      - name: Profile motion on demo/after.html
+        run: |
+          node scripts/profile-motion.mjs demo/after.html --json > motion.json
+          node -e '
+            const fs = require("fs");
+            const m = JSON.parse(fs.readFileSync("motion.json", "utf8"));
+            console.log(`motion score: ${m.score}/100 | avgFps=${m.avgFps} | cls=${m.cls} | blankCanvases=${m.blankCanvases}`);
+            if (m.cls > 0.05) throw new Error(`Expected cls <= 0.05, got ${m.cls}`);
+            if (m.blankCanvases !== 0) throw new Error(`Expected 0 blank canvases, got ${m.blankCanvases}`);
           '

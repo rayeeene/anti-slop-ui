@@ -1,6 +1,6 @@
 ---
 name: anti-slop-ui
-description: Transforms vibecoded, AI-generated web interfaces into crisp, distinctive, zero-CLS production UIs with measurable engineering craft. Encodes the Nolan Method (study canon, lock grounded physics, mutate 1-2 product-native signatures) with two craft modes (Mode A Calm Precision SaaS/Utility UI and Mode B Cinematic 3-Act Flagships), brownfield Tailwind/shadcn safety, a live URL Design DNA extractor (extract-dna.mjs), and an executable Playwright DOM/CSS linter v2 (audit-slop.mjs) scoring desktop and mobile out of 100. Use whenever the user asks to run anti-slop-ui, anti-slop, unslop, polish, redesign, audit, or eliminate AI slop in React, Next.js, Vue, Svelte, Tailwind, or HTML/CSS.
+description: Transforms vibecoded, AI-generated web interfaces into crisp, distinctive, zero-CLS production UIs with measurable engineering craft. Encodes the Nolan Method (study canon, lock grounded physics, mutate 1-2 product-native signatures) with two craft modes (Mode A Calm Precision SaaS/Utility UI and Mode B Cinematic 3-Act Flagships with Cinema Engine ES modules/GLSL shaders), brownfield Tailwind/shadcn safety, live URL Design DNA extraction (extract-dna.mjs), FFmpeg media prep (prep-media.mjs), live scroll FPS profiling (profile-motion.mjs), and Playwright DOM/CSS linter v2 (audit-slop.mjs). Use whenever the user asks to run anti-slop-ui, anti-slop, unslop, polish, redesign, audit, or eliminate AI slop in React, Next.js, Vue, Svelte, Tailwind, or HTML/CSS.
 license: MIT
 ---
 
@@ -17,7 +17,7 @@ Generic cleanup only gets you to the next sterile template. `anti-slop-ui` bridg
 ## Two-Mode Selector
 
 - **Mode A (Calm Precision UI/UX):** SaaS apps, dashboards, fintech tools, devtools, docs. Zero spectacle bloat, native 1:1 scroll, `0ms` instant list/row hover, `150-200ms` CTA deceleration, strict `4px/8px` density.
-- **Mode B (Cinematic Flagship):** Creative studios, product launches, editorial brands. 3-Act film pacing (Opening Frame, Dark/Light Polarity Shift + Interactive Specimen, Monumental Afterimage), `1-2` polarity flips max, `1` bounded interactive centerpiece. Load [references/06-flagship-studio-craft.md](./references/06-flagship-studio-craft.md).
+- **Mode B (Cinematic Flagship):** Creative studios, product launches, editorial brands. 3-Act film pacing (Opening Frame, Dark/Light Polarity Shift + Interactive Specimen, Monumental Afterimage), `1-2` polarity flips max, `1` bounded interactive centerpiece. Load [references/06-flagship-studio-craft.md](./references/06-flagship-studio-craft.md) and, when building scroll-directed scenes or shaders, [references/07-cinema-studio-engine.md](./references/07-cinema-studio-engine.md) + [templates/README.md](./templates/README.md).
 
 ## Domain-to-Direction Matrix
 
@@ -67,6 +67,7 @@ When working inside an existing codebase:
    - **Living Moments (1-2 max):** exact elements carrying richness (**max 1-2 signature craft motifs per site; never stack all 6**).
    - **Signature (1):** one subtle detail unique to this product (e.g., settlement dot, keycaps, index numeral).
    - **Explicit Exclusions (`>= 3` required):** list at least 3 signature patterns you will **NOT** use on this site (e.g., `No floating pill nav, no dark polarity flip, no + corner ticks, no cropped mega-footer`).
+   - **Scroll-Beat Storyboard (Mode B only):** Write a 4-beat numeric sheet (`0%-18%` Opening Frame, `18%-45%` Act I->II Handoff, `45%-78%` Pinned Focal Stage, `78%-100%` Index & Afterimage) before coding HTML/CSS/shaders. See [references/07-cinema-studio-engine.md](./references/07-cinema-studio-engine.md).
 5. **Pause for confirmation:** Present the baseline scorecard, Archetype, Mode, Direction, and Exclusions before editing. Skip the wait ONLY when explicitly told to proceed immediately.
 
 ### Phase 2: 9 Sequential Craft Passes
@@ -78,7 +79,7 @@ When working inside an existing codebase:
 5. **Typography:** Lock fluid `clamp()` scale, inverse `em` tracking (`-0.04em` display -> `0em` body -> `+0.08em` micro), `tabular-nums`, `text-wrap: balance/pretty`, single `<h1>`, no skipped heading levels, and `>= 16px` mobile inputs.
 6. **Layout & Hierarchy:** Keep section order intact while fixing rhythm. Cap rounded `32-44px` panels and polarity flips (`<= 2` per page). On Mode B, direct Act I -> II -> III pacing.
 7. **Components, A11y & SaaS UX:** Concentric radii (`R_inner = max(0, R_outer - pad - border)`), aligned heights (`32/36-40/44-48px`), constant-weight segmented tabs, zero-zebra sticky tables, semantic `<button>`/`<a>` roles + accessible names, 8 states, `>= 44x44px` mobile targets, and Baymard single-column forms. Load [references/03-components-and-saas-ux.md](./references/03-components-and-saas-ux.md).
-8. **Visuals & Media:** Capture real UI at `2x` (`2880x1800`) lossless PNG; never AI-generate UI chrome, charts, text, or headshots. Ground editorial plates with directional light and static `96x96` surface grain. Cap Canvas/WebGL DPR (`2` mobile / `1.5` desktop) with `IntersectionObserver` pause. Load [references/05-media-webgl-and-imagery.md](./references/05-media-webgl-and-imagery.md).
+8. **Visuals & Media:** Capture real UI at `2x` (`2880x1800`) lossless PNG; never AI-generate UI chrome, charts, text, or headshots. For scroll-scrubbed sequences or hero loops, run `node scripts/prep-media.mjs <input.mp4> --mode <sequence|web-video>`. Ground editorial plates with directional light and static `96x96` surface grain. Cap Canvas/WebGL DPR (`2` mobile / `1.5` desktop) with `IntersectionObserver` pause. Load [references/05-media-webgl-and-imagery.md](./references/05-media-webgl-and-imagery.md).
 9. **Motion & Scroll Physics:** Delete `transition: all`, card hover lifts (`dY = 0px`), single-image hover zoom (`scale: 1`), and below-fold `whileInView` fade-up spam. Use two-speed hover (`0ms` rows vs `150-200ms` CTAs + `active:scale(0.97)`), `scrollbar-gutter: stable`, GPU-only transforms, and `prefers-reduced-motion` fallbacks. Load [references/04-motion-and-micro-physics.md](./references/04-motion-and-micro-physics.md).
 
 ---
@@ -89,12 +90,14 @@ After Pass 9, run:
 
 ```bash
 node scripts/audit-slop.mjs <url-or-file> --fold after-fold.png --mobile-shot after-mobile.png
+node scripts/profile-motion.mjs <url-or-file>   # Mode B or animated builds
 ```
 
 Pass criteria before reporting done:
 - **Slop Score `>= 95/100`** (zero `FAIL` checks).
 - **`0px` horizontal overflow** on both `1440x900` desktop and `390x844` mobile.
 - **`0` WCAG 2.2 contrast fails, `0` console/image errors, valid heading ladder, and crisp Retina canvases.**
+- **Motion check (Mode B / animated):** `CLS <= 0.05`, `0` blank canvases, smooth scroll FPS.
 - Visually inspect captured screenshots before delivering the final report.
 
 ---
@@ -109,3 +112,5 @@ Pass criteria before reporting done:
 | [references/04-motion-and-micro-physics.md](./references/04-motion-and-micro-physics.md) | Tuning hover latency, Lenis/scroll runways, drawers, toasts, tooltips, or reduced-motion |
 | [references/05-media-webgl-and-imagery.md](./references/05-media-webgl-and-imagery.md) | Capturing screenshots, writing photo prompts, grading grain/duotone, or building WebGL |
 | [references/06-flagship-studio-craft.md](./references/06-flagship-studio-craft.md) | Directing **Mode B** flagships, Nolan mutations, static grain, dither canvases, or monumental footers |
+| [references/07-cinema-studio-engine.md](./references/07-cinema-studio-engine.md) | **Mode B** scroll-beat storyboards, frame-sequence scrubbing, GLSL shaders, SplitText, inertia drag, or audio |
+| [templates/README.md](./templates/README.md) | Copying zero-dependency ES modules (`templates/modules/`) or GLSL shaders (`templates/shaders/`) for Mode B |
