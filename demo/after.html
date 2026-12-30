@@ -1,1025 +1,1591 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ledgerline: Multi-currency payout reconciliation</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kestrel: Spatial Build Intelligence</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect width='20' height='20' rx='5' fill='%23090B0E'/%3E%3Cpath d='M5 14L10 5l5 9' stroke='%23F3F2EE' stroke-width='1.8' fill='none'/%3E%3Ccircle cx='10' cy='13.5' r='1.8' fill='%23D96B27'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet" />
   <style>
     :root {
-      /* Distinct Cool Limestone <-> Deep Slate-Graphite palette (Anti-Same-Face) */
-      --p-stone: #f4f4f0;
-      --p-stone-2: #ecece6;
-      --p-white: #ffffff;
-      --p-ink: #111618;
-      --p-graphite: #0e1113;
-      --p-graphite-2: #151a1e;
-      --p-graphite-3: #1c2227;
-      --p-fog: #f1f3f2;
-      --p-teal-dark: #0f6b54;
-      --p-teal-dark-h: #0b5240;
-      --p-teal-light: #36c29f;
-      --p-teal-soft: #e2f1ec;
-      --p-amber-l: #854612;
-      --p-amber-bg-l: #f7ece1;
-      --p-amber-d: #efb37a;
-      --p-amber-bg-d: rgba(239, 179, 122, 0.14);
+      --dark-bg: #090B0E;
+      --dark-surface: #0E1116;
+      --dark-elevated: #141820;
+      --dark-line: rgba(243, 244, 246, 0.10);
+      --dark-line-strong: rgba(243, 244, 246, 0.20);
+      --dark-ink: #F3F4F6;
+      --dark-muted: #9AA1AC;
 
-      /* Semantic tokens */
-      --bg-canvas: var(--p-stone);
-      --bg-surface: var(--p-stone-2);
-      --bg-elevated: var(--p-white);
-      --text-primary: var(--p-ink);
-      --text-secondary: rgba(17, 22, 24, 0.72);
-      --text-muted: rgba(17, 22, 24, 0.56);
-      --border-l: rgba(17, 22, 24, 0.11);
-      --border-l-strong: rgba(17, 22, 24, 0.22);
-      --border-d: rgba(241, 243, 242, 0.11);
-      --border-d-strong: rgba(241, 243, 242, 0.22);
-      --accent: var(--p-teal-dark);
-      --accent-hover: var(--p-teal-dark-h);
-      --ring-l: #0f6b54;
-      --ring-d: #36c29f;
+      --light-bg: #F3F2EE;
+      --light-surface: #EAE8E1;
+      --light-white: #FFFFFF;
+      --light-line: rgba(20, 21, 24, 0.14);
+      --light-ink: #141518;
+      --light-muted: #55544E;
 
-      /* Named Z-layer ladder */
-      --z-base: 0;
-      --z-raised: 10;
-      --z-dock: 30;
-      --z-preview: 40;
+      --copper: #D96B27;
+      --ok: #34D399;
 
-      /* Shadows */
-      --shadow-bezel:
-        0 1px 2px rgba(17, 22, 24, 0.05),
-        0 20px 44px -18px rgba(17, 22, 24, 0.18),
-        inset 0 1px 0 rgba(255, 255, 255, 0.85);
-      --shadow-dock:
-        0 1px 2px rgba(17, 22, 24, 0.06),
-        0 12px 28px -10px rgba(17, 22, 24, 0.14),
-        inset 0 1px 0 rgba(255, 255, 255, 0.80);
-      --shadow-preview:
-        0 2px 6px rgba(17, 22, 24, 0.08),
-        0 22px 48px -16px rgba(17, 22, 24, 0.24);
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-serif: "Newsreader", Georgia, serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-      --font-sans: "Inter", system-ui, -apple-system, sans-serif;
-      --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --max-w: 1180px;
       --surface-grain: none;
     }
 
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scrollbar-gutter: stable; scroll-padding-top: 84px; }
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      scrollbar-gutter: stable;
+      background: var(--dark-bg);
+      color: var(--dark-ink);
+    }
+
     body {
-      background-color: var(--bg-canvas);
-      color: var(--text-primary);
+      margin: 0;
       font-family: var(--font-sans);
-      font-size: 15px;
+      font-size: 16px;
       line-height: 1.55;
+      background: var(--dark-bg);
+      color: var(--dark-ink);
       -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      font-variant-numeric: tabular-nums;
       overflow-x: clip;
     }
 
-    .wrap { max-width: 1220px; margin: 0 auto; padding: 0 28px; }
-    h1, h2, h3 { text-wrap: balance; }
-    p { text-wrap: pretty; }
-    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums lining-nums; }
+    img, svg, canvas { display: block; max-width: 100%; }
 
-    /* Focus rings (high-contrast safe outline) */
-    a:focus-visible, button:focus-visible, input:focus-visible {
-      outline: 2px solid var(--ring-l);
+    :focus-visible {
+      outline: 2px solid var(--copper);
       outline-offset: 2px;
-    }
-    .on-dark a:focus-visible, .on-dark button:focus-visible {
-      outline: 2px solid var(--ring-d);
-      outline-offset: 2px;
+      border-radius: 4px;
     }
 
-    /* Floating frosted pill navbar (48px height, <=4 links + 1 pill CTA) */
-    .dock-wrap {
-      position: fixed; top: 16px; left: 0; right: 0; z-index: var(--z-dock);
-      display: flex; justify-content: center; padding: 0 16px; pointer-events: none;
-    }
-    .dock {
-      pointer-events: auto;
-      display: inline-flex; align-items: center; gap: 6px;
-      height: 48px; padding: 4px 4px 4px 14px; border-radius: 999px;
-      background: rgba(244, 244, 240, 0.90);
-      border: 1px solid var(--border-l);
-      box-shadow: var(--shadow-dock);
-      backdrop-filter: blur(16px) saturate(130%);
-      -webkit-backdrop-filter: blur(16px) saturate(130%);
-    }
-    .dock-brand {
-      display: inline-flex; align-items: center; gap: 8px;
-      min-height: 40px; padding-right: 8px;
-      color: var(--text-primary); text-decoration: none;
-      font-size: 14px; font-weight: 500; letter-spacing: -0.02em;
-    }
-    .dock-links { display: flex; align-items: center; gap: 2px; padding: 0 4px; }
-    .dock-links a {
-      display: inline-flex; align-items: center; height: 36px; padding: 0 12px;
-      border-radius: 999px; color: var(--text-secondary); text-decoration: none;
-      font-size: 13px; font-weight: 400;
-    }
-    @media (hover: hover) {
-      .dock-links a:hover { background: rgba(17, 22, 24, 0.06); color: var(--text-primary); }
-    }
-    .dock-cta {
-      display: inline-flex; align-items: center; justify-content: center;
-      height: 38px; padding: 0 16px; border-radius: 999px;
-      background: var(--p-ink); color: var(--p-stone);
-      text-decoration: none; font-size: 13px; font-weight: 500; white-space: nowrap;
-      transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .dock-cta:active { transform: scale(0.97); }
-    @media (hover: hover) { .dock-cta:hover { background: var(--accent); color: #ffffff; } }
-
-    /* Shared button tokens (two-speed hover, active scale 0.97) */
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      height: 42px; padding: 0 18px; border-radius: 8px;
-      font-family: var(--font-sans); font-size: 14px; font-weight: 500;
-      text-decoration: none; cursor: pointer; border: 1px solid transparent; white-space: nowrap;
-      transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .btn:active { transform: scale(0.97); transition-duration: 70ms; }
-    .btn-primary { background: var(--accent); color: #ffffff; padding-right: 14px; }
-    .btn-secondary { background: var(--bg-elevated); color: var(--text-primary); border-color: var(--border-l-strong); }
-    @media (hover: hover) {
-      .btn-primary:hover { background: var(--accent-hover); }
-      .btn-secondary:hover { background: var(--bg-surface); }
-      .btn .arrow-icon { transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1); }
-      .btn:hover .arrow-icon { transform: translate3d(3px, 0, 0); }
-    }
-
-    /* Act I: Cinematic Opening Frame */
-    @keyframes baselineRise {
-      from { transform: translate3d(0, 108%, 0); opacity: 0; }
-      22%  { opacity: 1; }
-      to   { transform: translate3d(0, 0, 0); opacity: 1; }
-    }
-    .line-mask { display: block; overflow: clip; padding-bottom: 0.12em; margin-bottom: -0.12em; }
-    .line-mask > span { display: inline-block; }
-    @media (prefers-reduced-motion: no-preference) {
-      .line-mask > span { animation: baselineRise 640ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(var(--i, 0) * 80ms); }
-    }
-
-    .act-one {
-      padding: 112px 0 80px;
-      position: relative;
-    }
-    .hero-top {
-      display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
-      gap: 40px; align-items: end; margin-bottom: 44px;
-    }
-    .eyebrow {
-      display: inline-flex; align-items: center; gap: 8px;
-      font-family: var(--font-mono); font-size: 11px; font-weight: 500;
-      letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted);
-      margin-bottom: 18px;
-    }
-    .eyebrow-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--accent); }
-    h1 {
-      font-size: clamp(2.5rem, 5.2vw, 4rem);
-      font-weight: 500; line-height: 0.98; letter-spacing: -0.04em;
-      color: var(--text-primary);
-    }
-    h1 .muted { color: var(--text-muted); }
-    .hero-aside { display: flex; flex-direction: column; gap: 20px; padding-bottom: 6px; }
-    .hero-lead { font-size: 15px; line-height: 1.55; color: var(--text-secondary); max-width: 380px; }
-    .cta-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-
-    /* Telemetry rail */
-    .telemetry-rail {
-      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-      border-top: 1px solid var(--border-l);
-      border-bottom: 1px solid var(--border-l);
-      margin-bottom: 24px;
-    }
-    .tel-cell {
-      padding: 16px 20px 16px 0; border-right: 1px solid var(--border-l);
-      margin-right: 20px;
-    }
-    .tel-cell:last-child { border-right: 0; margin-right: 0; }
-    .tel-lbl { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
-    .tel-val { font-family: var(--font-mono); font-size: 20px; font-weight: 500; letter-spacing: -0.02em; color: var(--text-primary); margin-top: 4px; font-variant-numeric: tabular-nums; }
-
-    /* Concentric interactive Canvas2D centerpiece (20px outer / 8px pad / 12px inner) */
-    .stage-bezel {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-l);
-      border-radius: 20px;
-      padding: 8px;
-      box-shadow: var(--shadow-bezel);
-    }
-    .stage-inner {
-      position: relative;
-      background: #0d1214;
-      border-radius: 12px;
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
       overflow: hidden;
-      height: 360px;
-      border: 1px solid rgba(17, 22, 24, 0.14);
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
     }
-    #telemetryCanvas { display: block; width: 100%; height: 100%; }
-    .stage-caption {
-      position: absolute; left: 20px; right: 20px; bottom: 16px;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+
+    .container {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Floating Single-Shell Pill Nav (N1, 52px) */
+    .nav-wrap {
+      position: fixed;
+      top: 16px;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      padding: 0 16px;
       pointer-events: none;
     }
-    .stage-tag {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 6px 10px; border-radius: 999px;
-      background: rgba(14, 17, 19, 0.78);
-      border: 1px solid rgba(241, 243, 242, 0.14);
-      color: var(--p-fog);
-      font-family: var(--font-mono); font-size: 11px; font-variant-numeric: tabular-nums;
-      backdrop-filter: blur(8px);
-    }
-    .stage-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--p-teal-light); }
 
-    /* Act II: Dark Polarity Flip + Static 96x96 Micro-Grain + Expanding Specimen */
-    .act-two {
-      background-color: var(--p-graphite);
-      background-image: var(--surface-grain);
-      background-repeat: repeat;
-      background-size: 96px 96px;
-      color: var(--p-fog);
-      padding: 96px 0;
+    .pill-nav {
+      pointer-events: auto;
       position: relative;
+      max-width: 820px;
+      height: 52px;
+      margin: 0 auto;
+      padding: 0 6px 0 16px;
+      border-radius: 999px;
+      background: rgba(14, 17, 22, 0.80);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(243, 244, 246, 0.14);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      overflow: hidden;
     }
-    .act-head {
-      display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap;
-      padding-bottom: 24px; margin-bottom: 32px;
-      border-bottom: 1px solid var(--border-d);
-      position: relative;
-    }
-    .act-head::before, .act-head::after {
-      content: "+"; position: absolute; bottom: -10px;
-      font-family: var(--font-mono); font-size: 12px; color: rgba(241, 243, 242, 0.36); line-height: 1;
-    }
-    .act-head::before { left: -4px; }
-    .act-head::after { right: -4px; }
-    .act-head h2 {
-      font-size: clamp(1.75rem, 3vw, 2.5rem); font-weight: 500;
-      line-height: 1.08; letter-spacing: -0.03em; max-width: 560px; color: var(--p-fog);
-    }
-    .act-head p { font-size: 14px; color: rgba(241, 243, 242, 0.72); max-width: 340px; }
 
-    /* Expanding 3-Panel Horizontal Accordion (0px CLS) */
-    .acc-shell {
-      display: grid;
-      grid-template-columns: minmax(0, 1.85fr) minmax(0, 0.62fr) minmax(0, 0.62fr);
+    .nav-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      text-decoration: none;
+      color: var(--dark-ink);
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      min-height: 44px;
+      white-space: nowrap;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--dark-muted);
+      font-size: 13px;
+      font-weight: 500;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      transition: color 0s;
+      white-space: nowrap;
+    }
+
+    .nav-links a:hover { color: var(--dark-ink); }
+
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 999px;
+      background: var(--light-bg);
+      color: var(--light-ink);
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 180ms var(--ease-out), transform 120ms var(--ease-out);
+    }
+
+    .nav-cta:hover { background: #FFFFFF; }
+    .nav-cta:active { transform: scale(0.97); }
+
+    .nav-progress {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 0;
+      height: 1px;
+      background: var(--copper);
+      transform-origin: 0 50%;
+      transform: scaleX(0);
+      opacity: 0.9;
+    }
+
+    /* Act I: Atmospheric Cinema Hero + Peeking SaaS Console */
+    .act-hero {
+      position: relative;
+      padding: 132px 0 88px;
+      background: var(--dark-bg);
+      overflow: hidden;
+    }
+
+    .hero-backdrop {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 45%;
+      opacity: 0.62;
+      pointer-events: none;
+    }
+
+    .hero-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(9, 11, 14, 0.72) 0%, rgba(9, 11, 14, 0.28) 38%, rgba(9, 11, 14, 0.88) 78%, var(--dark-bg) 100%);
+      pointer-events: none;
+    }
+
+    .hero-inner { position: relative; z-index: 2; }
+
+    .hero-copy {
+      max-width: 780px;
+      margin: 0 auto 48px;
+      text-align: center;
+      min-height: 250px;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(243, 244, 246, 0.16);
+      background: rgba(14, 17, 22, 0.68);
+      color: var(--dark-ink);
+      margin-bottom: 24px;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--copper);
+      display: inline-block;
+    }
+
+    .status-dot--ok { background: var(--ok); }
+
+    h1 {
+      margin: 0 0 20px;
+      font-family: var(--font-sans);
+      font-size: clamp(44px, 5.8vw, 76px);
+      font-weight: 500;
+      line-height: 0.99;
+      letter-spacing: -0.04em;
+      color: var(--dark-ink);
+      text-wrap: balance;
+    }
+
+    h1 em {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+    }
+
+    .split-unit {
+      transform: translateY(100%);
+      opacity: 0;
+      transition: transform 640ms var(--ease-out), opacity 480ms var(--ease-out);
+    }
+
+    h1.is-ready .split-unit {
+      transform: translateY(0%);
+      opacity: 1;
+    }
+
+    .hero-sub {
+      margin: 0 auto 28px;
+      max-width: 520px;
+      font-size: 16px;
+      line-height: 1.6;
+      color: #C7CCD4;
+      text-wrap: pretty;
+    }
+
+    .hero-actions {
+      display: flex;
+      justify-content: center;
+      align-items: center;
       gap: 12px;
-      min-height: 416px;
-      transition: grid-template-columns 380ms cubic-bezier(0.22, 1, 0.36, 1);
+      flex-wrap: wrap;
     }
-    .acc-shell[data-active="0"] { grid-template-columns: minmax(0, 2.2fr) minmax(0, 0.45fr) minmax(0, 0.45fr); }
-    .acc-shell[data-active="1"] { grid-template-columns: minmax(0, 0.45fr) minmax(0, 2.2fr) minmax(0, 0.45fr); }
-    .acc-shell[data-active="2"] { grid-template-columns: minmax(0, 0.45fr) minmax(0, 0.45fr) minmax(0, 2.2fr); }
 
-    .acc-panel {
-      background: var(--p-graphite-2);
-      border: 1px solid var(--border-d);
+    .btn-light {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 20px;
+      border-radius: 999px;
+      border: 1px solid var(--light-bg);
+      background: var(--light-bg);
+      color: var(--light-ink);
+      font-size: 14px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color 180ms var(--ease-out), transform 120ms var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .btn-light:hover { background: #FFFFFF; }
+    .btn-light:active { transform: scale(0.97); }
+
+    .btn-ghost-dark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(243, 244, 246, 0.24);
+      background: rgba(14, 17, 22, 0.56);
+      color: var(--dark-ink);
+      font-size: 14px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      transition: border-color 180ms var(--ease-out), transform 120ms var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .btn-ghost-dark:hover { border-color: rgba(243, 244, 246, 0.52); }
+    .btn-ghost-dark:active { transform: scale(0.97); }
+
+    /* Peeking Live SaaS Console (H2 + D2 + D3) */
+    .console-shell {
+      max-width: 1080px;
+      margin: 0 auto;
+      background: rgba(14, 17, 22, 0.94);
+      border: 1px solid rgba(243, 244, 246, 0.14);
+      border-radius: 16px;
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .console-bar {
+      min-height: 48px;
+      padding: 6px 16px;
+      border-bottom: 1px solid var(--dark-line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .console-tabs { display: flex; align-items: center; gap: 4px; }
+
+    .console-tab {
+      min-height: 44px;
+      padding: 0 12px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--dark-muted);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color 0s, border-color 0s;
+      white-space: nowrap;
+    }
+
+    .console-tab:hover { color: var(--dark-ink); }
+    .console-tab[aria-selected="true"] {
+      color: var(--dark-ink);
+      border-bottom-color: var(--copper);
+    }
+
+    .console-meta { display: flex; align-items: center; gap: 12px; color: var(--dark-muted); }
+
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border: 1px solid var(--dark-line-strong);
+      border-radius: 4px;
+      background: var(--dark-elevated);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--dark-ink);
+    }
+
+    .console-body {
+      padding: 20px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+      gap: 16px;
+    }
+
+    .kpi-row {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-card {
+      background: var(--dark-elevated);
+      border: 1px solid var(--dark-line);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .kpi-label { color: var(--dark-muted); }
+
+    .kpi-val-row {
+      margin-top: 8px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kpi-val {
+      font-size: 28px;
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      color: var(--dark-ink);
+    }
+
+    .kpi-delta { font-family: var(--font-mono); font-size: 11px; color: var(--ok); }
+
+    .chart-panel {
+      background: var(--dark-elevated);
+      border: 1px solid var(--dark-line);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 196px;
+    }
+
+    .chart-bars {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 8px;
+      align-items: end;
+      height: 116px;
+    }
+
+    .bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      height: 100%;
+      justify-content: flex-end;
+    }
+
+    .bar-fill {
+      width: 100%;
+      border-radius: 4px 4px 2px 2px;
+      background: #222731;
+      transition: height 280ms var(--ease-out), background-color 180ms var(--ease-out);
+    }
+
+    .bar-fill.is-peak { background: var(--copper); }
+
+    .bar-tick { font-family: var(--font-mono); font-size: 10px; color: var(--dark-muted); }
+
+    .wave-panel {
+      background: var(--dark-elevated);
+      border: 1px solid var(--dark-line);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .wave-wrap {
+      position: relative;
+      height: 124px;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #0B0E12;
+      border: 1px solid var(--dark-line);
+    }
+
+    #telemetryWave { width: 100%; height: 100%; display: block; }
+
+    /* Act II: Polarity Flip to Cool Quarry Stone */
+    .act-light {
+      background: var(--light-bg);
+      color: var(--light-ink);
+      padding: 96px 0;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 24px;
+      margin-bottom: 40px;
+      flex-wrap: wrap;
+    }
+
+    .light-mono { color: var(--light-muted); }
+
+    h2 {
+      margin: 10px 0 0;
+      font-family: var(--font-sans);
+      font-size: clamp(32px, 3.8vw, 48px);
+      font-weight: 500;
+      line-height: 1.04;
+      letter-spacing: -0.035em;
+      text-wrap: balance;
+    }
+
+    h2 em {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 400;
+      letter-spacing: -0.015em;
+    }
+
+    h3 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+
+    /* FW1: Interactive Matrix + Overlapping Detail Card */
+    .fw-shell {
+      background: #0D0F13;
+      border-radius: 16px;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .fw-matrix {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border: 1px solid #22262E;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .fw-cell {
+      min-height: 92px;
+      padding: 16px;
+      border: 0;
+      border-right: 1px solid #22262E;
+      border-bottom: 1px solid #22262E;
+      background: transparent;
+      color: var(--dark-muted);
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: background-color 0s, color 0s;
+    }
+
+    .fw-cell:nth-child(2n) { border-right: 0; }
+    .fw-cell:nth-last-child(-n+2) { border-bottom: 0; }
+    .fw-cell:hover { color: var(--dark-ink); }
+    .fw-cell[aria-selected="true"] {
+      background: var(--light-bg);
+      color: var(--light-ink);
+    }
+
+    .fw-cell-title {
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .fw-detail {
+      background: var(--light-white);
+      color: var(--light-ink);
+      border-radius: 10px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+      min-height: 276px;
+    }
+
+    .fw-detail p {
+      margin: 8px 0 0;
+      font-size: 15px;
+      color: var(--light-muted);
+      line-height: 1.6;
+      max-width: 480px;
+    }
+
+    .fw-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      padding-top: 18px;
+      border-top: 1px solid var(--light-line);
+    }
+
+    .fw-metric-val {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--light-ink);
+    }
+
+    /* Editorial Plate */
+    .atelier-split {
+      margin-top: 88px;
+      display: grid;
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+      gap: 48px;
+      align-items: center;
+    }
+
+    .manifesto {
+      margin: 16px 0 24px;
+      font-size: clamp(22px, 2.4vw, 28px);
+      line-height: 1.28;
+      letter-spacing: -0.025em;
+      color: var(--light-muted);
+    }
+
+    .manifesto strong { color: var(--light-ink); font-weight: 500; }
+
+    .plane-frame {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--light-line);
+      background: var(--light-surface);
+      aspect-ratio: 16 / 10;
+    }
+
+    .plane-frame img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Act III: Return to Midnight Slate + Static 96x96 Surface Grain */
+    .act-dark {
+      background-color: var(--dark-bg);
+      background-image: var(--surface-grain);
+      background-size: 96px 96px;
+      color: var(--dark-ink);
+      padding: 96px 0 0;
+    }
+
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      border: 1px solid var(--dark-line);
       border-radius: 16px;
       overflow: hidden;
-      display: flex; flex-direction: column;
+      background: var(--dark-surface);
+    }
+
+    .bento-cell {
+      padding: 28px;
+      border-right: 1px solid var(--dark-line);
+      border-bottom: 1px solid var(--dark-line);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      min-height: 208px;
+    }
+
+    .bento-cell--wide { grid-column: span 3; }
+    .bento-cell--third { grid-column: span 2; }
+    .bento-cell--hero-edge {
+      background: linear-gradient(180deg, rgba(217, 107, 39, 0.14) 0%, rgba(14, 17, 22, 0) 48%), var(--dark-surface);
+    }
+
+    .bento-cell--wide:nth-child(2) { border-right: 0; }
+    .bento-cell--third:last-child { border-right: 0; }
+    .bento-cell--third { border-bottom: 0; }
+
+    .bento-stat {
+      font-size: clamp(36px, 4vw, 52px);
+      font-weight: 500;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      color: var(--dark-ink);
+    }
+
+    .bento-copy {
+      margin: 6px 0 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--dark-muted);
+      max-width: 360px;
+    }
+
+    .chord-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* T2 + Inertia Reel */
+    .reel-band { margin-top: 84px; }
+    .gallery-controls { display: flex; gap: 8px; }
+
+    .icon-btn-dark {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      border: 1px solid var(--dark-line-strong);
+      background: var(--dark-surface);
+      color: var(--dark-ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: border-color 180ms var(--ease-out), transform 120ms var(--ease-out);
+    }
+
+    .icon-btn-dark:hover { border-color: var(--dark-ink); }
+    .icon-btn-dark:active { transform: scale(0.96); }
+
+    .gallery-viewport { width: 100%; overflow: clip; padding: 8px 0 12px; }
+    .gallery-track { display: flex; gap: 16px; will-change: transform; }
+
+    .note-card {
+      flex: 0 0 380px;
+      background: var(--dark-surface);
+      border: 1px solid var(--dark-line);
+      border-radius: 12px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+      user-select: none;
+    }
+
+    .note-quote {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--dark-muted);
+    }
+
+    .note-quote strong { color: var(--dark-ink); font-weight: 500; }
+
+    /* Unified Scenic Pre-Footer CTA + Monumental F1/F4 Footer */
+    .scenic-footer {
+      position: relative;
+      margin-top: 96px;
+      overflow: hidden;
+      border-top: 1px solid var(--dark-line);
+    }
+
+    .footer-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center bottom;
+      opacity: 0.30;
+      pointer-events: none;
+    }
+
+    .footer-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, var(--dark-bg) 0%, rgba(9, 11, 14, 0.72) 52%, rgba(9, 11, 14, 0.94) 100%);
+      pointer-events: none;
+    }
+
+    .footer-inner { position: relative; z-index: 2; padding-top: 84px; }
+
+    .cta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 32px;
+      padding-bottom: 64px;
+      border-bottom: 1px solid var(--dark-line);
+      flex-wrap: wrap;
+    }
+
+    .access-form {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      max-width: 440px;
+      flex-wrap: wrap;
+    }
+
+    .access-form input[type="email"] {
+      flex: 1 1 240px;
       min-width: 0;
-    }
-    .acc-panel[data-expanded="true"] {
-      border-color: var(--border-d-strong);
-      background: var(--p-graphite-3);
-    }
-    .acc-trigger {
-      width: 100%; border: 0; background: transparent; color: var(--p-fog);
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 18px 20px; text-align: left; cursor: pointer;
+      min-height: 44px;
+      padding: 10px 14px;
       font-family: var(--font-sans);
-    }
-    .acc-trigger:hover { background: rgba(241, 243, 242, 0.04); }
-    .acc-num { font-family: var(--font-mono); font-size: 11px; color: var(--p-teal-light); letter-spacing: 0.04em; }
-    .acc-title { font-size: 16px; font-weight: 500; letter-spacing: -0.015em; margin-top: 2px; }
-    .acc-body {
-      padding: 0 20px 20px;
-      display: flex; flex-direction: column; gap: 16px;
-      flex: 1;
-    }
-    .acc-panel[data-expanded="false"] .acc-body { display: none; }
-    .acc-panel[data-expanded="false"] .acc-trigger {
-      flex-direction: column; align-items: flex-start; justify-content: space-between; height: 100%;
-    }
-    .acc-desc { font-size: 14px; color: rgba(241, 243, 242, 0.74); max-width: 520px; line-height: 1.55; }
-    .acc-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-
-    /* Constant-weight segmented control (dark) */
-    .seg-d {
-      display: inline-flex; align-items: center; padding: 3px; border-radius: 10px;
-      background: rgba(14, 17, 19, 0.85); border: 1px solid var(--border-d); gap: 2px;
-    }
-    .seg-d button {
-      height: 30px; min-width: 44px; padding: 0 10px; border: 0; border-radius: 7px;
-      background: transparent; color: rgba(241, 243, 242, 0.68);
-      font-family: var(--font-mono); font-size: 11px; font-weight: 500; cursor: pointer;
-    }
-    .seg-d button[aria-pressed="true"] { background: var(--p-teal-light); color: #0b1112; }
-
-    /* Zero-zebra dark hairline table */
-    .t-wrap { overflow-x: auto; border: 1px solid var(--border-d); border-radius: 12px; background: var(--p-graphite); }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums lining-nums; }
-    thead th {
-      text-align: left; padding: 12px 16px; font-family: var(--font-mono); font-size: 11px;
-      font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase;
-      color: rgba(241, 243, 242, 0.62); border-bottom: 1px solid var(--border-d); white-space: nowrap;
-    }
-    th.r, td.r { text-align: right; }
-    tbody tr { border-bottom: 1px solid var(--border-d); }
-    tbody tr:last-child { border-bottom: 0; }
-    @media (hover: hover) { tbody tr:hover { background: rgba(241, 243, 242, 0.04); } }
-    tbody td { padding: 12px 16px; color: var(--p-fog); white-space: nowrap; }
-    .sub-id { display: block; font-family: var(--font-mono); font-size: 11px; color: rgba(241, 243, 242, 0.58); margin-top: 2px; }
-    .pill-d { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; }
-    .pill-d--ok { background: rgba(54, 194, 159, 0.16); color: #7ae5c8; }
-    .pill-d--warn { background: var(--p-amber-bg-d); color: var(--p-amber-d); }
-
-    /* Compact stage cards for Match / Settle panels */
-    .spec-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .spec-box { padding: 16px; border: 1px solid var(--border-d); border-radius: 12px; background: var(--p-graphite); }
-    .spec-lbl { font-family: var(--font-mono); font-size: 11px; color: rgba(241, 243, 242, 0.62); text-transform: uppercase; letter-spacing: 0.04em; }
-    .spec-val { font-family: var(--font-mono); font-size: 22px; font-weight: 500; color: var(--p-fog); margin-top: 6px; font-variant-numeric: tabular-nums; }
-    .spec-note { font-size: 12px; color: rgba(241, 243, 242, 0.66); margin-top: 4px; }
-
-    /* Act III: Sibling-Dimming Architectural Index (Light) */
-    .act-three { padding: 96px 0; border-bottom: 1px solid var(--border-l); position: relative; }
-    .idx-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 32px; flex-wrap: wrap; }
-    .idx-head h2 { font-size: clamp(1.75rem, 2.8vw, 2.25rem); font-weight: 500; letter-spacing: -0.025em; line-height: 1.1; }
-    .idx-head p { font-size: 14px; color: var(--text-secondary); max-width: 360px; }
-
-    .index-list { border-top: 1px solid var(--border-l); }
-    .index-row {
-      display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr) minmax(0, 0.6fr) minmax(0, 0.6fr);
-      gap: 16px; align-items: center; padding: 22px 0;
-      border-bottom: 1px solid var(--border-l);
-      text-decoration: none; color: inherit;
-      transition: opacity 260ms ease;
-    }
-    .index-row__title {
-      font-size: 20px; font-weight: 500; letter-spacing: -0.02em;
-      transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .index-row__meta { font-family: var(--font-mono); font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-    .index-row__num { font-family: var(--font-mono); font-size: 14px; font-weight: 500; text-align: right; color: var(--text-primary); font-variant-numeric: tabular-nums; }
-    @media (hover: hover) and (pointer: fine) {
-      .index-list:hover .index-row:not(:hover) { opacity: 0.28; }
-      .index-row:hover .index-row__title { transform: translate3d(12px, 0, 0); }
+      font-size: 16px;
+      color: var(--dark-ink);
+      background: rgba(14, 17, 22, 0.88);
+      border: 1px solid var(--dark-line-strong);
+      border-radius: 999px;
     }
 
-    /* Damped floating preview card beside native OS cursor */
-    .cursor-preview {
-      position: fixed; top: 0; left: 0; z-index: var(--z-preview);
-      width: 248px; padding: 14px 16px; border-radius: 12px;
-      background: var(--p-graphite); color: var(--p-fog);
-      border: 1px solid var(--border-d-strong);
-      box-shadow: var(--shadow-preview);
-      pointer-events: none; opacity: 0;
-      transform: translate3d(-999px, -999px, 0);
-      transition: opacity 180ms ease;
-    }
-    .cursor-preview.is-visible { opacity: 1; }
-    .cp-code { font-family: var(--font-mono); font-size: 11px; color: var(--p-teal-light); letter-spacing: 0.06em; }
-    .cp-main { font-family: var(--font-mono); font-size: 22px; font-weight: 500; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
-    .cp-sub { font-size: 12px; color: rgba(241, 243, 242, 0.72); }
+    .access-status { width: 100%; margin: 0; min-height: 20px; font-size: 13px; color: var(--ok); }
 
-    /* Baymard single-column request band */
-    .form-band { padding: 88px 0; }
-    .form-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 56px; align-items: start; }
-    .form-copy h2 { font-size: clamp(1.75rem, 2.8vw, 2.25rem); font-weight: 500; letter-spacing: -0.025em; line-height: 1.12; margin-bottom: 12px; }
-    .form-copy p { font-size: 15px; color: var(--text-secondary); max-width: 460px; }
-    .form-card {
-      background: var(--bg-elevated); border: 1px solid var(--border-l);
-      border-radius: 16px; padding: 28px; box-shadow: var(--shadow-bezel);
-    }
-    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; }
-    .field label { font-size: 13px; font-weight: 500; color: var(--text-primary); }
-    .field .opt { font-weight: 400; color: var(--text-muted); }
-    .field input {
-      height: 44px; padding: 0 12px; border-radius: 8px;
-      border: 1px solid var(--border-l-strong); background: var(--bg-canvas);
-      color: var(--text-primary); font-family: var(--font-sans); font-size: 16px;
-    }
-    .field input[aria-invalid="true"] { border-color: #b42318; }
-    .field-error { font-size: 12px; color: #b42318; min-height: 16px; }
-    .form-status { margin-top: 10px; font-size: 13px; color: var(--accent); min-height: 18px; }
-
-    /* Monumental Dark Footer with seamless canvas edge-melt */
-    .monument-footer {
-      position: relative; overflow: hidden;
-      background-color: var(--p-graphite);
-      background-image: var(--surface-grain);
-      background-repeat: repeat;
-      background-size: 96px 96px;
-      color: var(--p-fog);
-      padding: 64px 0 0;
-    }
-    .foot-grid {
-      position: relative; z-index: 2;
-      display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 0.7fr)); gap: 32px;
-      padding: 32px 0 40px;
-      border-top: 1px solid var(--border-d);
-      border-bottom: 1px solid var(--border-d);
-    }
-    .foot-desc { font-size: 13px; color: rgba(241, 243, 242, 0.72); max-width: 280px; margin-top: 12px; line-height: 1.55; }
-    .foot-col h3 { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(241, 243, 242, 0.58); margin-bottom: 10px; }
-    .foot-col a {
-      display: flex; align-items: center; min-height: 44px;
-      color: rgba(241, 243, 242, 0.86); text-decoration: none; font-size: 13px;
-    }
-    @media (hover: hover) { .foot-col a:hover { color: var(--p-teal-light); } }
-    .foot-legal {
-      position: relative; z-index: 2;
-      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
-      padding: 18px 0 12px;
-      font-family: var(--font-mono); font-size: 11px; color: rgba(241, 243, 242, 0.58);
-    }
-    .footer-horizon {
-      position: relative; height: 220px; margin-top: -16px; overflow: hidden;
-    }
-    #footerCanvas {
-      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 32%);
-      mask-image: linear-gradient(to bottom, transparent 0%, #000 32%);
-    }
-    .footer-wordmark {
-      position: relative; z-index: 2;
-      font-size: clamp(3.8rem, 14.5vw, 13rem);
-      font-weight: 500; line-height: 0.80; letter-spacing: -0.05em;
-      color: rgba(241, 243, 242, 0.92);
-      padding-top: 56px; white-space: nowrap; user-select: none;
+    .footer-dir {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 0.7fr));
+      gap: 32px;
+      padding: 48px 0;
     }
 
-    @media (max-width: 900px) {
-      .hero-top, .form-grid, .foot-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
-      .telemetry-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .tel-cell { border-right: 0; margin-right: 0; border-bottom: 1px solid var(--border-l); }
-      .tel-cell:nth-last-child(-n+2) { border-bottom: 0; }
-      .acc-shell, .acc-shell[data-active] { grid-template-columns: minmax(0, 1fr) !important; min-height: 0; }
-      .acc-panel[data-expanded="false"] .acc-trigger { flex-direction: row; align-items: center; }
-      .spec-grid { grid-template-columns: minmax(0, 1fr); }
-      .index-row { grid-template-columns: minmax(0, 1fr) auto; }
-      .index-row__meta { display: none; }
-      .cursor-preview { display: none; }
+    .footer-col-list {
+      list-style: none;
+      margin: 12px 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
     }
-    @media (max-width: 640px) {
-      .wrap { padding: 0 16px; }
-      .dock-links { display: none; }
-      .dock { height: 50px; width: 100%; max-width: 358px; justify-content: space-between; }
-      .dock-brand, .dock-cta { min-height: 44px; }
-      .act-one { padding: 92px 0 56px; }
-      .act-two, .act-three, .form-band { padding: 64px 0; }
-      .stage-inner { height: 240px; }
-      .btn { min-height: 44px; }
-      .seg-d button { min-height: 44px; }
-      .footer-horizon { height: 140px; }
-      .footer-wordmark { padding-top: 48px; }
+
+    .footer-col-list a {
+      color: var(--dark-muted);
+      text-decoration: none;
+      font-size: 14px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      transition: color 0s;
     }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-        scroll-behavior: auto !important;
+
+    .footer-col-list a:hover { color: var(--dark-ink); }
+
+    .footer-baseline {
+      padding: 20px 0 8px;
+      border-top: 1px solid var(--dark-line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      color: var(--dark-muted);
+    }
+
+    .status-pill { display: inline-flex; align-items: center; gap: 8px; color: var(--dark-ink); }
+
+    .monument-wordmark {
+      margin: 18px 0 -0.14em;
+      text-align: center;
+      font-family: var(--font-sans);
+      font-size: clamp(4.2rem, 17vw, 14.5rem);
+      font-weight: 600;
+      line-height: 0.80;
+      letter-spacing: -0.055em;
+      background: linear-gradient(180deg, rgba(243, 244, 246, 0.22) 0%, rgba(243, 244, 246, 0.02) 100%);
+      -webkit-background-clip: text;
+      color: transparent;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    @media (max-width: 960px) {
+      .console-body, .fw-shell, .atelier-split, .footer-dir {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
       }
+      .bento-cell--wide, .bento-cell--third {
+        grid-column: span 6;
+        border-right: 0;
+        border-bottom: 1px solid var(--dark-line);
+      }
+      .bento-cell--third:last-child { border-bottom: 0; }
+      .kpi-row { grid-template-columns: minmax(0, 1fr); }
+      .fw-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+      .act-light { padding: 64px 0; }
+      .act-dark { padding-top: 64px; }
+      .note-card { flex: 0 0 296px; }
+    }
+
+    @media (max-width: 640px) {
+      .nav-links { display: none; }
+      .act-hero { padding: 104px 0 56px; }
+      .hero-copy { min-height: 0; margin-bottom: 32px; }
+      .fw-matrix { grid-template-columns: minmax(0, 1fr); }
+      .fw-cell { border-right: 0; border-bottom: 1px solid #22262E !important; min-height: 68px; }
+      .fw-cell:last-child { border-bottom: 0 !important; }
+      .console-meta { display: none; }
+      .chart-bars { gap: 4px; }
+      .bar-tick { font-size: 9px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .split-unit { transform: none !important; opacity: 1 !important; transition: none !important; }
+      .nav-cta, .btn-light, .btn-ghost-dark, .icon-btn-dark, .bar-fill { transition: none !important; }
     }
   </style>
 </head>
 <body>
-  <div class="dock-wrap">
-    <nav class="dock" aria-label="Primary">
-      <a class="dock-brand" href="#top">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <rect x="2" y="2" width="12" height="3" rx="0.75" fill="currentColor"/>
-          <rect x="2" y="6.5" width="8" height="3" rx="0.75" fill="currentColor" opacity="0.6"/>
-          <rect x="2" y="11" width="12" height="2" rx="0.75" fill="#0f6b54"/>
+  <div class="nav-wrap">
+    <nav class="pill-nav" aria-label="Primary">
+      <a class="nav-brand" href="#top" aria-label="Kestrel home">
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M3 16L10 3l7 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+          <circle cx="10" cy="14" r="2" fill="#D96B27" />
         </svg>
-        Ledgerline
+        <span>Kestrel</span>
       </a>
-      <div class="dock-links">
-        <a href="#specimen">Specimen</a>
-        <a href="#corridors">Corridors</a>
+      <div class="nav-links">
+        <a href="#engine">Engine</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#telemetry">Telemetry</a>
         <a href="#access">Access</a>
       </div>
-      <a class="dock-cta" href="#access">Request access</a>
+      <a class="nav-cta" href="#access">Request access</a>
+      <div class="nav-progress" id="navProgress" aria-hidden="true"></div>
     </nav>
   </div>
 
   <main id="top">
-    <!-- ACT I: OPENING FRAME -->
-    <section class="act-one">
-      <div class="wrap">
-        <div class="hero-top">
-          <div>
-            <div class="eyebrow"><span class="eyebrow-dot"></span>Treasury reconciliation</div>
-            <h1>
-              <span class="line-mask"><span style="--i:0">Reconcile global</span></span>
-              <span class="line-mask"><span style="--i:1">payouts <span class="muted">in one ledger</span></span></span>
-            </h1>
+    <section class="act-hero">
+      <img class="hero-backdrop" src="./assets/hero-horizon.jpg" width="1600" height="900" alt="" aria-hidden="true" />
+      <div class="hero-scrim" aria-hidden="true"></div>
+
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <div class="hero-eyebrow">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span class="mono">Engine v2.4 · 60fps Frame Budgets</span>
           </div>
-          <div class="hero-aside">
-            <p class="hero-lead">Deterministic matching for bank feeds, PSP exports, and multi-currency FX settlements before close.</p>
-            <div class="cta-row">
-              <a class="btn btn-primary" href="#access">
-                Request sandbox
-                <svg class="arrow-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
-              </a>
-              <a class="btn btn-secondary" href="#specimen">Inspect specimen</a>
+          <h1 id="heroTitle">Spatial telemetry built to <em>hold 60fps.</em></h1>
+          <p class="hero-sub">
+            Catch shader stalls, layout shifts, and mobile overflow before merge with deterministic frame replays across every pull request.
+          </p>
+          <div class="hero-actions">
+            <a class="btn-light" href="#access">
+              <span>Start free trial</span>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" />
+              </svg>
+            </a>
+            <a class="btn-ghost-dark" href="#engine">Inspect live console</a>
+          </div>
+        </div>
+
+        <div class="console-shell" id="engine">
+          <div class="console-bar">
+            <div class="console-tabs" role="tablist" aria-label="Telemetry views">
+              <button class="console-tab" role="tab" type="button" data-view="frame" aria-selected="true">Frame Budget</button>
+              <button class="console-tab" role="tab" type="button" data-view="shader" aria-selected="false">Shader Passes</button>
+              <button class="console-tab" role="tab" type="button" data-view="edge" aria-selected="false">Edge Diffs</button>
+            </div>
+            <div class="console-meta">
+              <span class="mono">kestrel / main</span>
+              <span class="kbd">Cmd K</span>
             </div>
           </div>
-        </div>
 
-        <div class="telemetry-rail">
-          <div class="tel-cell"><div class="tel-lbl">Auto-matched</div><div class="tel-val">99.4%</div></div>
-          <div class="tel-cell"><div class="tel-lbl">Median settle check</div><div class="tel-val">118 ms</div></div>
-          <div class="tel-cell"><div class="tel-lbl">Active corridors</div><div class="tel-val">14 pairs</div></div>
-          <div class="tel-cell"><div class="tel-lbl">Audit export</div><div class="tel-val">CAMT.053</div></div>
-        </div>
-
-        <div class="stage-bezel">
-          <div class="stage-inner">
-            <canvas id="telemetryCanvas" aria-label="Live ordered-dither multi-corridor settlement telemetry visualization"></canvas>
-            <div class="stage-caption">
-              <span class="stage-tag"><span class="stage-dot"></span>LIVE ENGINE &middot; 4x4 BAYER FIELD</span>
-              <span class="stage-tag">24H CLEARED &middot; $2,999,885</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ACT II: DARK POLARITY FLIP & INTERACTIVE 3-PANEL SPECIMEN -->
-    <section class="act-two on-dark" id="specimen">
-      <div class="wrap">
-        <div class="act-head">
-          <h2>Three deterministic stages from bank file to signed close</h2>
-          <p>Switch panels to inspect live ingestion, rule matching, and audit-ready settlement exports with zero layout shift.</p>
-        </div>
-
-        <div class="acc-shell" id="accShell" data-active="0">
-          <!-- Panel 0: Ingest -->
-          <article class="acc-panel" data-panel="0" data-expanded="true">
-            <button type="button" class="acc-trigger" aria-expanded="true" data-acc-btn="0">
-              <div>
-                <div class="acc-num">STAGE A</div>
-                <div class="acc-title">Settlement queue</div>
-              </div>
-              <span class="mono" style="font-size:11px; color:rgba(241,243,242,0.56);">4 batches</span>
-            </button>
-            <div class="acc-body">
-              <div class="acc-bar">
-                <p class="acc-desc">Normalize CSV, CAMT.053, and PSP payout webhooks into one timestamped audit ledger.</p>
-                <div class="seg-d" role="group" aria-label="Filter by currency">
-                  <button type="button" data-cur="ALL" aria-pressed="true">All</button>
-                  <button type="button" data-cur="USD" aria-pressed="false">USD</button>
-                  <button type="button" data-cur="EUR" aria-pressed="false">EUR</button>
-                  <button type="button" data-cur="GBP" aria-pressed="false">GBP</button>
+          <div class="console-body">
+            <div class="kpi-row">
+              <div class="kpi-card">
+                <span class="mono kpi-label" id="kpiLabel0">Median Frame Rate</span>
+                <div class="kpi-val-row">
+                  <span class="kpi-val" id="kpiVal0">59.9 fps</span>
+                  <span class="kpi-delta" id="kpiDelta0">+1.4 fps</span>
                 </div>
               </div>
-              <div class="t-wrap">
-                <table>
-                  <thead>
-                    <tr><th>Batch</th><th class="r">Amount</th><th class="r">FX rate</th><th class="r">Status</th></tr>
-                  </thead>
-                  <tbody id="ledgerRows">
-                    <tr data-cur="USD"><td>Northstar Payroll<span class="sub-id">STL-4091 &middot; USD/EUR</span></td><td class="r">$1,482,910</td><td class="r">0.9184</td><td class="r"><span class="pill-d pill-d--ok">Matched</span></td></tr>
-                    <tr data-cur="GBP"><td>Harbor Clearing<span class="sub-id">STL-4092 &middot; GBP/USD</span></td><td class="r">$892,104</td><td class="r">1.2712</td><td class="r"><span class="pill-d pill-d--ok">Matched</span></td></tr>
-                    <tr data-cur="EUR"><td>Alpen Freight<span class="sub-id">STL-4093 &middot; EUR/CHF</span></td><td class="r">$410,551</td><td class="r">0.9410</td><td class="r"><span class="pill-d pill-d--warn">Review</span></td></tr>
-                    <tr data-cur="USD"><td>Mercer Vendor Run<span class="sub-id">STL-4094 &middot; USD/USD</span></td><td class="r">$214,320</td><td class="r">1.0000</td><td class="r"><span class="pill-d pill-d--ok">Matched</span></td></tr>
-                  </tbody>
-                </table>
+              <div class="kpi-card">
+                <span class="mono kpi-label" id="kpiLabel1">Scroll Layout Shift</span>
+                <div class="kpi-val-row">
+                  <span class="kpi-val" id="kpiVal1">0.002</span>
+                  <span class="kpi-delta" id="kpiDelta1">Pass</span>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <span class="mono kpi-label" id="kpiLabel2">P95 Frame Time</span>
+                <div class="kpi-val-row">
+                  <span class="kpi-val" id="kpiVal2">14.2 ms</span>
+                  <span class="kpi-delta" id="kpiDelta2">-3.1 ms</span>
+                </div>
               </div>
             </div>
-          </article>
 
-          <!-- Panel 1: Match -->
-          <article class="acc-panel" data-panel="1" data-expanded="false">
-            <button type="button" class="acc-trigger" aria-expanded="false" data-acc-btn="1">
-              <div>
-                <div class="acc-num">STAGE B</div>
-                <div class="acc-title">Rule matcher</div>
+            <div class="chart-panel">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+                <span class="mono" style="color:var(--dark-muted);" id="chartTitle">Render Time by Commit (ms)</span>
+                <span class="mono" style="color:var(--copper);" id="chartPeak">Peak: c8f1 · 14.2 ms</span>
               </div>
-              <span class="mono" style="font-size:11px; color:rgba(241,243,242,0.56);">99.4%</span>
-            </button>
-            <div class="acc-body">
-              <p class="acc-desc">Pair bank debits against payout batches using reference IDs, fee tolerances, and locked spot rates without opaque heuristics.</p>
-              <div class="spec-grid">
-                <div class="spec-box"><div class="spec-lbl">Exact reference hit</div><div class="spec-val">94.8%</div><div class="spec-note">Deterministic ID match</div></div>
-                <div class="spec-box"><div class="spec-lbl">FX tolerance window</div><div class="spec-val">4.6%</div><div class="spec-note">Within 0.15% spot drift</div></div>
-                <div class="spec-box"><div class="spec-lbl">Manual review queue</div><div class="spec-val">0.6%</div><div class="spec-note">Flagged with source line</div></div>
-                <div class="spec-box"><div class="spec-lbl">Replay determinism</div><div class="spec-val">100%</div><div class="spec-note">Immutable rule snapshots</div></div>
-              </div>
+              <div class="chart-bars" id="chartBars" aria-label="Single-focus commit frame-time chart"></div>
             </div>
-          </article>
 
-          <!-- Panel 2: Settle -->
-          <article class="acc-panel" data-panel="2" data-expanded="false">
-            <button type="button" class="acc-trigger" aria-expanded="false" data-acc-btn="2">
-              <div>
-                <div class="acc-num">STAGE C</div>
-                <div class="acc-title">Audit close</div>
+            <div class="wave-panel">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="mono" style="color:var(--dark-muted);">Ordered-Dither Field</span>
+                <span class="mono" style="color:var(--ok);">Live</span>
               </div>
-              <span class="mono" style="font-size:11px; color:rgba(241,243,242,0.56);">Signed</span>
-            </button>
-            <div class="acc-body">
-              <p class="acc-desc">Export locked reconciliation packets mapped directly to NetSuite, Xero, or warehouse SQL tables with SHA-256 checksums.</p>
-              <div class="spec-grid">
-                <div class="spec-box"><div class="spec-lbl">Last close packet</div><div class="spec-val">DEC-26</div><div class="spec-note">48 lines signed off</div></div>
-                <div class="spec-box"><div class="spec-lbl">Export formats</div><div class="spec-val">CSV / PDF</div><div class="spec-note">Plus JSON journal API</div></div>
-                <div class="spec-box"><div class="spec-lbl">Exception SLA</div><div class="spec-val">18 min</div><div class="spec-note">Median controller review</div></div>
-                <div class="spec-box"><div class="spec-lbl">Open discrepancies</div><div class="spec-val">1</div><div class="spec-note">STL-4093 awaiting wire slip</div></div>
+              <div class="wave-wrap">
+                <canvas id="telemetryWave" aria-label="Real-time Bayer dither frame telemetry readout"></canvas>
               </div>
             </div>
-          </article>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- ACT III: SIBLING-DIMMING CORRIDOR INDEX -->
-    <section class="act-three" id="corridors">
-      <div class="wrap">
-        <div class="idx-head">
-          <h2>Active corridor benchmarks</h2>
-          <p>Rolling 30-day accuracy across primary settlement pairs. Hover a corridor to isolate telemetry.</p>
+    <section class="act-light" id="architecture">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="mono light-mono">Architecture</span>
+            <h2>Six checks wired into <em>every commit.</em></h2>
+          </div>
+          <p style="margin:0;max-width:360px;font-size:15px;color:var(--light-muted);">
+            Select a module to inspect exact timing budgets, GPU memory ceilings, and regression thresholds.
+          </p>
         </div>
 
-        <div class="index-list" id="corridorList">
-          <a class="index-row" href="#access" data-code="USD / EUR" data-vol="$1,482,910" data-sub="99.4% matched &middot; 118 ms median">
-            <span class="index-row__title">US Dollar to Euro</span>
-            <span class="index-row__meta">USD / EUR</span>
-            <span class="index-row__meta">118 ms</span>
-            <span class="index-row__num">$1,482,910</span>
-          </a>
-          <a class="index-row" href="#access" data-code="GBP / USD" data-vol="$892,104" data-sub="98.9% matched &middot; 142 ms median">
-            <span class="index-row__title">British Pound to US Dollar</span>
-            <span class="index-row__meta">GBP / USD</span>
-            <span class="index-row__meta">142 ms</span>
-            <span class="index-row__num">$892,104</span>
-          </a>
-          <a class="index-row" href="#access" data-code="EUR / CHF" data-vol="$410,551" data-sub="99.7% matched &middot; 96 ms median">
-            <span class="index-row__title">Euro to Swiss Franc</span>
-            <span class="index-row__meta">EUR / CHF</span>
-            <span class="index-row__meta">96 ms</span>
-            <span class="index-row__num">$410,551</span>
-          </a>
-          <a class="index-row" href="#access" data-code="USD / JPY" data-vol="$214,320" data-sub="99.9% matched &middot; 104 ms median">
-            <span class="index-row__title">US Dollar to Japanese Yen</span>
-            <span class="index-row__meta">USD / JPY</span>
-            <span class="index-row__meta">104 ms</span>
-            <span class="index-row__num">$214,320</span>
-          </a>
+        <div class="fw-shell">
+          <div class="fw-matrix" role="tablist" aria-label="Engine subsystems">
+            <button class="fw-cell" role="tab" type="button" data-fw="0" aria-selected="true">
+              <span class="mono">01</span>
+              <span class="fw-cell-title">Timeline <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></span>
+            </button>
+            <button class="fw-cell" role="tab" type="button" data-fw="1" aria-selected="false">
+              <span class="mono">02</span>
+              <span class="fw-cell-title">Shaders</span>
+            </button>
+            <button class="fw-cell" role="tab" type="button" data-fw="2" aria-selected="false">
+              <span class="mono">03</span>
+              <span class="fw-cell-title">Edge Diffs</span>
+            </button>
+            <button class="fw-cell" role="tab" type="button" data-fw="3" aria-selected="false">
+              <span class="mono">04</span>
+              <span class="fw-cell-title">Telemetry</span>
+            </button>
+            <button class="fw-cell" role="tab" type="button" data-fw="4" aria-selected="false">
+              <span class="mono">05</span>
+              <span class="fw-cell-title">Replay</span>
+            </button>
+            <button class="fw-cell" role="tab" type="button" data-fw="5" aria-selected="false">
+              <span class="mono">06</span>
+              <span class="fw-cell-title">Edge Gate</span>
+            </button>
+          </div>
+
+          <div class="fw-detail" role="tabpanel">
+            <div>
+              <span class="mono light-mono" id="fwCode">01 / Timeline Capture</span>
+              <h3 id="fwTitle" style="margin-top:8px;font-size:26px;">Deterministic rAF & Scroll Sampling</h3>
+              <p id="fwBody">Records every animation frame across desktop 1440px and mobile 390px viewports without injecting synthetic scroll jitter or mutating layout styles.</p>
+            </div>
+            <div class="fw-metrics">
+              <div>
+                <div class="fw-metric-val" id="fwM0">16.6ms</div>
+                <div class="mono light-mono">Budget</div>
+              </div>
+              <div>
+                <div class="fw-metric-val" id="fwM1">0.000</div>
+                <div class="mono light-mono">Max CLS</div>
+              </div>
+              <div>
+                <div class="fw-metric-val" id="fwM2">2x DPR</div>
+                <div class="mono light-mono">Capture</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="atelier-split">
+          <div>
+            <span class="mono light-mono">Practical Honesty</span>
+            <p class="manifesto">
+              <strong>Most performance tools dump noise.</strong> Kestrel isolates the single shader pass, font swap, or sticky container that breaks rhythm and flags it with a reproducible frame.
+            </p>
+            <a class="btn-light" href="#telemetry" style="background:var(--light-ink);color:var(--light-bg);border-color:var(--light-ink);">
+              <span>Explore telemetry grid</span>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" />
+              </svg>
+            </a>
+          </div>
+
+          <div class="plane-frame">
+            <img id="atelierImg" src="./assets/atelier-light.jpg" width="1600" height="900" alt="Diagonal afternoon sunlight across honed stone and textured paper drafting surface" />
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- BAYMARD SINGLE-COLUMN SANDBOX FORM -->
-    <section class="form-band" id="access">
-      <div class="wrap form-grid">
-        <div class="form-copy">
-          <h2>Request a sandbox ledger</h2>
-          <p>Test deterministic matching rules against sample multi-currency batches in under ten minutes. No sales call required to inspect the schema.</p>
+    <section class="act-dark" id="telemetry">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="mono" style="color:var(--dark-muted);">Telemetry Grid</span>
+            <h2>Built for teams who ship <em>zero jank.</em></h2>
+          </div>
         </div>
-        <div class="form-card">
-          <form id="accessForm" novalidate>
-            <div class="field">
-              <label for="email">Work email *</label>
-              <input id="email" name="email" type="email" autocomplete="email" placeholder="finance@company.com" required aria-describedby="emailErr">
-              <span class="field-error" id="emailErr"></span>
+
+        <div class="bento-grid">
+          <article class="bento-cell bento-cell--wide bento-cell--hero-edge">
+            <span class="mono" style="color:var(--copper);">Shader Triage</span>
+            <div>
+              <div class="bento-stat">4.2x</div>
+              <p class="bento-copy">Faster isolation of expensive fragment passes and fullscreen blur overlays across Retina displays.</p>
             </div>
-            <div class="field">
-              <label for="company">Company <span class="opt">(optional)</span></label>
-              <input id="company" name="company" type="text" autocomplete="organization" placeholder="Northstar Treasury">
+          </article>
+
+          <article class="bento-cell bento-cell--wide">
+            <span class="mono" style="color:var(--dark-muted);">Keyboard-First Review</span>
+            <div>
+              <div class="chord-row" style="margin-bottom:12px;">
+                <span class="kbd">G T</span>
+                <span class="kbd">G S</span>
+                <span class="kbd">Cmd K</span>
+              </div>
+              <h3>Zero mouse hunting during triage</h3>
+              <p class="bento-copy">Jump between failing commits, shader timelines, and mobile DPR snapshots in a single chord.</p>
             </div>
-            <button type="submit" class="btn btn-primary" style="width:100%;">Request sandbox access</button>
-            <div class="form-status" id="formStatus" role="status" aria-live="polite"></div>
-          </form>
+          </article>
+
+          <article class="bento-cell bento-cell--third">
+            <span class="mono" style="color:var(--dark-muted);">Coverage</span>
+            <div>
+              <div class="bento-stat">18</div>
+              <p class="bento-copy">Global edge replay regions testing cold-cache LCP and scroll smoothness.</p>
+            </div>
+          </article>
+
+          <article class="bento-cell bento-cell--third">
+            <span class="mono" style="color:var(--dark-muted);">Zero-CLS Gate</span>
+            <div>
+              <div class="bento-stat">0.002</div>
+              <p class="bento-copy">Median layout shift across verified production flagships running Kestrel CI.</p>
+            </div>
+          </article>
+
+          <article class="bento-cell bento-cell--third">
+            <span class="mono" style="color:var(--dark-muted);">Overhead</span>
+            <div>
+              <div class="bento-stat">1.8 kb</div>
+              <p class="bento-copy">Gzipped runtime beacon. Zero runtime dependencies and automatic off-screen pause.</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="reel-band">
+          <div class="section-head">
+            <div>
+              <span class="mono" style="color:var(--dark-muted);">Engineering Notes</span>
+              <h2>Teams shipping on Kestrel.</h2>
+            </div>
+            <div class="gallery-controls">
+              <button class="icon-btn-dark" id="reelPrev" type="button" aria-label="Previous note">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M13 8H3M7 4L3 8l4 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" />
+                </svg>
+              </button>
+              <button class="icon-btn-dark" id="reelNext" type="button" aria-label="Next note">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="gallery-viewport" id="reelContainer" aria-label="Engineering team notes">
+            <div class="gallery-track" id="reelTrack">
+              <article class="note-card">
+                <p class="note-quote"><strong>Caught a 28ms SVG blur regression before launch.</strong> Our entire marketing site stayed pinned at 60fps on mid-range phones.</p>
+                <div>
+                  <div style="font-size:14px;font-weight:500;">Nadia Benali</div>
+                  <div class="mono" style="color:var(--dark-muted);margin-top:2px;">Staff UI Engineer · Northbeam</div>
+                </div>
+              </article>
+              <article class="note-card">
+                <p class="note-quote"><strong>Replaced three separate Lighthouse scripts.</strong> One PR comment shows exact FPS, CLS, and canvas DPR side by side.</p>
+                <div>
+                  <div style="font-size:14px;font-weight:500;">Owen Gallagher</div>
+                  <div class="mono" style="color:var(--dark-muted);margin-top:2px;">Design Systems · Meridian</div>
+                </div>
+              </article>
+              <article class="note-card">
+                <p class="note-quote"><strong>The only profiler our creative directors read.</strong> Replay frames make shader tradeoffs obvious without digging through flamegraphs.</p>
+                <div>
+                  <div style="font-size:14px;font-weight:500;">Mika Tanaka</div>
+                  <div class="mono" style="color:var(--dark-muted);margin-top:2px;">Creative Tech Lead · Solis</div>
+                </div>
+              </article>
+              <article class="note-card">
+                <p class="note-quote"><strong>Mobile overflow regressions dropped to zero.</strong> Automated 390px sweeps catch every stray transform before review.</p>
+                <div>
+                  <div style="font-size:14px;font-weight:500;">Daniel Okafor</div>
+                  <div class="mono" style="color:var(--dark-muted);margin-top:2px;">Frontend Lead · Helion</div>
+                </div>
+              </article>
+            </div>
+          </div>
         </div>
       </div>
+
+      <footer class="scenic-footer" id="access">
+        <img class="footer-bg" src="./assets/hero-horizon.jpg" width="1600" height="900" alt="" aria-hidden="true" />
+        <div class="footer-scrim" aria-hidden="true"></div>
+
+        <div class="container footer-inner">
+          <div class="cta-row">
+            <div style="max-width:520px;">
+              <span class="mono" style="color:var(--copper);">Early Access</span>
+              <h2 style="margin-top:10px;">Hold 60fps on every <em>release.</em></h2>
+            </div>
+
+            <form class="access-form" id="accessForm" novalidate>
+              <label for="workEmail" class="sr-only">Work email address</label>
+              <input id="workEmail" type="email" autocomplete="email" placeholder="you@company.com" required />
+              <button class="btn-light" type="submit">Request access</button>
+              <p class="access-status" id="accessStatus" role="status" aria-live="polite"></p>
+            </form>
+          </div>
+
+          <div class="footer-dir">
+            <div>
+              <a class="nav-brand" href="#top" aria-label="Kestrel top">
+                <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M3 16L10 3l7 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+                  <circle cx="10" cy="14" r="2" fill="#D96B27" />
+                </svg>
+                <span>Kestrel</span>
+              </a>
+              <p style="margin:12px 0 0;max-width:280px;font-size:14px;color:var(--dark-muted);">Spatial build intelligence for creative engineering and design systems teams.</p>
+            </div>
+            <div>
+              <span class="mono" style="color:var(--dark-muted);">Product</span>
+              <ul class="footer-col-list">
+                <li><a href="#engine">Frame Console</a></li>
+                <li><a href="#architecture">Subsystems</a></li>
+                <li><a href="#telemetry">Telemetry Grid</a></li>
+              </ul>
+            </div>
+            <div>
+              <span class="mono" style="color:var(--dark-muted);">Engine</span>
+              <ul class="footer-col-list">
+                <li><a href="#architecture">Shader Passes</a></li>
+                <li><a href="#engine">CI Gate</a></li>
+                <li><a href="#telemetry">Edge Replay</a></li>
+              </ul>
+            </div>
+            <div>
+              <span class="mono" style="color:var(--dark-muted);">Company</span>
+              <ul class="footer-col-list">
+                <li><a href="#access">Early Access</a></li>
+                <li><a href="#telemetry">Benchmarks</a></li>
+                <li><a href="#top">Back to top</a></li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="footer-baseline">
+            <span class="mono">Kestrel Systems · 2026</span>
+            <span class="mono status-pill"><span class="status-dot status-dot--ok" aria-hidden="true"></span>All 18 edge regions operational</span>
+          </div>
+        </div>
+
+        <div class="monument-wordmark" aria-hidden="true">KESTREL</div>
+      </footer>
     </section>
   </main>
 
-  <div class="cursor-preview" id="cursorPreview" aria-hidden="true">
-    <div class="cp-code" id="cpCode">USD / EUR</div>
-    <div class="cp-main" id="cpVol">$1,482,910</div>
-    <div class="cp-sub" id="cpSub">99.4% matched &middot; 118 ms median</div>
-  </div>
-
-  <!-- MONUMENTAL DARK FOOTER -->
-  <footer class="monument-footer on-dark">
-    <div class="wrap">
-      <div class="foot-grid">
-        <div>
-          <div style="font-weight:500; font-size:15px; letter-spacing:-0.02em;">Ledgerline</div>
-          <p class="foot-desc">Multi-currency payout reconciliation and audit-ready settlement exports for finance teams.</p>
-        </div>
-        <div class="foot-col">
-          <h3>Product</h3>
-          <a href="#specimen">Settlement queue</a>
-          <a href="#specimen">Rule matcher</a>
-          <a href="#corridors">Corridors</a>
-        </div>
-        <div class="foot-col">
-          <h3>Resources</h3>
-          <a href="#access">Schema overview</a>
-          <a href="#access">CAMT.053 guide</a>
-          <a href="#access">Sandbox access</a>
-        </div>
-        <div class="foot-col">
-          <h3>Contact</h3>
-          <a href="#access">Request sandbox</a>
-          <a href="#top">Back to top</a>
-        </div>
-      </div>
-      <div class="foot-legal">
-        <span>Ledgerline &copy; 2026</span>
-        <span>Deterministic treasury reconciliation</span>
-      </div>
-    </div>
-    <div class="footer-horizon">
-      <canvas id="footerCanvas" aria-hidden="true"></canvas>
-      <div class="wrap">
-        <div class="footer-wordmark">ledgerline</div>
-      </div>
-    </div>
-  </footer>
-
   <script>
-    // 1. Static 96x96 monochrome surface micro-grain (generated once)
-    (function initSurfaceGrain() {
+    (function () {
+      const mqReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      // 1. Deterministic static 96x96 dark surface grain
       try {
-        const s = 96, c = document.createElement('canvas');
-        c.width = s; c.height = s;
-        const ctx = c.getContext('2d');
-        if (!ctx) return;
-        const img = ctx.createImageData(s, s), d = img.data;
-        for (let i = 0; i < s * s; i++) {
-          let x = ((i + 11) * 374761393) | 0;
-          x = ((x ^ (x >> 13)) * 1274126177) | 0;
-          const r = ((x ^ (x >> 16)) >>> 0) / 4294967295;
-          const k = i * 4;
-          if (r > 0.5) { d[k] = 240; d[k + 1] = 244; d[k + 2] = 242; d[k + 3] = Math.round((r - 0.5) * 2 * 10); }
-          else { d[k] = 0; d[k + 1] = 0; d[k + 2] = 0; d[k + 3] = Math.round((0.5 - r) * 2 * 14); }
+        const s = 96;
+        const gc = document.createElement('canvas');
+        gc.width = s;
+        gc.height = s;
+        const gctx = gc.getContext('2d');
+        if (gctx) {
+          const img = gctx.createImageData(s, s);
+          const d = img.data;
+          let seed = 4242;
+          for (let i = 0; i < d.length; i += 4) {
+            seed = (seed * 1664525 + 1013904223) >>> 0;
+            const lum = (seed >>> 24) & 0xff;
+            d[i] = lum; d[i + 1] = lum; d[i + 2] = lum;
+            d[i + 3] = Math.round((lum / 255) * 12);
+          }
+          gctx.putImageData(img, 0, 0);
+          document.documentElement.style.setProperty('--surface-grain', 'url(' + gc.toDataURL('image/png') + ')');
         }
-        ctx.putImageData(img, 0, 0);
-        document.documentElement.style.setProperty('--surface-grain', 'url(' + c.toDataURL('image/png') + ')');
       } catch {}
-    })();
 
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isFinePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      // 2. Accessible SplitText reveal (waits for fonts ready)
+      const heroTitle = document.getElementById('heroTitle');
+      (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function () {
+        if (mqReduced.matches) {
+          heroTitle.classList.add('is-ready');
+          return;
+        }
+        const words = [];
+        Array.from(heroTitle.childNodes).forEach(function (node) {
+          if (node.nodeType === 3) {
+            node.textContent.split(/(\s+)/).forEach(function (part) {
+              if (!part) return;
+              if (/^\s+$/.test(part)) words.push({ text: part, italic: false, space: true });
+              else words.push({ text: part, italic: false, space: false });
+            });
+          } else if (node.nodeType === 1 && node.tagName === 'EM') {
+            node.textContent.split(/(\s+)/).forEach(function (part) {
+              if (!part) return;
+              if (/^\s+$/.test(part)) words.push({ text: part, italic: true, space: true });
+              else words.push({ text: part, italic: true, space: false });
+            });
+          }
+        });
+        heroTitle.setAttribute('aria-label', heroTitle.textContent.replace(/\s+/g, ' ').trim());
+        heroTitle.textContent = '';
+        let idx = 0;
+        words.forEach(function (w) {
+          if (w.space) { heroTitle.appendChild(document.createTextNode(' ')); return; }
+          const mask = document.createElement('span');
+          mask.setAttribute('aria-hidden', 'true');
+          mask.style.cssText = 'display:inline-block;overflow:clip;padding-bottom:0.12em;margin-bottom:-0.12em;vertical-align:top;';
+          const inner = document.createElement(w.italic ? 'em' : 'span');
+          inner.className = 'split-unit';
+          inner.textContent = w.text;
+          inner.style.display = 'inline-block';
+          inner.style.transitionDelay = (idx * 38) + 'ms';
+          idx += 1;
+          mask.appendChild(inner);
+          heroTitle.appendChild(mask);
+        });
+        requestAnimationFrame(function () { heroTitle.classList.add('is-ready'); });
+      });
 
-    // 2. Act I Bounded Retina Ordered-Dither Telemetry Canvas (C-infinity periodic loop)
-    (function initTelemetryCanvas() {
-      const canvas = document.getElementById('telemetryCanvas');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
+      // 3. Scroll progress rail (no getBoundingClientRect in scroll loop)
+      const navProgress = document.getElementById('navProgress');
+      let maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      function updateScroll() {
+        const p = Math.max(0, Math.min(1, (window.scrollY || 0) / maxScroll));
+        navProgress.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+      }
+      new ResizeObserver(function () {
+        maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        updateScroll();
+      }).observe(document.documentElement);
+      window.addEventListener('scroll', updateScroll, { passive: true });
+      updateScroll();
 
-      const bayer4 = [
-        [0, 8, 2, 10],
-        [12, 4, 14, 6],
-        [3, 11, 1, 9],
-        [15, 7, 13, 5]
-      ];
-      let w = 0, h = 0, dpr = 1, raf = 0, inView = true;
-      let ptrX = 0.5, ptrY = 0.5;
-
-      function resize() {
-        const r = canvas.getBoundingClientRect();
-        dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth <= 640 ? 2 : 1.5);
-        w = Math.max(1, Math.round(r.width));
-        h = Math.max(1, Math.round(r.height));
-        canvas.width = Math.round(w * dpr);
-        canvas.height = Math.round(h * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        draw(0);
+      // 4. Console tabs + View Transitions helper
+      function runTransition(fn) {
+        if (!mqReduced.matches && typeof document.startViewTransition === 'function') {
+          document.startViewTransition(fn);
+        } else {
+          fn();
+        }
       }
 
-      function draw(sec) {
-        const theta = (sec / 10) * Math.PI * 2;
-        ctx.fillStyle = '#0d1214';
-        ctx.fillRect(0, 0, w, h);
+      const CONSOLE_DATA = {
+        frame: {
+          kpis: [['Median Frame Rate', '59.9 fps', '+1.4 fps'], ['Scroll Layout Shift', '0.002', 'Pass'], ['P95 Frame Time', '14.2 ms', '-3.1 ms']],
+          title: 'Render Time by Commit (ms)',
+          peak: 'Peak: c8f1 · 14.2 ms',
+          bars: [52, 46, 61, 49, 55, 42, 68, 92, 54, 48, 44, 51],
+          peakIdx: 7,
+        },
+        shader: {
+          kpis: [['Fragment Pass P95', '4.6 ms', '-1.8 ms'], ['Texture Memory', '18.4 MB', 'Pass'], ['Draw Calls / Frame', '24', '-6 calls']],
+          title: 'GPU Shader Pass Cost (ms)',
+          peak: 'Peak: s4a9 · 4.6 ms',
+          bars: [34, 48, 41, 88, 52, 44, 39, 36, 51, 47, 33, 38],
+          peakIdx: 3,
+        },
+        edge: {
+          kpis: [['Cold-Cache LCP', '0.78 s', '-210 ms'], ['Mobile Overflow', '0 px', 'Pass'], ['Replay Regions', '18 / 18', 'Online']],
+          title: 'Edge Replay Latency (ms)',
+          peak: 'Peak: fra1 · 78 ms',
+          bars: [40, 44, 38, 42, 56, 48, 43, 41, 86, 49, 45, 39],
+          peakIdx: 8,
+        },
+      };
 
-        const cell = window.innerWidth <= 640 ? 10 : 12;
-        const cols = Math.ceil(w / cell);
-        const rows = Math.ceil(h / cell);
-        const pxShift = (ptrX - 0.5) * 0.4;
-        const pyShift = (ptrY - 0.5) * 0.25;
+      const labels = ['a1', 'b4', 'c2', 'd7', 'e3', 'f9', 'g2', 'h5', 'j8', 'k1', 'm4', 'n6'];
+      const chartBars = document.getElementById('chartBars');
+      function renderConsole(key) {
+        const d = CONSOLE_DATA[key];
+        d.kpis.forEach(function (row, i) {
+          document.getElementById('kpiLabel' + i).textContent = row[0];
+          document.getElementById('kpiVal' + i).textContent = row[1];
+          document.getElementById('kpiDelta' + i).textContent = row[2];
+        });
+        document.getElementById('chartTitle').textContent = d.title;
+        document.getElementById('chartPeak').textContent = d.peak;
+        chartBars.innerHTML = d.bars.map(function (pct, i) {
+          return '<div class="bar-col"><div class="bar-fill' + (i === d.peakIdx ? ' is-peak' : '') + '" style="height:' + pct + '%"></div><span class="bar-tick">' + labels[i] + '</span></div>';
+        }).join('');
+      }
+      const consoleTabs = Array.from(document.querySelectorAll('.console-tab'));
+      consoleTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          if (tab.getAttribute('aria-selected') === 'true') return;
+          runTransition(function () {
+            consoleTabs.forEach(function (t) { t.setAttribute('aria-selected', String(t === tab)); });
+            renderConsole(tab.dataset.view);
+          });
+        });
+      });
+      renderConsole('frame');
 
-        for (let gy = 0; gy < rows; gy++) {
-          const vn = gy / rows;
-          for (let gx = 0; gx < cols; gx++) {
-            const un = gx / cols;
-            const wave1 = Math.sin(un * Math.PI * 3.0 + theta + pxShift * 2.0) * 0.14;
-            const wave2 = Math.cos(un * Math.PI * 5.0 - theta * 2.0) * 0.06;
-            const ridge = 0.52 + wave1 + wave2 + pyShift * 0.25;
-            const dist = Math.abs(vn - ridge);
-            let luma = Math.max(0, 1 - dist * 3.4);
-            luma += Math.max(0, (vn - ridge) * 0.42);
-            const thr = (bayer4[gy & 3][gx & 3] + 0.5) / 16;
-            if (luma > thr) {
-              const hot = dist < 0.06;
-              ctx.fillStyle = hot ? 'rgba(54, 194, 159, 0.88)' : 'rgba(241, 243, 242, 0.28)';
-              const sz = hot ? 4 : 3;
-              ctx.fillRect(gx * cell + 3, gy * cell + 3, sz, sz);
+      // 5. Retina Bayer Dither telemetry canvas
+      const waveCanvas = document.getElementById('telemetryWave');
+      const waveCtx = waveCanvas.getContext('2d');
+      const bayer4 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+      const startMs = performance.now();
+      let waveVisible = true;
+      let waveRaf = 0;
+
+      function sizeWave() {
+        const isMobile = window.innerWidth <= 640;
+        const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 2 : 1.5);
+        const w = Math.max(1, Math.round(waveCanvas.clientWidth * dpr));
+        const h = Math.max(1, Math.round(waveCanvas.clientHeight * dpr));
+        if (waveCanvas.width !== w || waveCanvas.height !== h) {
+          waveCanvas.width = w;
+          waveCanvas.height = h;
+        }
+        return { w: w, h: h };
+      }
+
+      function drawWave(now) {
+        if (!waveCtx) return;
+        const sz = sizeWave();
+        const w = sz.w, h = sz.h;
+        const t = mqReduced.matches ? 0 : (now - startMs) * 0.001;
+        waveCtx.fillStyle = '#0B0E12';
+        waveCtx.fillRect(0, 0, w, h);
+        const step = 4;
+        for (let y = 0; y < h; y += step) {
+          const ny = y / h;
+          for (let x = 0; x < w; x += step) {
+            const nx = x / w;
+            const wave = 0.5 + 0.35 * Math.sin(nx * 6.28318 * 1.5 + t * 1.4) * Math.cos(ny * 3.14159);
+            const ridge = Math.exp(-Math.pow((ny - wave) * 4.5, 2));
+            const th = bayer4[(y / step) & 3][(x / step) & 3] / 16;
+            if (ridge > th) {
+              waveCtx.fillStyle = ridge > 0.72 ? '#D96B27' : 'rgba(243, 244, 246, 0.58)';
+              waveCtx.fillRect(x, y, step - 1, step - 1);
             }
           }
         }
-
-        // Crisp corridor reference nodes
-        const nodes = [
-          { u: 0.16, lbl: 'USD/EUR' },
-          { u: 0.42, lbl: 'GBP/USD' },
-          { u: 0.68, lbl: 'EUR/CHF' },
-          { u: 0.86, lbl: 'USD/JPY' }
-        ];
-        ctx.font = '500 10px "IBM Plex Mono", monospace';
-        for (let i = 0; i < nodes.length; i++) {
-          const n = nodes[i];
-          const nx = n.u * w;
-          const ny = (0.52 + Math.sin(n.u * Math.PI * 3.0 + theta + pxShift * 2.0) * 0.14 + Math.cos(n.u * Math.PI * 5.0 - theta * 2.0) * 0.06 + pyShift * 0.25) * h;
-          ctx.strokeStyle = 'rgba(54, 194, 159, 0.42)';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.arc(nx, ny, 9, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.fillStyle = '#36c29f';
-          ctx.beginPath();
-          ctx.arc(nx, ny, 3, 0, Math.PI * 2);
-          ctx.fill();
-          if (w > 460) {
-            const tw = ctx.measureText(n.lbl).width;
-            ctx.fillStyle = 'rgba(13, 18, 20, 0.88)';
-            ctx.fillRect(nx + 12, ny - 8, tw + 10, 16);
-            ctx.fillStyle = 'rgba(241, 243, 242, 0.94)';
-            ctx.fillText(n.lbl, nx + 17, ny + 3.5);
-          }
+        if (!mqReduced.matches && waveVisible && !document.hidden) {
+          waveRaf = requestAnimationFrame(drawWave);
+        } else {
+          waveRaf = 0;
         }
       }
-
-      let last = 0;
-      const startT = performance.now();
-      function tick(now) {
-        if (!inView || document.hidden || prefersReduced) { raf = 0; return; }
-        if (now - last >= 32) {
-          draw((now - startT) / 1000);
-          last = now;
-        }
-        raf = requestAnimationFrame(tick);
-      }
-
-      const io = new IntersectionObserver(([e]) => {
-        inView = e.isIntersecting;
-        if (inView && !document.hidden && !prefersReduced && !raf) raf = requestAnimationFrame(tick);
-        else if (!inView && raf) { cancelAnimationFrame(raf); raf = 0; }
-      }, { threshold: 0.05 });
-
-      if (isFinePointer) {
-        canvas.addEventListener('pointermove', (e) => {
-          const r = canvas.getBoundingClientRect();
-          ptrX = (e.clientX - r.left) / r.width;
-          ptrY = (e.clientY - r.top) / r.height;
-        }, { passive: true });
-      }
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && inView && !prefersReduced && !raf) raf = requestAnimationFrame(tick);
+      new IntersectionObserver(function (entries) {
+        waveVisible = entries.some(function (e) { return e.isIntersecting; });
+        if (waveVisible && !waveRaf) waveRaf = requestAnimationFrame(drawWave);
+      }).observe(waveCanvas);
+      new ResizeObserver(function () {
+        sizeWave();
+        if (!waveRaf) drawWave(performance.now());
+      }).observe(waveCanvas);
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden && waveVisible && !waveRaf) waveRaf = requestAnimationFrame(drawWave);
       });
-      new ResizeObserver(resize).observe(canvas);
-      resize();
-      io.observe(canvas);
+      drawWave(performance.now());
+
+      // 6. FW1 Matrix Switcher
+      const FW_ITEMS = [
+        { code: '01 / Timeline Capture', title: 'Deterministic rAF & Scroll Sampling', body: 'Records every animation frame across desktop 1440px and mobile 390px viewports without injecting synthetic scroll jitter or mutating layout styles.', m: ['16.6ms', '0.000', '2x DPR'] },
+        { code: '02 / Shader Passes', title: 'Fragment Cost & Overdraw Guard', body: 'Flags fullscreen blur overlays, live SVG noise filters, and unpaused off-screen WebGL loops before they drain mobile GPU batteries.', m: ['4.6ms', '18 MB', 'Paused'] },
+        { code: '03 / Edge Diffs', title: 'Pixel-Accurate PR Visual Gates', body: 'Compares 2x Retina captures against main branch baselines with strict zero-overflow assertions on desktop and 390px mobile.', m: ['0 px', '2x PNG', 'Strict'] },
+        { code: '04 / Telemetry', title: 'Real-User Frame Distribution', body: 'Tracks P50 and P95 scroll cadence across real browsers with a 1.8kb zero-dependency beacon and automatic visibility suspension.', m: ['1.8 kb', '59.9fps', 'P95'] },
+        { code: '05 / Replay', title: 'Frame-by-Frame Scrubbing', body: 'Share a single commit link where designers and engineers scrub through exact frame transitions side by side without flamegraphs.', m: ['60 fps', 'Lossless', 'Link'] },
+        { code: '06 / Edge Gate', title: '18-Region Cold-Cache CI', body: 'Runs parallel warm and cold checks across Europe, North America, and Asia so font swaps never slip into production.', m: ['18', '0.78 s', 'CI Pass'] },
+      ];
+      const fwCells = Array.from(document.querySelectorAll('.fw-cell'));
+      fwCells.forEach(function (cell) {
+        cell.addEventListener('click', function () {
+          if (cell.getAttribute('aria-selected') === 'true') return;
+          const item = FW_ITEMS[Number(cell.dataset.fw)];
+          runTransition(function () {
+            fwCells.forEach(function (c) { c.setAttribute('aria-selected', String(c === cell)); });
+            document.getElementById('fwCode').textContent = item.code;
+            document.getElementById('fwTitle').textContent = item.title;
+            document.getElementById('fwBody').textContent = item.body;
+            document.getElementById('fwM0').textContent = item.m[0];
+            document.getElementById('fwM1').textContent = item.m[1];
+            document.getElementById('fwM2').textContent = item.m[2];
+          });
+        });
+      });
+
+      // 7. Inertia reel (drag + arrows)
+      const container = document.getElementById('reelContainer');
+      const track = document.getElementById('reelTrack');
+      let rx = 0, rvx = 0, minX = 0, drag = false, lastX = 0, lastT = 0, rRaf = 0;
+      function measureReel() {
+        minX = Math.min(0, container.clientWidth - track.scrollWidth);
+        rx = Math.max(minX, Math.min(0, rx));
+        track.style.transform = 'translate3d(' + rx.toFixed(2) + 'px,0,0)';
+      }
+      function stepReel() {
+        if (drag) { rRaf = 0; return; }
+        rx += rvx;
+        rvx *= 0.92;
+        if (rx > 0) { rx *= 0.8; rvx *= 0.5; }
+        else if (rx < minX) { rx += (minX - rx) * 0.2; rvx *= 0.5; }
+        track.style.transform = 'translate3d(' + rx.toFixed(2) + 'px,0,0)';
+        if (Math.abs(rvx) > 0.1 || rx > 0.1 || rx < minX - 0.1) rRaf = requestAnimationFrame(stepReel);
+        else { rx = Math.max(minX, Math.min(0, rx)); track.style.transform = 'translate3d(' + rx.toFixed(2) + 'px,0,0)'; rRaf = 0; }
+      }
+      container.addEventListener('pointerdown', function (e) { drag = true; lastX = e.clientX; lastT = performance.now(); rvx = 0; });
+      window.addEventListener('pointermove', function (e) {
+        if (!drag) return;
+        const now = performance.now(), dx = e.clientX - lastX, dt = Math.max(1, now - lastT);
+        lastX = e.clientX; lastT = now;
+        rx += dx; rvx = (dx / dt) * 16;
+        track.style.transform = 'translate3d(' + rx.toFixed(2) + 'px,0,0)';
+      });
+      window.addEventListener('pointerup', function () {
+        if (!drag) return; drag = false;
+        if (!mqReduced.matches && !rRaf) rRaf = requestAnimationFrame(stepReel);
+        else measureReel();
+      });
+      new ResizeObserver(measureReel).observe(container);
+      measureReel();
+
+      let reelIdx = 0;
+      function scrollReelTo(i) {
+        const card = track.children[i];
+        if (!card) return;
+        const target = Math.max(minX, Math.min(0, -card.offsetLeft));
+        if (mqReduced.matches) { rx = target; rvx = 0; track.style.transform = 'translate3d(' + rx.toFixed(2) + 'px,0,0)'; return; }
+        rvx = (target - rx) * 0.16;
+        if (!rRaf) rRaf = requestAnimationFrame(stepReel);
+      }
+      document.getElementById('reelPrev').addEventListener('click', function () { reelIdx = Math.max(0, reelIdx - 1); scrollReelTo(reelIdx); });
+      document.getElementById('reelNext').addEventListener('click', function () { reelIdx = Math.min(3, reelIdx + 1); scrollReelTo(reelIdx); });
+
+      // 8. Access form
+      const accessForm = document.getElementById('accessForm');
+      const workEmail = document.getElementById('workEmail');
+      const accessStatus = document.getElementById('accessStatus');
+      accessForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const val = workEmail.value.trim();
+        if (!val || val.indexOf('@') === -1) {
+          accessStatus.style.color = '#F59E0B';
+          accessStatus.textContent = 'Enter a valid work email address.';
+          workEmail.focus();
+          return;
+        }
+        accessStatus.style.color = '#34D399';
+        accessStatus.textContent = 'Invite queued for ' + val + '. Check your inbox for sandbox credentials.';
+        accessForm.reset();
+      });
     })();
-
-    // 3. Footer Seamless Topographic Contour Canvas (destination-in edge melt)
-    (function initFooterCanvas() {
-      const canvas = document.getElementById('footerCanvas');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      function draw() {
-        const r = canvas.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth <= 640 ? 2 : 1.5);
-        const w = Math.max(1, Math.round(r.width));
-        const h = Math.max(1, Math.round(r.height));
-        canvas.width = Math.round(w * dpr);
-        canvas.height = Math.round(h * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, w, h);
-        for (let line = 0; line < 7; line++) {
-          ctx.beginPath();
-          const base = h * (0.28 + line * 0.11);
-          for (let x = 0; x <= w; x += 24) {
-            const t = x / w;
-            const y = base + Math.sin(t * Math.PI * 2.2 + line * 0.7) * 26 + Math.cos(t * Math.PI * 4.5 - line * 0.4) * 10;
-            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-          }
-          ctx.strokeStyle = line === 2 ? 'rgba(54, 194, 159, 0.34)' : 'rgba(241, 243, 242, 0.10)';
-          ctx.lineWidth = 1;
-          ctx.stroke();
-        }
-        ctx.globalCompositeOperation = 'destination-in';
-        const g = ctx.createLinearGradient(0, 0, 0, h);
-        g.addColorStop(0, 'rgba(0,0,0,0)');
-        g.addColorStop(0.45, 'rgba(0,0,0,0.65)');
-        g.addColorStop(1, 'rgba(0,0,0,1)');
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, w, h);
-        ctx.globalCompositeOperation = 'source-over';
-      }
-      new ResizeObserver(draw).observe(canvas);
-      draw();
-    })();
-
-    // 4. Expanding 3-Panel Accordion (0px CLS)
-    const accShell = document.getElementById('accShell');
-    const accBtns = document.querySelectorAll('[data-acc-btn]');
-    const accPanels = document.querySelectorAll('[data-panel]');
-    accBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = btn.dataset.accBtn;
-        accShell.dataset.active = idx;
-        accPanels.forEach((p) => {
-          const on = p.dataset.panel === idx;
-          p.dataset.expanded = String(on);
-          p.querySelector('.acc-trigger').setAttribute('aria-expanded', String(on));
-        });
-      });
-    });
-
-    // 5. Constant-weight Currency Filter Tabs
-    const curBtns = document.querySelectorAll('.seg-d button');
-    const rows = document.querySelectorAll('#ledgerRows tr');
-    curBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const cur = btn.dataset.cur;
-        curBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-        rows.forEach((r) => { r.hidden = !(cur === 'ALL' || r.dataset.cur === cur); });
-      });
-    });
-
-    // 6. Sibling-Dimming Corridor Floating Preview (fine pointer only, native OS cursor)
-    if (isFinePointer) {
-      const preview = document.getElementById('cursorPreview');
-      const cpCode = document.getElementById('cpCode');
-      const cpVol = document.getElementById('cpVol');
-      const cpSub = document.getElementById('cpSub');
-      let tx = 0, ty = 0, cx = 0, cy = 0, active = false, pRaf = 0;
-
-      function glide() {
-        cx += (tx - cx) * 0.16;
-        cy += (ty - cy) * 0.16;
-        preview.style.transform = `translate3d(${Math.round(cx + 22)}px, ${Math.round(cy - 36)}px, 0)`;
-        if (active || Math.abs(tx - cx) > 0.5 || Math.abs(ty - cy) > 0.5) pRaf = requestAnimationFrame(glide);
-        else pRaf = 0;
-      }
-      document.querySelectorAll('.index-row').forEach((row) => {
-        row.addEventListener('pointerenter', (e) => {
-          cpCode.textContent = row.dataset.code;
-          cpVol.textContent = row.dataset.vol;
-          cpSub.textContent = row.dataset.sub;
-          tx = cx = e.clientX; ty = cy = e.clientY;
-          active = true;
-          preview.classList.add('is-visible');
-          if (!pRaf) pRaf = requestAnimationFrame(glide);
-        });
-        row.addEventListener('pointermove', (e) => { tx = e.clientX; ty = e.clientY; });
-        row.addEventListener('pointerleave', () => {
-          active = false;
-          preview.classList.remove('is-visible');
-        });
-      });
-    }
-
-    // 7. Baymard Single-Column Form Validation
-    const form = document.getElementById('accessForm');
-    const email = document.getElementById('email');
-    const emailErr = document.getElementById('emailErr');
-    const formStatus = document.getElementById('formStatus');
-    const checkEmail = () => {
-      const v = email.value.trim();
-      const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-      email.setAttribute('aria-invalid', String(!ok && v.length > 0));
-      emailErr.textContent = ok || v.length === 0 ? '' : 'Enter a valid work email address.';
-      return ok;
-    };
-    email.addEventListener('blur', checkEmail);
-    email.addEventListener('input', () => { if (email.getAttribute('aria-invalid') === 'true') checkEmail(); });
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      if (!checkEmail()) {
-        email.setAttribute('aria-invalid', 'true');
-        if (!emailErr.textContent) emailErr.textContent = 'Work email is required.';
-        email.focus();
-        return;
-      }
-      formStatus.textContent = 'Sandbox request recorded for ' + email.value.trim() + '.';
-      form.reset();
-      email.removeAttribute('aria-invalid');
-    });
   </script>
 </body>
 </html>

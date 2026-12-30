@@ -69,25 +69,25 @@ node scripts/prep-media.mjs sample.mp4 --mode sequence --dry-run
 
 ---
 
-## Verified v2 Scorecard (`Ledgerline` Demo)
+## Verified v2 Scorecard (`Kestrel` Studio Cinematic SaaS Demo)
 
-Same fictional B2B fintech product, completely distinct palette (**Cool Limestone `#F4F4F0` <-> Deep Slate-Graphite `#0E1113` + Signal Emerald-Teal `#0F6B54` / `#36C29F`**), rebuilt with a `4x4` Bayer ordered-dither telemetry canvas, static `96x96` surface micro-grain, expanding 3-panel horizontal accordion, sibling-dimming corridor index, Baymard form, and monumental edge-cropped footer.
+Same fictional creative-engineering telemetry SaaS (**Midnight Slate `#090B0E` <-> Cool Quarry Stone `#F3F2EE` + Copper `#D96B27`**), rebuilt with a floating pill navbar, full-bleed dusk concrete hero plate, peeking live console (`tabular-nums` KPIs, single-focus copper peak bar chart, Retina Bayer ordered-dither canvas), interactive `FW1` subsystem matrix, static `96x96` surface grain, flush `0px`-gap hairline bento, two-tone engineering reel, scenic pre-footer access form, and bottom-cropped monumental wordmark.
 
 | Check (v2) | `demo/before.html` | `demo/after.html` |
 | :--- | :--- | :--- |
 | **Slop Score** | **`0/100`** | **`100/100`** |
-| Horizontal overflow (`clientWidth`) | `FAIL (-20)` (`mobile=394px`) | `PASS` (`0px / 0px`) |
-| `transition: all` usage | `FAIL (-15)` (`7 elements`) | `PASS` (`0 elements`) |
-| Card lift / image zoom | `FAIL (-15)` (`lifts=4, zooms=2`) | `PASS` (`dY=0px, scale=1`) |
-| Halation (`#000` / `#fff`) | `FAIL (-10)` | `PASS` (`#F4F4F0 / #111618`) |
-| Hit targets (`>=24px / 44px`) | `FAIL (-10)` (`4 <24px`) | `PASS` (all controls clear) |
-| AI copy slop scanner | `FAIL (-15)` (`8 hype, 7 emoji, 5 emDash`) | `PASS` (clean copy) |
-| WCAG 2.2 contrast | `FAIL (-10)` (`1.04:1 < 4.5:1`) | `PASS` (all sampled text AA) |
+| Horizontal overflow (`clientWidth`) | `FAIL (-20)` (`mobile=414px`) | `PASS` (`0px / 0px`) |
+| `transition: all` usage | `FAIL (-15)` (`5 elements`) | `PASS` (`0 elements`) |
+| Card lift / image zoom | `FAIL (-15)` (`lifts=5, zooms=1`) | `PASS` (`dY=0px, scale=1`) |
+| Halation (`#000` / `#fff`) | `FAIL (-10)` | `PASS` (`#090B0E / #F3F4F6`) |
+| Hit targets (`>=24px / 44px`) | `FAIL (-10)` (`5 <24px`) | `PASS` (all controls clear) |
+| AI copy slop scanner | `FAIL (-12)` (`8 hype, 6 emDash`) | `PASS` (clean copy) |
+| WCAG 2.2 contrast | `FAIL (-10)` (`1.19:1 < 4.5:1`) | `PASS` (all sampled text AA) |
 | Semantic a11y & headings | `WARN (-4)` (`skip-h1->h3`) | `PASS` (valid ladder & names) |
-| Retina canvas integrity | `PASS` (no canvas) | `PASS` (`2 canvases crisp`) |
+| Retina canvas integrity | `PASS` (no canvas) | `PASS` (`1 canvas crisp & active`) |
 | Reduced-motion & focus CSS | `WARN (-8)` (both missing) | `PASS` (both present) |
-| Precision UX checks | `WARN (-12)` (`nonTabular, <16px, 3 CTAs`) | `PASS` (all checks clear) |
-| Craft & hierarchy gate | `PASS` (`H1=3.26x`) | `PASS` (`H1=4.27x, 4 radii`) |
+| Precision UX checks | `WARN (-8)` (`<16px, 3 CTAs`) | `PASS` (all checks clear) |
+| Craft & hierarchy gate | `PASS` (`H1=3.29x, 2 radii`) | `PASS` (`H1=4.75x, 3 radii`) |
 | Console & image integrity | `PASS` (`0 errors`) | `PASS` (`0 errors`) |
 
 ---
@@ -121,6 +121,7 @@ anti-slop-ui/
 │   ├── extract-dna.mjs                   # Live URL forensic Design DNA extractor
 │   └── prep-media.mjs                    # FFmpeg scroll-sequence & web-video optimizer
 └── demo/
+    ├── assets/                           # Real 16:9 medium-format plates (hero-horizon.jpg, atelier-light.jpg)
     ├── compare.html                      # Interactive Before/After curtain comparison slider
     ├── x-launch-card.png                 # 1600x900 (2x) X launch & GitHub social preview card
     ├── before.html / before.png / before-fold.png
