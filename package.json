@@ -1,0 +1,29 @@
+{
+  "name": "anti-slop-ui",
+  "version": "1.0.0",
+  "description": "Open-source UI/UX engineering and anti-AI-slop coding skill with an executable Playwright DOM/CSS linter.",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://github.com/rayeeene/anti-slop-ui#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rayeeene/anti-slop-ui.git"
+  },
+  "keywords": [
+    "ai-skills",
+    "ui-ux",
+    "anti-slop",
+    "playwright",
+    "design-engineering",
+    "claude-code",
+    "cursor",
+    "codex"
+  ],
+  "scripts": {
+    "audit": "node scripts/audit-slop.mjs",
+    "audit:demo": "node scripts/audit-slop.mjs demo/before.html && node scripts/audit-slop.mjs demo/after.html"
+  },
+  "dependencies": {
+    "playwright-core": "^1.50.0"
+  }
+}

@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ledgerline: Multi-currency payout reconciliation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* 1. Primitive tokens (hidden from components) */
+      --p-paper: #fafbf9;
+      --p-surface: #f2f4f2;
+      --p-white: #ffffff;
+      --p-ink: #111412;
+      --p-pine-700: #0f4c3a;
+      --p-pine-800: #0b3a2c;
+      --p-pine-soft: #e6f0ec;
+      --p-amber-text: #8c4a14;
+      --p-amber-bg: #f8ede3;
+
+      /* 2. Semantic tokens */
+      --bg-canvas: var(--p-paper);
+      --bg-surface: var(--p-surface);
+      --bg-elevated: var(--p-white);
+      --text-primary: var(--p-ink);
+      --text-secondary: rgba(17, 20, 18, 0.72);
+      --text-muted: rgba(17, 20, 18, 0.54);
+      --border-subtle: rgba(17, 20, 18, 0.10);
+      --border-strong: rgba(17, 20, 18, 0.22);
+      --accent-bg: var(--p-pine-700);
+      --accent-bg-hover: var(--p-pine-800);
+      --accent-text: #0f4c3a;
+      --accent-soft: var(--p-pine-soft);
+      --ring: #0f4c3a;
+
+      /* Shadows (multi-layer ink-tinted) */
+      --shadow-card:
+        0 1px 1px rgba(17, 20, 18, 0.04),
+        0 8px 20px -8px rgba(17, 20, 18, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.75);
+      --shadow-frame:
+        0 2px 4px rgba(17, 20, 18, 0.04),
+        0 20px 44px -18px rgba(17, 20, 18, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.85);
+
+      /* Fonts */
+      --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+      --header-h: 56px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html {
+      scrollbar-gutter: stable;
+      scroll-padding-top: calc(var(--header-h) + 16px);
+    }
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+    h1, h2, h3 { text-wrap: balance; }
+    p { text-wrap: pretty; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums lining-nums; }
+    .num { font-variant-numeric: tabular-nums lining-nums; }
+
+    /* Focus-visible ring */
+    a:focus-visible, button:focus-visible, input:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 2px var(--bg-canvas), 0 0 0 4px var(--ring);
+    }
+
+    /* Header: 56px hairline bar */
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      height: var(--header-h);
+      background: rgba(250, 251, 249, 0.90);
+      border-bottom: 1px solid var(--border-subtle);
+      backdrop-filter: blur(12px);
+    }
+    .topbar-inner {
+      height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+      color: var(--text-primary); text-decoration: none; font-weight: 500; font-size: 15px; letter-spacing: -0.02em;
+    }
+    .nav-links { display: flex; align-items: center; gap: 24px; }
+    .nav-links a {
+      display: inline-flex; align-items: center; min-height: 44px;
+      color: var(--text-secondary); text-decoration: none; font-size: 14px; font-weight: 400;
+    }
+    @media (hover: hover) {
+      .nav-links a:hover { color: var(--text-primary); }
+    }
+    .nav-actions { display: flex; align-items: center; gap: 12px; }
+    .link-quiet {
+      display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px;
+      color: var(--text-secondary); text-decoration: none; font-size: 14px;
+    }
+
+    /* Buttons (two-speed hover, active scale 0.97) */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      height: 40px; padding: 0 16px; border-radius: 8px;
+      font-family: var(--font-sans); font-size: 14px; font-weight: 500;
+      text-decoration: none; cursor: pointer; border: 1px solid transparent; white-space: nowrap;
+      transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .btn:active { transform: scale(0.97); transition-duration: 70ms; }
+    .btn-primary { background: var(--accent-bg); color: #fafbf9; padding-right: 14px; }
+    .btn-secondary { background: var(--bg-elevated); color: var(--text-primary); border-color: var(--border-strong); }
+    .btn-nav { height: 36px; font-size: 13px; padding: 0 14px; }
+    @media (hover: hover) {
+      .btn-primary:hover { background: var(--accent-bg-hover); }
+      .btn-secondary:hover { background: var(--bg-surface); }
+      .btn .arrow-icon { transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1); }
+      .btn:hover .arrow-icon { transform: translate3d(3px, 0, 0); }
+    }
+
+    /* Hero: 35/50 asymmetric peeking ledger */
+    .hero { padding: 64px 0 80px; border-bottom: 1px solid var(--border-subtle); }
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 48px; align-items: center; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+      letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+    .status-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--accent-bg); }
+    h1 {
+      font-size: clamp(2.25rem, 4.2vw, 3.5rem);
+      font-weight: 500; line-height: 1.04; letter-spacing: -0.035em;
+      color: var(--text-primary); margin-bottom: 16px; max-width: 520px;
+    }
+    .lead {
+      font-size: 16px; line-height: 1.55; color: var(--text-secondary);
+      max-width: 440px; margin-bottom: 28px;
+    }
+    .cta-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .hero-meta {
+      margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border-subtle);
+      display: flex; gap: 28px; flex-wrap: wrap;
+    }
+    .meta-item { display: flex; flex-direction: column; gap: 2px; }
+    .meta-val { font-family: var(--font-mono); font-size: 15px; font-weight: 500; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+    .meta-lbl { font-size: 12px; color: var(--text-muted); }
+
+    /* Concentric outer bezel (R_outer 20 - pad 8 = R_inner 12) */
+    .ledger-bezel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 8px;
+      box-shadow: var(--shadow-frame);
+    }
+    .ledger-sheet {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .ledger-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 16px 20px; border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap;
+    }
+    .ledger-title { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+    .ledger-sub { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+    /* Constant font-weight segmented control (R_outer 10 - pad 3 = R_inner 7) */
+    .seg {
+      display: inline-flex; align-items: center; background: var(--bg-surface);
+      border: 1px solid var(--border-subtle); border-radius: 10px; padding: 3px; gap: 2px;
+    }
+    .seg button {
+      height: 30px; padding: 0 12px; border: 0; border-radius: 7px;
+      background: transparent; color: var(--text-secondary);
+      font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+      cursor: pointer; transition: background-color 140ms ease, color 140ms ease;
+    }
+    .seg button[aria-pressed="true"] {
+      background: var(--bg-elevated); color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(17, 20, 18, 0.08);
+    }
+
+    /* Single-KPI strip inside ledger */
+    .kpi-strip {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-bottom: 1px solid var(--border-subtle);
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+    .kpi-cell { padding: 16px 20px; border-right: 1px solid var(--border-subtle); font-variant-numeric: tabular-nums lining-nums; }
+    .kpi-cell:last-child { border-right: 0; }
+    .kpi-lbl { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+    .kpi-val { font-family: var(--font-mono); font-size: 20px; font-weight: 500; letter-spacing: -0.02em; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+    /* Zero-zebra sticky-header hairline table */
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums lining-nums; }
+    thead th {
+      position: sticky; top: 0; background: var(--bg-elevated);
+      text-align: left; font-weight: 500; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase;
+      color: var(--text-muted); padding: 12px 20px; border-bottom: 1px solid var(--border-subtle);
+      font-variant-numeric: tabular-nums;
+    }
+    th.r, td.r { text-align: right; }
+    tbody tr { border-bottom: 1px solid var(--border-subtle); }
+    tbody tr:last-child { border-bottom: 0; }
+    @media (hover: hover) { tbody tr:hover { background: var(--bg-surface); } }
+    tbody td { padding: 12px 20px; color: var(--text-primary); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+    .cell-id { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); display: block; margin-top: 2px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 8px; border-radius: 999px; font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+    }
+    .pill--ok { background: var(--accent-soft); color: var(--accent-text); }
+    .pill--warn { background: var(--p-amber-bg); color: var(--p-amber-text); }
+
+    /* Pipeline section (3 hairline-ruled steps, dY = 0px) */
+    .band { padding: 88px 0; border-bottom: 1px solid var(--border-subtle); }
+    .band-head { max-width: 560px; margin-bottom: 40px; }
+    .band-head h2 {
+      font-size: clamp(1.625rem, 2.6vw, 2.125rem); font-weight: 500;
+      letter-spacing: -0.025em; line-height: 1.15; margin-bottom: 12px;
+    }
+    .band-head p { color: var(--text-secondary); font-size: 15px; }
+    .steps {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--border-subtle);
+      border-left: 1px solid var(--border-subtle);
+      border-radius: 16px; overflow: hidden;
+      background: var(--bg-elevated);
+    }
+    .step {
+      padding: 28px 24px;
+      border-right: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .step-icon {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: var(--bg-surface); border: 1px solid var(--border-subtle);
+      display: inline-flex; align-items: center; justify-content: center;
+      color: var(--text-primary); margin-bottom: 20px;
+    }
+    .step h3 { font-size: 16px; font-weight: 500; letter-spacing: -0.015em; margin-bottom: 8px; }
+    .step p { font-size: 14px; color: var(--text-secondary); line-height: 1.55; }
+
+    /* Corridor table band */
+    .data-card {
+      background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+      border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-card);
+    }
+
+    /* Baymard single-column request form */
+    .form-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 48px; align-items: start; }
+    .form-card {
+      background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+      border-radius: 16px; padding: 28px; box-shadow: var(--shadow-card);
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 20px; }
+    .field label { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+    .field .opt { font-weight: 400; color: var(--text-muted); }
+    .field input {
+      height: 44px; padding: 0 12px; border-radius: 8px;
+      border: 1px solid var(--border-strong); background: var(--bg-canvas);
+      color: var(--text-primary); font-family: var(--font-sans); font-size: 16px;
+    }
+    .field input[aria-invalid="true"] { border-color: #b42318; }
+    .field-error { font-size: 12px; color: #b42318; min-height: 16px; }
+    .form-note { margin-top: 12px; font-size: 12px; color: var(--text-muted); }
+    .form-status { margin-top: 12px; font-size: 13px; color: var(--accent-text); min-height: 20px; }
+
+    /* Compact utility footer */
+    footer { padding: 32px 0; }
+    .foot-inner {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      font-size: 12px; color: var(--text-muted);
+    }
+    .foot-links { display: flex; gap: 16px; }
+    .foot-links a {
+      display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px;
+      color: var(--text-muted); text-decoration: none;
+    }
+    @media (hover: hover) { .foot-links a:hover { color: var(--text-primary); } }
+
+    @media (max-width: 900px) {
+      .hero-grid, .form-grid { grid-template-columns: 1fr; gap: 32px; }
+      .steps { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 640px) {
+      .wrap { padding: 0 16px; }
+      .hero { padding: 40px 0 56px; }
+      .band { padding: 56px 0; }
+      .kpi-strip { grid-template-columns: 1fr; }
+      .kpi-cell { border-right: 0; border-bottom: 1px solid var(--border-subtle); }
+      .kpi-cell:last-child { border-bottom: 0; }
+      .btn { min-height: 44px; }
+      .seg button { min-height: 44px; min-width: 44px; padding: 0 10px; }
+      .ledger-head { padding: 12px 16px; }
+      thead th, tbody td { padding: 10px 12px; }
+      .link-quiet { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <rect x="2" y="2.5" width="14" height="3.5" rx="1" fill="currentColor"/>
+          <rect x="2" y="8" width="9" height="3.5" rx="1" fill="currentColor" opacity="0.65"/>
+          <rect x="2" y="13.5" width="14" height="2" rx="1" fill="#0f4c3a"/>
+        </svg>
+        Ledgerline
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#pipeline">Workflow</a>
+        <a href="#corridors">Corridors</a>
+        <a href="#access">Access</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="link-quiet" href="#access">Sign in</a>
+        <a class="btn btn-primary btn-nav" href="#access">Request access</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <div class="eyebrow"><span class="status-dot"></span>Treasury reconciliation</div>
+          <h1>Reconcile multi-currency payouts in one ledger</h1>
+          <p class="lead">Pull bank feeds, PSP exports, and FX settlements into one deterministic audit trail before month-end close.</p>
+          <div class="cta-group">
+            <a class="btn btn-primary" href="#access">
+              Request access
+              <svg class="arrow-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+            </a>
+            <a class="btn btn-secondary" href="#corridors">View corridors</a>
+          </div>
+          <div class="hero-meta">
+            <div class="meta-item"><span class="meta-val">99.4%</span><span class="meta-lbl">Auto-matched payouts</span></div>
+            <div class="meta-item"><span class="meta-val">118 ms</span><span class="meta-lbl">Median settle check</span></div>
+            <div class="meta-item"><span class="meta-val">14</span><span class="meta-lbl">Supported currencies</span></div>
+          </div>
+        </div>
+
+        <div class="ledger-bezel">
+          <div class="ledger-sheet">
+            <div class="ledger-head">
+              <div>
+                <div class="ledger-title">Settlement queue</div>
+                <div class="ledger-sub" id="queueMeta">Dec 30, 2026 &middot; 4 batches</div>
+              </div>
+              <div class="seg" role="group" aria-label="Filter by currency">
+                <button type="button" data-cur="ALL" aria-pressed="true">All</button>
+                <button type="button" data-cur="USD" aria-pressed="false">USD</button>
+                <button type="button" data-cur="EUR" aria-pressed="false">EUR</button>
+                <button type="button" data-cur="GBP" aria-pressed="false">GBP</button>
+              </div>
+            </div>
+            <div class="kpi-strip">
+              <div class="kpi-cell"><div class="kpi-lbl">Matched rate</div><div class="kpi-val" id="kpiRate">99.4%</div></div>
+              <div class="kpi-cell"><div class="kpi-lbl">Cleared volume</div><div class="kpi-val" id="kpiVol">$2,999,885</div></div>
+              <div class="kpi-cell"><div class="kpi-lbl">Open exceptions</div><div class="kpi-val" id="kpiExc">1</div></div>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr><th>Batch</th><th class="r">Amount</th><th class="r">FX rate</th><th class="r">Status</th></tr>
+                </thead>
+                <tbody id="ledgerRows">
+                  <tr data-cur="USD"><td>Northstar Payroll<span class="cell-id">STL-4091 &middot; USD/EUR</span></td><td class="r">$1,482,910</td><td class="r">0.9184</td><td class="r"><span class="pill pill--ok">Matched</span></td></tr>
+                  <tr data-cur="GBP"><td>Harbor Clearing<span class="cell-id">STL-4092 &middot; GBP/USD</span></td><td class="r">$892,104</td><td class="r">1.2712</td><td class="r"><span class="pill pill--ok">Matched</span></td></tr>
+                  <tr data-cur="EUR"><td>Alpen Freight<span class="cell-id">STL-4093 &middot; EUR/CHF</span></td><td class="r">$410,551</td><td class="r">0.9410</td><td class="r"><span class="pill pill--warn">Review</span></td></tr>
+                  <tr data-cur="USD"><td>Mercer Vendor Run<span class="cell-id">STL-4094 &middot; USD/USD</span></td><td class="r">$214,320</td><td class="r">1.0000</td><td class="r"><span class="pill pill--ok">Matched</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="pipeline">
+      <div class="wrap">
+        <div class="band-head">
+          <h2>Three deterministic stages from bank file to close</h2>
+          <p>Every entry stays traceable to the original settlement line item with zero spreadsheet copy-paste.</p>
+        </div>
+        <div class="steps">
+          <article class="step">
+            <div class="step-icon">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M5 7l3 3 3-3M2.5 12.5h11"/></svg>
+            </div>
+            <h3>Ingest feeds</h3>
+            <p>Normalize CSV, CAMT.053, and PSP payout webhooks into one consistent timestamped schema.</p>
+          </article>
+          <article class="step">
+            <div class="step-icon">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5h11M2.5 11h11M6 2.5v11M10 2.5v11"/></svg>
+            </div>
+            <h3>Match entries</h3>
+            <p>Pair payouts against bank debits using reference IDs, fee tolerances, and locked spot rates.</p>
+          </article>
+          <article class="step">
+            <div class="step-icon">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>
+            </div>
+            <h3>Close ledger</h3>
+            <p>Export immutable reconciliation packs ready for controller sign-off and external audit review.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="corridors">
+      <div class="wrap">
+        <div class="band-head">
+          <h2>Active corridor benchmarks</h2>
+          <p>Rolling 30-day settlement accuracy across the three highest-volume treasury corridors.</p>
+        </div>
+        <div class="data-card">
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr><th>Corridor</th><th class="r">Volume (30d)</th><th class="r">Matched</th><th class="r">Median latency</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>USD / EUR</td><td class="r">$1,482,910</td><td class="r">99.4%</td><td class="r">118 ms</td></tr>
+                <tr><td>GBP / USD</td><td class="r">$892,104</td><td class="r">98.9%</td><td class="r">142 ms</td></tr>
+                <tr><td>EUR / CHF</td><td class="r">$410,551</td><td class="r">99.7%</td><td class="r">96 ms</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="access">
+      <div class="wrap form-grid">
+        <div class="band-head" style="margin-bottom:0;">
+          <h2>Request a sandbox ledger</h2>
+          <p>Test reconciliation rules against sample multi-currency batches in under ten minutes. No sales call required to inspect the schema.</p>
+        </div>
+        <div class="form-card">
+          <form id="accessForm" novalidate>
+            <div class="field">
+              <label for="email">Work email *</label>
+              <input id="email" name="email" type="email" autocomplete="email" placeholder="finance@company.com" required aria-describedby="emailErr">
+              <span class="field-error" id="emailErr"></span>
+            </div>
+            <div class="field">
+              <label for="company">Company <span class="opt">(optional)</span></label>
+              <input id="company" name="company" type="text" autocomplete="organization" placeholder="Northstar Treasury">
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Request sandbox access</button>
+            <p class="form-note">Sample dataset included. Cancel or delete anytime.</p>
+            <div class="form-status" id="formStatus" role="status" aria-live="polite"></div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot-inner">
+      <span>Ledgerline &copy; 2026</span>
+      <div class="foot-links">
+        <a href="#pipeline">Workflow</a>
+        <a href="#corridors">Corridors</a>
+        <a href="#access">Access</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const buttons = document.querySelectorAll('.seg button');
+    const rows = document.querySelectorAll('#ledgerRows tr');
+    const meta = document.getElementById('queueMeta');
+    const kpiRate = document.getElementById('kpiRate');
+    const kpiVol = document.getElementById('kpiVol');
+    const kpiExc = document.getElementById('kpiExc');
+    const stats = {
+      ALL: { rate: '99.4%', vol: '$2,999,885', exc: '1', label: '4 batches' },
+      USD: { rate: '99.8%', vol: '$1,697,230', exc: '0', label: '2 batches' },
+      EUR: { rate: '96.2%', vol: '$410,551', exc: '1', label: '1 batch' },
+      GBP: { rate: '98.9%', vol: '$892,104', exc: '0', label: '1 batch' }
+    };
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cur = btn.dataset.cur;
+        buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        rows.forEach((r) => {
+          r.hidden = !(cur === 'ALL' || r.dataset.cur === cur);
+        });
+        const s = stats[cur];
+        kpiRate.textContent = s.rate;
+        kpiVol.textContent = s.vol;
+        kpiExc.textContent = s.exc;
+        meta.textContent = `Dec 30, 2026 \u00B7 ${s.label}`;
+      });
+    });
+
+    const form = document.getElementById('accessForm');
+    const email = document.getElementById('email');
+    const emailErr = document.getElementById('emailErr');
+    const formStatus = document.getElementById('formStatus');
+    const validateEmail = () => {
+      const v = email.value.trim();
+      const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+      email.setAttribute('aria-invalid', String(!ok && v.length > 0));
+      emailErr.textContent = ok || v.length === 0 ? '' : 'Enter a valid work email address.';
+      return ok;
+    };
+    email.addEventListener('blur', validateEmail);
+    email.addEventListener('input', () => {
+      if (email.getAttribute('aria-invalid') === 'true') validateEmail();
+    });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!validateEmail()) {
+        email.setAttribute('aria-invalid', 'true');
+        if (!emailErr.textContent) emailErr.textContent = 'Work email is required.';
+        email.focus();
+        return;
+      }
+      formStatus.textContent = 'Sandbox request recorded for ' + email.value.trim() + '.';
+      form.reset();
+      email.removeAttribute('aria-invalid');
+    });
+  </script>
+</body>
+</html>

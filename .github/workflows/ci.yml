@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate SKILL.md metadata and links
+        run: |
+          node -e '
+            const fs = require("fs");
+            const txt = fs.readFileSync("SKILL.md", "utf8");
+            const lines = txt.split(/\r?\n/).length;
+            if (lines > 160) throw new Error(`SKILL.md too long: ${lines} lines (max 160)`);
+            if (!/^name:\s*anti-slop-ui$/m.test(txt)) throw new Error("Missing name: anti-slop-ui");
+            const matches = txt.match(/\.\/(?:references|scripts)\/[^)\s`"]+/g) || [];
+            for (const rel of new Set(matches)) {
+              if (!fs.existsSync(rel)) throw new Error(`Broken link in SKILL.md: ${rel}`);
+            }
+            console.log(`SKILL.md valid: ${lines} lines, ${new Set(matches).size} links verified`);
+          '
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install Playwright Chromium
+        run: npx playwright-core install chromium --with-deps
+
+      - name: Run anti-slop audit on demo before/after
+        run: |
+          node scripts/audit-slop.mjs demo/before.html --json > before.json
+          node scripts/audit-slop.mjs demo/after.html --json > after.json
+          node -e '
+            const fs = require("fs");
+            const before = JSON.parse(fs.readFileSync("before.json", "utf8"));
+            const after = JSON.parse(fs.readFileSync("after.json", "utf8"));
+            console.log(`before: ${before.score}/100 | after: ${after.score}/100`);
+            if (before.score > 45) throw new Error(`Expected before.html <= 45, got ${before.score}`);
+            if (after.score < 92) throw new Error(`Expected after.html >= 92, got ${after.score}`);
+            if (after.desktop.overflowPx !== 0 || after.mobile.overflowPx !== 0) {
+              throw new Error(`Expected 0px overflow on after.html, got desktop=${after.desktop.overflowPx} mobile=${after.mobile.overflowPx}`);
+            }
+          '
