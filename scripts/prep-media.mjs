@@ -1,42 +1,40 @@
 #!/usr/bin/env node
 /**
- * prep-media.mjs (v3) - FFmpeg Media Prep CLI for scroll-scrubbed WebP sequences and muted web videos.
- * Exports testable helpers and runs as a CLI when executed directly.
+ * prep-media.mjs (v1.1.5) - Safe FFmpeg Media Prep CLI for scroll-scrubbed WebP sequences and muted web videos.
+ * Exports testable helpers (assertSafeOutDir, countSequenceFrames, atomicPromoteDir) and runs as a CLI when executed directly.
  */
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { TOOL_VERSION, SCHEMA_VERSION } from '../config/thresholds.mjs';
+import { parseCliArgs, handleCliError } from './lib/cli-args.mjs';
+
+const USAGE =
+  'Usage: node scripts/prep-media.mjs <input.mp4> --mode <sequence|web-video> [--out ./media-out] [--fps 24] [--width 1280] [--quality 80] [--poster-time 0] [--force|--overwrite] [--dry-run] [--json] [--version] [--help]';
 
 export function parseArgs(argv) {
-  const args = {
-    input: null,
-    mode: 'sequence',
-    out: './media-out',
-    fps: 24,
-    width: 1280,
-    quality: 80,
-    posterTime: '0',
-    dryRun: false,
-    help: false,
-    version: false,
+  const { flags, positionals } = parseCliArgs(argv, {
+    booleans: ['dry-run', 'force', 'overwrite', 'json'],
+    values: ['mode', 'out', 'fps', 'width', 'quality', 'poster-time'],
+    maxPositionals: 1,
+  });
+  return {
+    input: positionals[0] || null,
+    mode: flags.mode || 'sequence',
+    out: flags.out || './media-out',
+    fps: flags.fps === null ? 24 : Number(flags.fps),
+    width: flags.width === null ? 1280 : Number(flags.width),
+    quality: flags.quality === null ? 80 : Number(flags.quality),
+    posterTime: flags['poster-time'] === null ? '0' : String(flags['poster-time']),
+    force: Boolean(flags.force || flags.overwrite),
+    dryRun: Boolean(flags['dry-run']),
+    json: Boolean(flags.json),
+    help: Boolean(flags.help),
+    version: Boolean(flags.version),
   };
-  for (let i = 0; i < argv.length; i++) {
-    const t = argv[i];
-    if (t === '--help' || t === '-h') args.help = true;
-    else if (t === '--version' || t === '-v') args.version = true;
-    else if (t === '--dry-run') args.dryRun = true;
-    else if (t === '--mode') args.mode = argv[++i];
-    else if (t === '--out') args.out = argv[++i];
-    else if (t === '--fps') args.fps = Number(argv[++i]);
-    else if (t === '--width') args.width = Number(argv[++i]);
-    else if (t === '--quality') args.quality = Number(argv[++i]);
-    else if (t === '--poster-time') args.posterTime = String(argv[++i] ?? '0');
-    else if (!t.startsWith('--') && !args.input) args.input = t;
-  }
-  return args;
 }
 
 export function validateArgs(args) {
@@ -55,6 +53,175 @@ export function validateArgs(args) {
     errors.push(`Invalid --quality "${args.quality}". Expected 1-100.`);
   }
   return errors;
+}
+
+function normalizeForCompare(p) {
+  const resolved = path.resolve(p);
+  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+}
+
+function resolveRealish(targetPath) {
+  const abs = path.resolve(targetPath);
+  const parts = [];
+  let cur = abs;
+  while (true) {
+    if (fs.existsSync(cur)) {
+      try {
+        const real = fs.realpathSync(cur);
+        return parts.length ? path.join(real, ...parts.reverse()) : real;
+      } catch {
+        return abs;
+      }
+    }
+    const parent = path.dirname(cur);
+    if (parent === cur) return abs;
+    parts.push(path.basename(cur));
+    cur = parent;
+  }
+}
+
+function isSameOrAncestor(possibleAncestor, target) {
+  const anc = normalizeForCompare(possibleAncestor);
+  const tgt = normalizeForCompare(target);
+  if (anc === tgt) return true;
+  const rel = path.relative(anc, tgt);
+  return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+}
+
+export function isPrepMediaOwnedDir(dirPath) {
+  const manifestPath = path.join(dirPath, 'manifest.json');
+  if (!fs.existsSync(manifestPath)) return false;
+  try {
+    const m = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    if (!m || typeof m !== 'object') return false;
+    if (m.tool !== 'prep-media') return false;
+    if (m.mode !== 'sequence' && m.mode !== 'web-video') return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Validates that outDir is safe to create/replace without destroying user files or the input video.
+ */
+export function assertSafeOutDir(outDir, inputPath, opts = {}) {
+  const cwd = resolveRealish(opts.cwd || process.cwd());
+  const home = resolveRealish(opts.home || os.homedir());
+  const realOut = resolveRealish(outDir);
+  const realInput = inputPath ? resolveRealish(inputPath) : null;
+  const parsedRoot = path.parse(realOut).root;
+
+  if (normalizeForCompare(realOut) === normalizeForCompare(parsedRoot)) {
+    throw new Error(`Refusing to use filesystem root as --out: ${outDir}`);
+  }
+  if (normalizeForCompare(realOut) === normalizeForCompare(home)) {
+    throw new Error(`Refusing to use home directory as --out: ${outDir}`);
+  }
+  if (isSameOrAncestor(realOut, cwd)) {
+    throw new Error(`Refusing to use cwd or an ancestor of cwd as --out: ${outDir}`);
+  }
+  if (realInput && isSameOrAncestor(realOut, realInput)) {
+    throw new Error(`Refusing to use --out containing the input file (or its directory/ancestors): ${outDir}`);
+  }
+  if (realInput && normalizeForCompare(realOut) === normalizeForCompare(realInput)) {
+    throw new Error(`Refusing to overwrite input file path as --out: ${outDir}`);
+  }
+
+  if (fs.existsSync(realOut)) {
+    const stat = fs.lstatSync(realOut);
+    if (!stat.isDirectory()) {
+      throw new Error(`Refusing to overwrite non-directory --out path: ${outDir}`);
+    }
+    const entries = fs.readdirSync(realOut);
+    if (entries.length > 0) {
+      const owned = isPrepMediaOwnedDir(realOut);
+      if (!owned) {
+        throw new Error(
+          `Refusing to overwrite non-empty directory not owned by prep-media (missing valid manifest.json with tool:"prep-media"): ${outDir}`
+        );
+      }
+      if (!opts.force) {
+        throw new Error(
+          `Output directory already contains a prep-media output (${outDir}). Pass --force (or --overwrite) to replace it atomically.`
+        );
+      }
+    }
+  }
+  return realOut;
+}
+
+/**
+ * Counts generated sequence frames of any numeric digit width (handles >9,999 frames).
+ */
+export function countSequenceFrames(fileNames) {
+  const frames = fileNames
+    .filter((f) => /^frame-\d+\.webp$/.test(f))
+    .sort((a, b) => {
+      const na = parseInt(a.match(/^frame-(\d+)\.webp$/)[1], 10);
+      const nb = parseInt(b.match(/^frame-(\d+)\.webp$/)[1], 10);
+      return na - nb;
+    });
+  let maxDigits = 4;
+  for (const f of frames) {
+    const m = f.match(/^frame-(\d+)\.webp$/);
+    if (m && m[1].length > maxDigits) maxDigits = m[1].length;
+  }
+  return {
+    frames,
+    frameCount: frames.length,
+    digitWidth: maxDigits,
+    pattern: `frame-%0${maxDigits}d.webp`,
+  };
+}
+
+/**
+ * Atomically swaps tmpDir into outDir using backup + rollback (never deletes outDir first).
+ */
+export function atomicPromoteDir(tmpDir, outDir, ops = fs) {
+  const parent = path.dirname(outDir);
+  const stamp = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+  const backupDir = path.join(parent, `.bak-media-${stamp}`);
+  const copyStageDir = path.join(parent, `.stage-media-${stamp}`);
+  const hadExisting = ops.existsSync(outDir);
+  let movedExistingToBackup = false;
+
+  try {
+    if (hadExisting) {
+      ops.renameSync(outDir, backupDir);
+      movedExistingToBackup = true;
+    }
+
+    try {
+      ops.renameSync(tmpDir, outDir);
+    } catch (renameErr) {
+      if (renameErr && ['EPERM', 'EXDEV', 'EBUSY'].includes(renameErr.code)) {
+        ops.cpSync(tmpDir, copyStageDir, { recursive: true });
+        ops.renameSync(copyStageDir, outDir);
+        ops.rmSync(tmpDir, { recursive: true, force: true });
+      } else {
+        throw renameErr;
+      }
+    }
+
+    if (movedExistingToBackup && ops.existsSync(backupDir)) {
+      ops.rmSync(backupDir, { recursive: true, force: true });
+    }
+  } catch (err) {
+    // Clean up any partial copy stage
+    try {
+      if (ops.existsSync(copyStageDir)) ops.rmSync(copyStageDir, { recursive: true, force: true });
+    } catch {}
+    // Roll back previous outDir intact if backup was created
+    if (movedExistingToBackup) {
+      try {
+        if (!ops.existsSync(outDir) && ops.existsSync(backupDir)) {
+          ops.renameSync(backupDir, outDir);
+        }
+      } catch {}
+    }
+    throw err;
+  }
 }
 
 function hasBinary(name) {
@@ -141,12 +308,11 @@ export function prepMedia(args) {
   }
   if (!inputExists) throw new Error(`Input file not found: ${resolvedInput}`);
 
-  const outDir = path.resolve(args.out);
-  if (outDir === process.cwd()) {
-    throw new Error('Refusing to use current working directory as --out; specify a dedicated output subdirectory.');
-  }
+  // Enforce strict destination safety BEFORE creating any staging files or invoking ffmpeg.
+  const outDir = assertSafeOutDir(args.out, resolvedInput, { force: args.force });
+
   fs.mkdirSync(path.dirname(outDir), { recursive: true });
-  const tmpDir = path.join(path.dirname(outDir), `.tmp-media-${Date.now()}-${Math.floor(Math.random() * 1000)}`);
+  const tmpDir = path.join(path.dirname(outDir), `.tmp-media-${Date.now()}-${Math.floor(Math.random() * 1e6)}`);
   fs.mkdirSync(tmpDir, { recursive: true });
 
   try {
@@ -158,29 +324,36 @@ export function prepMedia(args) {
     const srcMeta = probeVideo(resolvedInput);
     let manifest;
     if (args.mode === 'sequence') {
-      const frames = fs.readdirSync(tmpDir).filter((f) => /^frame-\d{4}\.webp$/.test(f)).sort();
-      const firstMeta = frames.length ? probeVideo(path.join(tmpDir, frames[0])) : srcMeta;
-      const totalBytes = frames.reduce((s, f) => s + fs.statSync(path.join(tmpDir, f)).size, 0);
+      const seq = countSequenceFrames(fs.readdirSync(tmpDir));
+      if (seq.frameCount === 0) {
+        throw new Error('FFmpeg produced zero sequence frames; aborting without modifying output directory.');
+      }
+      const firstMeta = probeVideo(path.join(tmpDir, seq.frames[0]));
+      const totalBytes = seq.frames.reduce((s, f) => s + fs.statSync(path.join(tmpDir, f)).size, 0);
+      const expectedFrames = srcMeta.durationSec ? Math.max(1, Math.round(srcMeta.durationSec * args.fps)) : null;
       manifest = {
         schemaVersion: SCHEMA_VERSION,
+        tool: 'prep-media',
         toolVersion: TOOL_VERSION,
         mode: 'sequence',
         source: path.basename(resolvedInput),
         durationSec: srcMeta.durationSec,
-        frameCount: frames.length,
+        frameCount: seq.frameCount,
+        expectedFrameCount: expectedFrames,
         fps: args.fps,
         width: firstMeta.width,
         height: firstMeta.height,
         aspectRatio: firstMeta.width && firstMeta.height ? Number((firstMeta.width / firstMeta.height).toFixed(4)) : null,
         totalKB: Math.round(totalBytes / 1024),
         poster: 'poster.webp',
-        pattern: 'frame-%04d.webp',
+        pattern: seq.pattern,
       };
     } else {
       const mp4Bytes = fs.statSync(path.join(tmpDir, 'hero.mp4')).size;
       const webmBytes = fs.statSync(path.join(tmpDir, 'hero.webm')).size;
       manifest = {
         schemaVersion: SCHEMA_VERSION,
+        tool: 'prep-media',
         toolVersion: TOOL_VERSION,
         mode: 'web-video',
         source: path.basename(resolvedInput),
@@ -192,21 +365,10 @@ export function prepMedia(args) {
     }
     fs.writeFileSync(path.join(tmpDir, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8');
 
-    // Clean stale frames/outputs and atomically promote tmpDir -> outDir (with Windows/EXDEV fallback)
-    fs.rmSync(outDir, { recursive: true, force: true });
-    try {
-      fs.renameSync(tmpDir, outDir);
-    } catch (renameErr) {
-      if (renameErr && ['EPERM', 'EXDEV', 'EBUSY'].includes(renameErr.code)) {
-        fs.cpSync(tmpDir, outDir, { recursive: true });
-        fs.rmSync(tmpDir, { recursive: true, force: true });
-      } else {
-        throw renameErr;
-      }
-    }
+    atomicPromoteDir(tmpDir, outDir);
     return manifest;
   } catch (err) {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+    try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch {}
     throw new Error(`Media processing failed: ${err.message}`);
   }
 }
@@ -214,7 +376,7 @@ export function prepMedia(args) {
 function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    console.log('Usage: node scripts/prep-media.mjs <input.mp4> --mode <sequence|web-video> [--out ./media-out] [--fps 24] [--width 1280] [--quality 80] [--poster-time 0] [--dry-run] [--version] [--help]');
+    console.log(USAGE);
     process.exit(0);
   }
   if (args.version) {
@@ -227,9 +389,9 @@ function main() {
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 if (isMain) {
-  try { main(); }
-  catch (err) {
-    console.error(`prep-media error: ${err.message}`);
-    process.exit(1);
+  try {
+    main();
+  } catch (err) {
+    handleCliError(err, USAGE, 'prep-media');
   }
 }

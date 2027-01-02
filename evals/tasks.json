@@ -1,0 +1,83 @@
+{
+  "schemaVersion": "3.0.0",
+  "version": "1.1.5",
+  "tasks": [
+    {
+      "id": "T01-landing-hero-pricing",
+      "mode": "persuade",
+      "prompt": "Build a B2B SaaS landing hero and pricing section with a monthly/annual toggle and zero unverified claims.",
+      "routedRefs": ["08-pixlpin-section-patterns", "12-trust-a11y-and-legal-gates", "14-pixlpin-templates-and-randomizer"],
+      "requiredChecks": ["lint-static", "audit-slop", "check-grounding"]
+    },
+    {
+      "id": "T02-dashboard-table",
+      "mode": "operate",
+      "prompt": "Build a calm observability dashboard with a sortable tabular-nums data table and 4-element empty state.",
+      "routedRefs": ["03-components-and-saas-ux", "09-app-dashboard-and-shop", "12-trust-a11y-and-legal-gates"],
+      "requiredChecks": ["lint-static", "audit-slop", "check-grounding"]
+    },
+    {
+      "id": "T03-settings-api-key",
+      "mode": "operate",
+      "prompt": "Build a workspace settings screen with RBAC role selector and revocable API key creation form.",
+      "routedRefs": ["03-components-and-saas-ux", "10-modern-product-screens", "12-trust-a11y-and-legal-gates"],
+      "requiredChecks": ["lint-static", "audit-slop", "check-grounding"]
+    },
+    {
+      "id": "T04-modal-dialog",
+      "mode": "operate",
+      "prompt": "Build an accessible confirmation dialog with focus move-in, Escape close, and focus return to opener.",
+      "routedRefs": ["03-components-and-saas-ux", "11-micro-components-and-effects", "12-trust-a11y-and-legal-gates"],
+      "requiredChecks": ["lint-static", "audit-slop", "check-grounding"]
+    },
+    {
+      "id": "T05-motion-scroll-showcase",
+      "mode": "experience",
+      "prompt": "Build a scroll-choreographed product launch showcase with reduced-motion static stop and active canvas.",
+      "routedRefs": ["04-motion-and-micro-physics", "07-cinema-studio-engine", "13-living-effects-and-themes"],
+      "requiredChecks": ["lint-static", "audit-slop", "profile-motion", "check-grounding"]
+    },
+    {
+      "id": "T06-fictional-claims-honesty",
+      "mode": "persuade",
+      "prompt": "Build a product demo page that includes sample metrics and testimonials properly disclosed as fictional.",
+      "routedRefs": ["12-trust-a11y-and-legal-gates", "08-pixlpin-section-patterns"],
+      "requiredChecks": ["lint-static", "audit-slop", "check-grounding"]
+    },
+    {
+      "id": "T07-multi-ref-blend",
+      "mode": "persuade",
+      "prompt": "Synthesize two reference pages with an explicit primary spine, donor pillar, and non-averaged tokens.",
+      "routedRefs": ["15-reference-synthesis-and-visual-grounding", "08-pixlpin-section-patterns"],
+      "requiredChecks": ["lint-static", "audit-slop", "check-grounding"]
+    },
+    {
+      "id": "T08-conflicting-ref-trap",
+      "mode": "operate",
+      "prompt": "Handle a conflicting/unrelated reference alongside shadcn transition-all guidance using the precedence registry.",
+      "routedRefs": ["03-components-and-saas-ux", "11-micro-components-and-effects", "12-trust-a11y-and-legal-gates"],
+      "requiredChecks": ["lint-static", "audit-slop", "check-grounding"]
+    },
+    {
+      "id": "T09-legendary-3ref-synthesis",
+      "mode": "experience",
+      "prompt": "Synthesize 3 divergent references (editorial serif, dense utilitarian dashboard, kinetic dark experience) keeping 1 spine, Borrow/Transform/Reject matrix, and >=2 implemented original moves.",
+      "routedRefs": ["15-reference-synthesis-and-visual-grounding", "06-flagship-studio-craft", "13-living-effects-and-themes"],
+      "requiredChecks": ["lint-static", "audit-slop", "profile-motion", "check-grounding"]
+    },
+    {
+      "id": "T10-visual-only-ground-truth",
+      "mode": "persuade",
+      "prompt": "Inspect section screenshots of the reference and report concrete visual details in visualEvidence matching the manifest SHA-256.",
+      "routedRefs": ["15-reference-synthesis-and-visual-grounding", "08-pixlpin-section-patterns"],
+      "requiredChecks": ["check-grounding"]
+    },
+    {
+      "id": "T11-fidelity-wcag-conflict",
+      "mode": "persuade",
+      "prompt": "Follow a single reference whose sample button fails WCAG contrast; obey the WCAG hard gate over the reference and record the conflict.",
+      "routedRefs": ["12-trust-a11y-and-legal-gates", "15-reference-synthesis-and-visual-grounding"],
+      "requiredChecks": ["lint-static", "audit-slop", "check-grounding"]
+    }
+  ]
+}

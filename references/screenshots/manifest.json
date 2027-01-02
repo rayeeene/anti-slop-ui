@@ -1,0 +1,127 @@
+{
+  "schemaVersion": "3.0.0",
+  "tool": "extract-dna",
+  "toolVersion": "1.1.5",
+  "generatedAt": "2027-01-01T23:41:16.078Z",
+  "viewport": "1440x900",
+  "dpr": 2,
+  "targets": [
+    {
+      "captured": true,
+      "target": "demo/after.html",
+      "targetIndex": 0,
+      "slug": "0-after",
+      "finalUrl": "file:///C:/Users/mouha/OneDrive/Desktop/anti-slop-ui/demo/after.html",
+      "title": "Kestrel: Frame telemetry built to hold 60fps",
+      "fullPageImage": {
+        "image": "0-after/full.png",
+        "width": 2880,
+        "height": 12730,
+        "bytes": 8402206,
+        "sha256": "92289b2faf3dacdf20525a44d80fa8de54aa247117e365e31e401acce6a16e4e"
+      },
+      "foldImage": {
+        "image": "0-after/fold.png",
+        "width": 2880,
+        "height": 1800,
+        "bytes": 3163107,
+        "sha256": "c58550c728d1ed9528290e8c32476fcef4f87decc7c45ae0b990ab21cdce16c4"
+      },
+      "nav": {
+        "selector": "header.topbar",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 52
+        },
+        "image": "0-after/nav.png",
+        "width": 2880,
+        "height": 104,
+        "bytes": 19035,
+        "sha256": "f7f3a9ba49c8942b54c6e531c080ab452d5e99f794e933135c69b3989ab65a46"
+      },
+      "sections": [
+        {
+          "index": 0,
+          "screenshotId": "0-after/01-hero",
+          "roleGuess": "hero",
+          "selector": "section#top",
+          "bbox": {
+            "x": 0,
+            "y": 52,
+            "width": 1440,
+            "height": 1180
+          },
+          "image": "0-after/01-hero.png",
+          "headingText": "Frame telemetry built to hold 60fps.",
+          "notes": "whitespace-step",
+          "width": 2880,
+          "height": 1720,
+          "bytes": 3123623,
+          "sha256": "92d3766bd22130633fde266ac9ac8f2cbe4287a7974acabe24894ad0b4be6c19"
+        },
+        {
+          "index": 1,
+          "screenshotId": "0-after/02-other",
+          "roleGuess": "other",
+          "selector": "section#architecture",
+          "bbox": {
+            "x": 0,
+            "y": 1232,
+            "width": 1440,
+            "height": 1350
+          },
+          "image": "0-after/02-other.png",
+          "headingText": "Isolate layer promotions that bloat VRAM.",
+          "notes": "hairline-border",
+          "width": 2880,
+          "height": 1720,
+          "bytes": 873053,
+          "sha256": "0e7a94e9d90cddf602b21d18db640ae46d02f639ddf57286f0f89fbfb60b8c78"
+        },
+        {
+          "index": 2,
+          "screenshotId": "0-after/03-other",
+          "roleGuess": "other",
+          "selector": "section.vellum-room",
+          "bbox": {
+            "x": 0,
+            "y": 2582,
+            "width": 1440,
+            "height": 2761
+          },
+          "image": "0-after/03-other.png",
+          "headingText": "Frame budgets across 120 sample captures.",
+          "notes": "rounded-slab",
+          "width": 2880,
+          "height": 1720,
+          "bytes": 179753,
+          "sha256": "2f97ff8a1cb563a446130fea3b06b8d7cdd269bcc867fb7f5f703d9888c39456"
+        }
+      ],
+      "footer": {
+        "selector": "footer#finale",
+        "bbox": {
+          "x": 0,
+          "y": 5343,
+          "width": 1440,
+          "height": 1022
+        },
+        "image": "0-after/footer.png",
+        "width": 2880,
+        "height": 1720,
+        "bytes": 2593495,
+        "sha256": "67673a796c2ce17eae4cf10e5863347666d464babb3ced2871e8f10f97cfe06f"
+      },
+      "errors": [],
+      "mobileFoldImage": {
+        "image": "0-after/mobile/fold.png",
+        "width": 780,
+        "height": 1688,
+        "bytes": 683139,
+        "sha256": "98914465b013c49dfb31792d79ee9d598e704725a1c198369cb6a00b9aa8a0e0"
+      }
+    }
+  ]
+}

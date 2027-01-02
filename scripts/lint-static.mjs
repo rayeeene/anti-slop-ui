@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * lint-static.mjs - Zero-dependency static UI/UX & honesty linter (<200ms, no Playwright).
- * Usage: node scripts/lint-static.mjs <file-or-dir> [--json] [--strict] [--fail-under <n>] [--style] [--version] [--help]
+ * lint-static.mjs (v1.1.5) - Zero-dependency static UI/UX & honesty linter (<200ms, no Playwright).
+ * Usage: node scripts/lint-static.mjs <file-or-dir> [--json] [--strict] [--fail-under <n>] [--style] [--jsx] [--version] [--help]
  *
  * LIMITS: Lightweight regex/static analysis only. It is NOT a substitute for
  * axe-core, Playwright runtime checks, contrast sampling, or manual review.
@@ -17,27 +17,37 @@ import {
   HONESTY_PATTERNS,
   DASH_REGEX,
 } from '../config/thresholds.mjs';
+import { parseCliArgs, handleCliError } from './lib/cli-args.mjs';
+import { hasValidClaimSourceUrl } from './lib/visibility-dom.mjs';
 
 const EXT_RE = /\.(html|css|scss|jsx|tsx|vue|svelte)$/i;
+const JS_TS_EXT_RE = /\.(js|ts|mjs)$/i;
 const IGNORE_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.next', 'coverage', 'vendor']);
 const EMOJI_RE = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
+const DISCLOSURE_RE = /fictional\s+demo|illustrative\s+(?:copy|metrics|data|example|binaries)|sample\s+(?:demo|inspect|preview|data|report|pdf)|demo\s+(?:preview|dataset|mode)/i;
+
+const USAGE =
+  'Usage: node scripts/lint-static.mjs <file-or-dir> [--json] [--strict] [--fail-under <n>] [--style] [--jsx] [--version] [--help]';
 
 export function parseArgs(argv) {
-  const args = { target: null, json: false, strict: false, failUnder: null, style: false, help: false, version: false };
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === '--help' || a === '-h') args.help = true;
-    else if (a === '--version' || a === '-v') args.version = true;
-    else if (a === '--json') args.json = true;
-    else if (a === '--strict') args.strict = true;
-    else if (a === '--style') args.style = true;
-    else if (a === '--fail-under') args.failUnder = Number(argv[++i]);
-    else if (!a.startsWith('--') && !args.target) args.target = a;
-  }
-  return args;
+  const { flags, positionals } = parseCliArgs(argv, {
+    booleans: ['json', 'strict', 'style', 'jsx'],
+    values: ['fail-under'],
+    maxPositionals: 1,
+  });
+  return {
+    target: positionals[0] || null,
+    json: Boolean(flags.json),
+    strict: Boolean(flags.strict),
+    failUnder: flags['fail-under'] === null ? null : Number(flags['fail-under']),
+    style: Boolean(flags.style),
+    jsx: Boolean(flags.jsx),
+    help: Boolean(flags.help),
+    version: Boolean(flags.version),
+  };
 }
 
-function collectFiles(targetPath) {
+function collectFiles(targetPath, includeJsx = false) {
   const stat = fs.statSync(targetPath);
   if (stat.isFile()) return [targetPath];
   const out = [];
@@ -47,14 +57,19 @@ function collectFiles(targetPath) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
       else if (EXT_RE.test(entry.name)) out.push(full);
+      else if (includeJsx && JS_TS_EXT_RE.test(entry.name)) out.push(full);
     }
   };
   walk(targetPath);
   return out;
 }
 
+function hasJsxSyntax(content) {
+  // Detect genuine JSX return/element syntax without matching plain JS comparison strings
+  return /(?:return\s*\(?\s*<[A-Za-z][A-Za-z0-9]*[\s/>]|=>\s*\(?\s*<[A-Za-z][A-Za-z0-9]*[\s/>]|<[a-z]+[^>]*\b(?:className|onClick|onKeyDown)\s*=)/m.test(content);
+}
+
 function parseSuppression(line) {
-  // Requires explicit non-empty reason after "--"
   const m = line.match(/antislop-ignore-next-line\s+([a-z0-9-]+)\s+--\s*(.+?)(?:\*\/|-->|$)/i);
   if (!m) return null;
   const reason = m[2].trim();
@@ -66,14 +81,183 @@ function stripTags(s) {
   return s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+function isHiddenOpenTag(openTag) {
+  if (/\bhidden\b(?:\s*=|\s|>|\/)/i.test(openTag)) return true;
+  if (/\baria-hidden\s*=\s*["']true["']/i.test(openTag)) return true;
+  const styleMatch = openTag.match(/\bstyle\s*=\s*["']([^"']*)["']/i);
+  if (styleMatch) {
+    const st = styleMatch[1];
+    if (/display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?:\s*;|\s*$|\s*[^\d.])|content-visibility\s*:\s*hidden/i.test(st)) {
+      return true;
+    }
+    if (/clip\s*:\s*rect\(\s*0/i.test(st)) return true;
+  }
+  const clsMatch = openTag.match(/\bclass(?:Name)?\s*=\s*["']([^"']*)["']/i);
+  if (clsMatch && /\b(?:sr-only|visually-hidden|hidden|invisible|opacity-0)\b/i.test(clsMatch[1])) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Extracts normalized visible text spans across the entire document (joining across
+ * line breaks and inline tags) while tracking source line numbers and scoped attributes.
+ */
+function scanDocumentHonesty(content, isMarkup) {
+  if (!isMarkup) return [];
+  // Strip HTML comments, script, and style blocks while preserving newline counts
+  const blankKeepLines = (m) => m.replace(/[^\n]/g, ' ');
+  const cleaned = content
+    .replace(/<!--[\s\S]*?-->/g, blankKeepLines)
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, blankKeepLines)
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, blankKeepLines);
+
+  // Build simple element stack tracking scoped data-claim-source and data-fictional="true"
+  const tokenRe = /<\/?([a-zA-Z][a-zA-Z0-9-]*)\b([^>]*)>/g;
+  const stack = [];
+  const segments = []; // { text, line, sourced, fictionalRootId, hidden }
+  const fictionalScopes = new Map(); // id -> { visibleText: string }
+  let nextScopeId = 1;
+  let lastIndex = 0;
+
+  const lineAt = (idx) => {
+    let ln = 1;
+    for (let i = 0; i < idx; i++) {
+      if (cleaned.charCodeAt(i) === 10) ln += 1;
+    }
+    return ln;
+  };
+
+  const getCurrentContext = () => {
+    let sourced = false;
+    let fictionalId = null;
+    let hidden = false;
+    for (const frame of stack) {
+      if (frame.hidden) hidden = true;
+      if (frame.hasValidSource && !frame.hidden) sourced = true;
+      if (frame.fictionalId !== null) fictionalId = frame.fictionalId;
+    }
+    return { sourced, fictionalId, hidden };
+  };
+
+  const pushTextSlice = (raw, startOffset) => {
+    const collapsed = raw.replace(/\s+/g, ' ').trim();
+    if (!collapsed) return;
+    const ctx = getCurrentContext();
+    segments.push({ text: collapsed, line: lineAt(startOffset), ...ctx });
+    if (ctx.fictionalId !== null && !ctx.hidden) {
+      const prev = fictionalScopes.get(ctx.fictionalId);
+      if (prev) prev.visibleText += ' ' + collapsed;
+    }
+  };
+
+  const BLOCK_TAGS = new Set([
+    'p', 'div', 'section', 'article', 'main', 'header', 'footer', 'aside', 'li', 'ul', 'ol',
+    'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'tr', 'td', 'th', 'blockquote', 'figcaption', 'br', 'hr',
+  ]);
+  const VOID_TAGS = new Set([
+    'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr',
+  ]);
+
+  let m;
+  while ((m = tokenRe.exec(cleaned)) !== null) {
+    if (m.index > lastIndex) {
+      pushTextSlice(cleaned.slice(lastIndex, m.index), lastIndex);
+    }
+    const fullTag = m[0];
+    const tagName = m[1].toLowerCase();
+    const attrs = m[2] || '';
+    const isClosing = fullTag.startsWith('</');
+    const isSelfClosing = fullTag.endsWith('/>') || VOID_TAGS.has(tagName);
+
+    if (BLOCK_TAGS.has(tagName)) {
+      segments.push({ text: ' ', line: lineAt(m.index), breakBlock: true });
+    }
+
+    if (isClosing) {
+      for (let k = stack.length - 1; k >= 0; k--) {
+        if (stack[k].tag === tagName) {
+          stack.splice(k);
+          break;
+        }
+      }
+    } else if (!isSelfClosing) {
+      const srcMatch = attrs.match(/\bdata-claim-source\s*=\s*["']([^"']*)["']/i);
+      const hasValidSource = Boolean(srcMatch && hasValidClaimSourceUrl(srcMatch[1]));
+      const ficMatch = /\bdata-fictional\s*=\s*["']true["']/i.test(attrs);
+      const hidden = isHiddenOpenTag(fullTag);
+      let fictionalId = null;
+      if (ficMatch) {
+        fictionalId = nextScopeId++;
+        fictionalScopes.set(fictionalId, { visibleText: '' });
+      }
+      stack.push({ tag: tagName, hasValidSource, fictionalId, hidden });
+    }
+    lastIndex = tokenRe.lastIndex;
+  }
+  if (lastIndex < cleaned.length) {
+    pushTextSlice(cleaned.slice(lastIndex), lastIndex);
+  }
+
+  // Group contiguous visible segments by scope so multiline / inline-tag-split claims are detected
+  const claimRules = [
+    ['unverified-cert', HONESTY_PATTERNS.certifications, 'medium', 'Certification/compliance badge text requires a scoped http(s) data-claim-source or visible data-fictional="true" disclosure.'],
+    ['dark-pattern-urgency', HONESTY_PATTERNS.urgency, 'medium', 'Urgency/scarcity claim requires verification or removal.'],
+    ['dark-pattern-consent', HONESTY_PATTERNS.consentDarkPattern, 'high', 'Deceptive consent wording detected ("consent is assumed" / data sold).'],
+    ['unverified-social-proof', HONESTY_PATTERNS.trustedBy, 'medium', 'Social proof ("trusted by" / "featured in") requires a scoped http(s) data-claim-source or visible data-fictional="true" disclosure.'],
+    ['unverified-metric', HONESTY_PATTERNS.fakeStats, 'medium', 'Unsourced statistic/rating claim requires a scoped http(s) data-claim-source or visible data-fictional="true" disclosure.'],
+    ['placeholder-copy', HONESTY_PATTERNS.placeholders, 'high', 'Placeholder brand/text left in UI copy.'],
+  ];
+
+  // Join visible text chunks inside the same scope (across inline tags and newlines)
+  const grouped = [];
+  let curGroup = null;
+  for (const seg of segments) {
+    if (seg.breakBlock) {
+      // Flush at block boundaries except keep joining same scope across soft breaks when short
+      curGroup = null;
+      continue;
+    }
+    if (seg.hidden) continue;
+    if (curGroup && curGroup.sourced === seg.sourced && curGroup.fictionalId === seg.fictionalId) {
+      curGroup.text += ' ' + seg.text;
+    } else {
+      curGroup = { text: seg.text, line: seg.line, sourced: seg.sourced, fictionalId: seg.fictionalId };
+      grouped.push(curGroup);
+    }
+  }
+
+  const hits = [];
+  const seen = new Set();
+  for (const g of grouped) {
+    const norm = g.text.replace(/\s+/g, ' ').trim();
+    if (!norm) continue;
+    if (g.sourced) continue;
+    if (g.fictionalId !== null) {
+      const scope = fictionalScopes.get(g.fictionalId);
+      if (scope && DISCLOSURE_RE.test(scope.visibleText)) continue;
+    }
+    for (const [ruleId, re, confidence, message] of claimRules) {
+      const match = norm.match(re);
+      if (!match) continue;
+      const key = `${ruleId}:${g.line}:${match[0].toLowerCase()}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      hits.push({ line: g.line, ruleId, severity: 'gate', confidence, message: `${message} (matched: "${match[0]}")` });
+    }
+  }
+
+  return hits;
+}
+
 export function lintContent(filePath, content, options = {}) {
-  const { style = false } = options;
+  const { style = false, jsx = false } = options;
   const findings = [];
   const lines = content.split(/\r?\n/);
   const ext = path.extname(filePath).toLowerCase();
   const isHtml = ext === '.html';
-  const isMarkup = isHtml || ['.jsx', '.tsx', '.vue', '.svelte'].includes(ext);
-  const isFictionalDoc = /data-fictional\s*=\s*["']true["']/i.test(content);
+  const isJsTs = JS_TS_EXT_RE.test(ext);
+  const isMarkup = isHtml || ['.jsx', '.tsx', '.vue', '.svelte'].includes(ext) || (isJsTs && (jsx || hasJsxSyntax(content)));
   const hasFocusVisibleGlobal = /:focus-visible|focus-visible:/i.test(content);
 
   const push = (lineNum, ruleId, severity, confidence, message, prevLine) => {
@@ -93,7 +277,7 @@ export function lintContent(filePath, content, options = {}) {
 
   let inStyle = ext === '.css' || ext === '.scss';
   let inScript = false;
-  let seenIds = new Map();
+  const seenIds = new Map();
   const hasBlack = /#000(?:000)?\b|rgb\(\s*0\s*,\s*0\s*,\s*0\s*\)/i.test(content);
   const hasWhite = /#fff(?:fff)?\b|rgb\(\s*255\s*,\s*255\s*,\s*255\s*\)/i.test(content);
 
@@ -113,7 +297,6 @@ export function lintContent(filePath, content, options = {}) {
       if (/<\/script>/i.test(line)) inScript = false;
     }
 
-    // Skip pure suppression comments so rule IDs inside comments do not self-trigger
     if (/antislop-ignore-next-line\b/i.test(line)) {
       if (style && DASH_REGEX.test(line)) {
         push(ln, 'style-dash', 'style', 'high', 'Em/en dash detected (--style opt-in advisory; excluded from default score).', prev);
@@ -121,12 +304,12 @@ export function lintContent(filePath, content, options = {}) {
       continue;
     }
 
-    // 1. transition: all / Tailwind transition-all / @apply transition-all / transition-[all]
+    // 1. transition: all / Tailwind transition-all
     if (/transition(?:-property)?\s*:\s*all\b|\btransition-all\b|\btransition-\[all\]/.test(line)) {
       push(ln, 'transition-all', 'advisory', 'high', 'Avoid transition: all; animate explicit properties (exempt vendored library primitives with reason).', prev);
     }
 
-    // 2. Hover lifts / zooms / individual transform properties / scale(0)
+    // 2. Hover lifts / zooms / scale(0)
     if (/hover:-translate-y-|translateY\(\s*-|translate3d\([^)]*,\s*-|^\s*translate\s*:\s*0\s+-/i.test(line)) {
       const isDescendant = /:hover\s+[.#a-z]/i.test(line) && !/card|tile|panel/i.test(line.split(':hover')[1] || '');
       if (!isDescendant) {
@@ -147,7 +330,7 @@ export function lintContent(filePath, content, options = {}) {
       }
     }
 
-    // 4. z-index hacks & backdrop-blur without alpha fallback
+    // 4. z-index hacks & backdrop-blur floor
     if (/z-\[9{3,}\]|z-index\s*:\s*9{3,}/i.test(line)) {
       push(ln, 'z-index-hack', 'advisory', 'high', 'Hardcoded z-index >= 999 hack detected; use a named Z-layer token.', prev);
     }
@@ -155,7 +338,7 @@ export function lintContent(filePath, content, options = {}) {
       push(ln, 'backdrop-blur-floor', 'advisory', 'low', 'backdrop-blur without obvious translucent alpha floor (>= 0.70).', prev);
     }
 
-    // 5. Structural slop (gradient text, giant blur blobs, infinite decorative animations, scroll reveals)
+    // 5. Structural slop
     if (/(?:-webkit-)?background-clip\s*:\s*text/i.test(line)) {
       push(ln, 'gradient-text', 'advisory', 'high', 'Gradient text detected; prefer solid high-contrast typography.', prev);
     }
@@ -190,7 +373,13 @@ export function lintContent(filePath, content, options = {}) {
     if (/\bfont-(?:extrabold|black)\b|font-weight\s*:\s*(?:800|900)\b/i.test(line)) {
       push(ln, 'heavy-display-weight', 'advisory', 'low', 'Ultra-heavy font weight (800-900) detected; prefer 400-600 with size/contrast hierarchy.', prev);
     }
+
+    // 6. Markup & static a11y checks
     if (isMarkup && !inStyle && !inScript && !/^\s*\/\//.test(line)) {
+      if (isHtml && /<script\b[^>]*\btype\s*=\s*["']module["'][^>]*\bsrc\s*=\s*["']\.?\.?\//i.test(line)) {
+        push(ln, 'file-module-cors', 'advisory', 'low', 'Relative <script type="module" src="./..."> fails with CORS when opened via file://; inline JS for standalone HTML or serve over HTTP.', prev);
+      }
+
       if (/\b(?:eyebrow|hero-badge|announcement-pill|hero-pill)\b/i.test(line)) {
         const clsMatch = line.match(/class(?:Name)?\s*=\s*["']([^"']+)["']/i);
         const clsList = clsMatch ? clsMatch[1].split(/\s+/) : [];
@@ -210,13 +399,7 @@ export function lintContent(filePath, content, options = {}) {
       if (uiHeadingOrBtn && !/<!--/.test(line) && /!/.test(stripTags(uiHeadingOrBtn[1]).replace(/!important/gi, ''))) {
         push(ln, 'slop-greeting-or-exclaim', 'advisory', 'low', 'Exclamation mark in heading or button copy; keep UI tone calm and direct.', prev);
       }
-    }
 
-    // 6. Markup & static a11y checks (skip pure CSS/JS lines and // comments)
-    if (isMarkup && !inStyle && !inScript && !/^\s*\/\//.test(line)) {
-      if (isHtml && /<script\b[^>]*\btype\s*=\s*["']module["'][^>]*\bsrc\s*=\s*["']\.?\.?\//i.test(line)) {
-        push(ln, 'file-module-cors', 'advisory', 'low', 'Relative <script type="module" src="./..."> fails with CORS when opened via file://; inline JS for standalone HTML or serve over HTTP.', prev);
-      }
       const readOpeningTag = (startIdx) => {
         let joined = lines[startIdx];
         if (!joined.includes('>')) {
@@ -227,12 +410,35 @@ export function lintContent(filePath, content, options = {}) {
         }
         return joined;
       };
+
       if (/<(?:div|span|p)\b/i.test(line)) {
         const tagText = readOpeningTag(i);
         if (/\bonclick\s*=/i.test(tagText) && !/\brole\s*=/i.test(tagText)) {
           push(ln, 'static-clickable-nonsemantic', 'gate', 'high', 'Clickable div/span/p missing native <button>/<a> or role + keyboard handler.', prev);
         }
       }
+
+      // Dead href="#" / javascript: href / role=button|link without keyboard handler
+      if (/<a\b/i.test(line)) {
+        const tagText = readOpeningTag(i);
+        if (/\bhref\s*=\s*["']\s*#\s*["']/i.test(tagText)) {
+          push(ln, 'dead-href-hash', 'advisory', 'medium', 'Dead link href="#" detected; wire a real destination or use <button>.', prev);
+        }
+        if (/\bhref\s*=\s*["']\s*javascript:/i.test(tagText)) {
+          push(ln, 'javascript-href', 'gate', 'high', 'Unsafe javascript: URL in href attribute; use a real URL or <button>.', prev);
+        }
+      }
+      if (/\brole\s*=\s*["'](?:button|link)["']/i.test(line)) {
+        const roleMatch = /\brole\s*=\s*["'](?:button|link)["']/i.exec(line);
+        const tagStart = line.lastIndexOf('<', roleMatch.index);
+        const tagEnd = line.indexOf('>', roleMatch.index);
+        const tagText = tagStart !== -1 && tagEnd !== -1 ? line.slice(tagStart, tagEnd + 1) : readOpeningTag(i);
+        const isNative = /^<(?:button|a)\b/i.test(tagText);
+        if (!isNative && !/\bon(?:key\s*down|key\s*up|key\s*press)\s*=/i.test(tagText) && !/addEventListener\s*\(\s*["']key/i.test(content)) {
+          push(ln, 'role-clickable-no-keyboard', 'advisory', 'medium', 'Element with role="button"/"link" is missing keyboard handler (onKeyDown/onKeyUp) or native element.', prev);
+        }
+      }
+
       if (/<img\b/i.test(line)) {
         const tagText = readOpeningTag(i);
         if (!/\balt\s*=/i.test(tagText)) {
@@ -244,10 +450,8 @@ export function lintContent(filePath, content, options = {}) {
         let fm;
         while ((fm = focusRe.exec(line)) !== null) {
           const rest = line.slice(fm.index);
-          let openTag = rest;
           const gtIdx = rest.indexOf('>');
-          if (gtIdx !== -1) openTag = rest.slice(0, gtIdx + 1);
-          else openTag = readOpeningTag(i).slice(Math.max(0, fm.index));
+          const openTag = gtIdx !== -1 ? rest.slice(0, gtIdx + 1) : readOpeningTag(i).slice(Math.max(0, fm.index));
           if (/\baria-hidden\s*=\s*["']true["']/i.test(openTag)) {
             push(ln, 'static-aria-hidden-focus', 'gate', 'high', 'Focusable element marked aria-hidden="true".', prev);
             break;
@@ -270,7 +474,7 @@ export function lintContent(filePath, content, options = {}) {
         }
       }
 
-      // Copy & honesty checks on visible markup text
+      // Copy checks (emoji + hype words)
       const textOnly = stripTags(line);
       if (textOnly && !/<!--|^\s*\/\//.test(line)) {
         if (EMOJI_RE.test(textOnly)) {
@@ -282,23 +486,6 @@ export function lintContent(filePath, content, options = {}) {
             break;
           }
         }
-        if (!isFictionalDoc) {
-          if (HONESTY_PATTERNS.certifications.test(textOnly)) {
-            push(ln, 'unverified-cert', 'gate', 'medium', 'Certification/compliance badge text requires source verification or data-fictional="true".', prev);
-          }
-          if (HONESTY_PATTERNS.urgency.test(textOnly)) {
-            push(ln, 'dark-pattern-urgency', 'gate', 'medium', 'Urgency/scarcity claim requires verification or removal.', prev);
-          }
-          if (HONESTY_PATTERNS.consentDarkPattern.test(textOnly)) {
-            push(ln, 'dark-pattern-consent', 'gate', 'high', 'Deceptive consent wording detected ("consent is assumed" / data sold).', prev);
-          }
-          if (HONESTY_PATTERNS.trustedBy.test(textOnly)) {
-            push(ln, 'unverified-social-proof', 'gate', 'medium', 'Social proof ("trusted by" / "featured in") requires source or data-fictional="true".', prev);
-          }
-          if (HONESTY_PATTERNS.placeholders.test(textOnly)) {
-            push(ln, 'placeholder-copy', 'gate', 'high', 'Placeholder brand/text left in UI copy.', prev);
-          }
-        }
       }
     }
 
@@ -306,6 +493,12 @@ export function lintContent(filePath, content, options = {}) {
     if (style && DASH_REGEX.test(line)) {
       push(ln, 'style-dash', 'style', 'high', 'Em/en dash detected (--style opt-in advisory; excluded from default score).', prev);
     }
+  }
+
+  // Whole-document scoped honesty pass (joins multiline & inline-tag-split claims)
+  for (const h of scanDocumentHonesty(content, isMarkup)) {
+    const prev = h.line > 1 ? lines[h.line - 2] : '';
+    push(h.line, h.ruleId, h.severity, h.confidence, h.message, prev);
   }
 
   // Whole-document HTML checks
@@ -336,7 +529,7 @@ export function scoreFindings(findings) {
 function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    console.log('Usage: node scripts/lint-static.mjs <file-or-dir> [--json] [--strict] [--fail-under <n>] [--style] [--version] [--help]');
+    console.log(USAGE);
     console.log('Zero-dependency static UI/UX & honesty linter (<200ms). Not a substitute for axe-core or Playwright runtime checks.');
     process.exit(0);
   }
@@ -355,12 +548,12 @@ function main() {
   }
 
   const t0 = performance.now();
-  const files = collectFiles(abs);
+  const files = collectFiles(abs, args.jsx);
   const findings = [];
   for (const f of files) {
     try {
       const content = fs.readFileSync(f, 'utf8');
-      findings.push(...lintContent(path.relative(process.cwd(), f) || f, content, { style: args.style }));
+      findings.push(...lintContent(path.relative(process.cwd(), f) || f, content, { style: args.style, jsx: args.jsx }));
     } catch {
       // skip unreadable/binary
     }
@@ -396,4 +589,7 @@ function main() {
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
-if (isMain) main();
+if (isMain) {
+  try { main(); }
+  catch (err) { handleCliError(err, USAGE, 'lint-static'); }
+}

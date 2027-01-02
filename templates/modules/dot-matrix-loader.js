@@ -1,6 +1,7 @@
 /**
  * dot-matrix-loader.js - Accessible LED dot-matrix or Unicode Braille thinking indicator.
- * Sets role="status" and aria-live="polite". Stops animation under prefers-reduced-motion.
+ * Sets role="status" and aria-live="polite". Stops animation under prefers-reduced-motion
+ * and restores original DOM content, attributes, and inline styles on destroy().
  * MIT License.
  */
 
@@ -13,13 +14,20 @@ const MATRIX_FRAMES = [
 ];
 
 export function createDotMatrixLoader(el, { mode = 'braille', label = 'Thinking', intervalMs = 110 } = {}) {
-  if (!el) return { destroy() {} };
+  if (!el) return { setLabel() {}, destroy() {} };
+
+  const prevNodes = Array.from(el.childNodes).map((n) => n.cloneNode(true));
+  const prevRole = el.getAttribute('role');
+  const prevAriaLive = el.getAttribute('aria-live');
+  const prevStyle = el.getAttribute('style');
+
   const mqReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   el.setAttribute('role', 'status');
   el.setAttribute('aria-live', 'polite');
 
   let frame = 0;
   let timer = null;
+  let destroyed = false;
 
   const glyph = document.createElement('span');
   glyph.setAttribute('aria-hidden', 'true');
@@ -30,13 +38,13 @@ export function createDotMatrixLoader(el, { mode = 'braille', label = 'Thinking'
   const text = document.createElement('span');
   text.textContent = label;
 
-  el.innerHTML = '';
+  el.textContent = '';
   el.style.display = 'inline-flex';
   el.style.alignItems = 'center';
   el.style.gap = '8px';
   el.append(glyph, text);
 
-  let dots = [];
+  const dots = [];
   if (mode === 'matrix') {
     glyph.style.gridTemplateColumns = 'repeat(3, 4px)';
     glyph.style.gap = '2px';
@@ -65,10 +73,12 @@ export function createDotMatrixLoader(el, { mode = 'braille', label = 'Thinking'
   }
 
   function start() {
+    if (destroyed) return;
     stop();
     paint();
-    if (mqReduced.matches) return;
+    if (mqReduced.matches || document.hidden) return;
     timer = setInterval(() => {
+      if (destroyed) return;
       frame += 1;
       paint();
     }, intervalMs);
@@ -82,11 +92,22 @@ export function createDotMatrixLoader(el, { mode = 'braille', label = 'Thinking'
   start();
 
   return {
-    setLabel(next) { text.textContent = next; },
+    setLabel(next) { if (!destroyed) text.textContent = next; },
     destroy() {
+      if (destroyed) return;
+      destroyed = true;
       stop();
       mqReduced.removeEventListener?.('change', onReduced);
       document.removeEventListener('visibilitychange', onVis);
+
+      el.textContent = '';
+      for (const n of prevNodes) el.appendChild(n.cloneNode(true));
+      if (prevRole === null) el.removeAttribute('role');
+      else el.setAttribute('role', prevRole);
+      if (prevAriaLive === null) el.removeAttribute('aria-live');
+      else el.setAttribute('aria-live', prevAriaLive);
+      if (prevStyle === null) el.removeAttribute('style');
+      else el.setAttribute('style', prevStyle);
     },
   };
 }

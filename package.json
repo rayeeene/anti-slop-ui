@@ -1,7 +1,7 @@
 {
   "name": "anti-slop-ui",
-  "version": "1.1.4",
-  "description": "Evidence-backed AI coding skill for web UI/UX: 4 modes, 6 sub-commands, 14 cited references, 12 WCAG-AA themes, 86+ randomized templates, axe-core + Playwright v3 auditor with 6 hard gates, zero-dep static linter, lab motion/INP profiler, Design DNA extractor, and FFmpeg media prep.",
+  "version": "1.1.5",
+  "description": "Evidence-backed AI coding skill for web UI/UX: 4 modes, 6 sub-commands, 15 references with visual grounding and synthesis protocol, 12 WCAG-AA themes, 86 blueprints (98 catalog entries), 12 ES modules, 6 GLSL shaders, fail-closed Playwright + axe-core auditor, static linter, motion profiler, Design DNA/screenshot extractor, and safe FFmpeg media prep.",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -13,7 +13,10 @@
     "anti-slop-motion": "./scripts/profile-motion.mjs",
     "anti-slop-dna": "./scripts/extract-dna.mjs",
     "anti-slop-prep": "./scripts/prep-media.mjs",
-    "anti-slop-pick": "./scripts/pick-design.mjs"
+    "anti-slop-pick": "./scripts/pick-design.mjs",
+    "anti-slop-capture": "./scripts/capture-refs.mjs",
+    "anti-slop-check-refs": "./scripts/check-refs.mjs",
+    "anti-slop-grounding": "./scripts/check-grounding.mjs"
   },
   "homepage": "https://github.com/rayeeene/anti-slop-ui#readme",
   "repository": {
@@ -33,13 +36,17 @@
     "codex"
   ],
   "scripts": {
-    "test": "node tests/run.mjs",
+    "test": "node tests/run.mjs && node scripts/check-refs.mjs && node scripts/capture-refs.mjs --check && node evals/run-eval.mjs --self-test",
     "lint": "node scripts/lint-static.mjs",
     "audit": "node scripts/audit-slop.mjs",
     "extract": "node scripts/extract-dna.mjs",
     "profile": "node scripts/profile-motion.mjs",
     "prep": "node scripts/prep-media.mjs",
     "pick": "node scripts/pick-design.mjs",
+    "capture": "node scripts/capture-refs.mjs",
+    "check-refs": "node scripts/check-refs.mjs",
+    "check-grounding": "node scripts/check-grounding.mjs",
+    "eval:self-test": "node evals/run-eval.mjs --self-test",
     "bench": "node scripts/bench-refs.mjs",
     "audit:demo": "node scripts/audit-slop.mjs demo/before.html && node scripts/audit-slop.mjs demo/after.html --strict"
   },

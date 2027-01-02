@@ -1,0 +1,78 @@
+{
+  "schemaVersion": "3.0.0",
+  "tool": "capture-refs",
+  "toolVersion": "1.1.5",
+  "generatedAt": "2027-01-01T23:41:16.078Z",
+  "viewport": "1440x900",
+  "dpr": 2,
+  "entries": [
+    {
+      "url": "demo/after.html",
+      "refId": "08-pixlpin-section-patterns",
+      "title": "Kestrel Fictional Demo (MIT 2x Local Specimen)",
+      "capturedAt": "2027-01-02",
+      "captureRequired": false,
+      "foldImage": "0-after/fold.png",
+      "fullPageImage": "0-after/full.png",
+      "navImage": "0-after/nav.png",
+      "footerImage": "0-after/footer.png",
+      "sections": [
+        {
+          "screenshotId": "0-after/01-hero",
+          "roleGuess": "hero",
+          "image": "0-after/01-hero.png",
+          "sha256": "92d3766bd22130633fde266ac9ac8f2cbe4287a7974acabe24894ad0b4be6c19",
+          "width": 2880,
+          "height": 1720,
+          "headingText": "Frame telemetry built to hold 60fps."
+        },
+        {
+          "screenshotId": "0-after/02-other",
+          "roleGuess": "other",
+          "image": "0-after/02-other.png",
+          "sha256": "0e7a94e9d90cddf602b21d18db640ae46d02f639ddf57286f0f89fbfb60b8c78",
+          "width": 2880,
+          "height": 1720,
+          "headingText": "Isolate layer promotions that bloat VRAM."
+        },
+        {
+          "screenshotId": "0-after/03-other",
+          "roleGuess": "other",
+          "image": "0-after/03-other.png",
+          "sha256": "2f97ff8a1cb563a446130fea3b06b8d7cdd269bcc867fb7f5f703d9888c39456",
+          "width": 2880,
+          "height": 1720,
+          "headingText": "Frame budgets across 120 sample captures."
+        }
+      ],
+      "errors": []
+    },
+    {
+      "url": "https://pixlpin.com/",
+      "refId": "08-pixlpin-section-patterns",
+      "title": "Pixlpin Inspiration Feed",
+      "capturedAt": null,
+      "captureRequired": true,
+      "reason": "Third-party site content is not redistributed in this MIT repository.",
+      "captureCommand": "node scripts/capture-refs.mjs https://pixlpin.com/ --out references/screenshots --mobile"
+    },
+    {
+      "url": "https://component.gallery/",
+      "refId": "10-modern-product-screens",
+      "title": "The Component Gallery",
+      "capturedAt": null,
+      "captureRequired": true,
+      "reason": "Third-party site content is not redistributed in this MIT repository.",
+      "captureCommand": "node scripts/capture-refs.mjs https://component.gallery/ --out references/screenshots"
+    },
+    {
+      "url": "https://base-ui.com/",
+      "refId": "11-micro-components-and-effects",
+      "title": "Base UI Documentation",
+      "capturedAt": null,
+      "captureRequired": true,
+      "reason": "Third-party site content is not redistributed in this MIT repository.",
+      "captureCommand": "node scripts/capture-refs.mjs https://base-ui.com/ --out references/screenshots"
+    }
+  ]
+}

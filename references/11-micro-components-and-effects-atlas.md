@@ -107,6 +107,12 @@ Surface grain, floating pill navs, and dark architectural bentos are **optional 
 
 ---
 
+## Visual Appendix
+
+- **Local MIT Manifest:** `references/screenshots/INDEX.json` (gallery: `references/screenshots/index.html`)
+- **Visual Anchors (`captureRequired`):** `https://base-ui.com/` and `https://component.gallery/` (run `node scripts/capture-refs.mjs --refs 11-micro-components-and-effects --out references/screenshots` locally when auditing atomic control chrome).
+- **Observe:** tactile surface states, concentric radii, focus rings, and zero-CLS tab switching.
+
 ## Sources & Method
 
 Access date: `2026-12-30`.

@@ -102,6 +102,13 @@ Never stack every dramatic motif onto one page. Use the picker's single **Hero +
 - **M15 - Swiss Crosshair Telemetry Grid:** Monochrome modular grid with alignment ticks and stark tabular blocks (https://pixlpin.com/d/swiss-style-bento-grid-component-exploration).
 - **M16 - Analog Radio Dial Nav:** Circular ribbed tuning dial scrubbing smoothly across section labels (https://pixlpin.com/d/tactile-radio-dial-navigation-menu).
 
+## Visual Appendix
+
+- **Local MIT Manifest:** `references/screenshots/INDEX.json` (gallery: `references/screenshots/index.html`)
+- **Visual Anchor (`demo/after.html`):** Shipped 2x reference captures for hero, showcase, pricing, and footer composition.
+- **External Anchor (`captureRequired`):** `https://pixlpin.com/` (third-party template URLs are NOT redistributed; capture selected URLs on demand locally before claiming visual inspection).
+- **Observe:** distinct hero geometry (`H1`-`H20`), matched polarity across hero/pricing/footer, and `>= 3` explicit exclusions.
+
 ## Sources & Method
 
 Access date: `2026-12-30`. Every entry above was observed directly on `https://pixlpin.com/` and summarized as `observed snapshot` structural inspiration. Always preserve keyboard parity, WCAG 2.2 AA contrast, and `prefers-reduced-motion` fallbacks when adapting any animated pattern.

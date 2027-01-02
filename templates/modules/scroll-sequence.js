@@ -1,19 +1,11 @@
 // MIT License - anti-slop-ui
-// 60fps Retina <canvas> image-sequence scrubber with progressive ring preloading.
+// 60fps Retina <canvas> image-sequence scrubber with progressive ring preloading,
+// visible error fallback state, and null-context safety.
 
 /**
  * Scrubs numbered WebP/AVIF frames onto a DPR-aware canvas with damped interpolation.
- * Automatically pauses off-screen via IntersectionObserver and falls back to frame 1
- * under prefers-reduced-motion: reduce.
- *
- * @param {object} options
- * @param {HTMLCanvasElement} options.canvas
- * @param {number} options.frameCount Total number of frames (>= 1)
- * @param {(index1Based: number) => string} options.getSrc Returns URL for 1-based frame index
- * @param {number} [options.damping=0.14] Playhead lerp factor
- * @param {number} [options.preloadRadius=6] Frames to preload ahead/behind playhead
- * @param {string} [options.fit='cover'] 'cover' | 'contain'
- * @returns {{ setProgress: (p: number) => void, refresh: () => void, destroy: () => void }}
+ * Automatically pauses off-screen via IntersectionObserver, falls back to frame 1
+ * under prefers-reduced-motion: reduce, and exposes error state / poster fallback.
  */
 export function createScrollSequence(options) {
   const {
@@ -23,12 +15,15 @@ export function createScrollSequence(options) {
     damping = 0.14,
     preloadRadius = 6,
     fit = 'cover',
+    posterSrc = null,
+    onError = null,
   } = options;
 
   const ctx = canvas.getContext('2d', { alpha: false });
   const mqReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const cache = new Map();
   const loading = new Set();
+  const failed = new Set();
 
   let targetFrame = 1;
   let currentFrame = 1;
@@ -36,6 +31,43 @@ export function createScrollSequence(options) {
   let visible = true;
   let rafId = 0;
   let destroyed = false;
+  let errorState = !ctx ? '2d-context-unavailable' : null;
+  let fallbackImg = null;
+
+  function showFallback(reason) {
+    errorState = reason;
+    canvas.setAttribute('data-sequence-error', reason);
+    if (!canvas.getAttribute('aria-label')) {
+      canvas.setAttribute('aria-label', 'Sequence preview unavailable');
+    }
+    if (posterSrc && !fallbackImg && canvas.parentElement) {
+      fallbackImg = document.createElement('img');
+      fallbackImg.src = posterSrc;
+      fallbackImg.alt = canvas.getAttribute('aria-label') || 'Sequence fallback';
+      fallbackImg.style.width = '100%';
+      fallbackImg.style.height = '100%';
+      fallbackImg.style.objectFit = fit;
+      fallbackImg.style.display = 'block';
+      canvas.style.display = 'none';
+      canvas.parentElement.insertBefore(fallbackImg, canvas);
+    }
+    if (typeof onError === 'function') onError(reason);
+  }
+
+  if (!ctx) {
+    showFallback('2d-context-unavailable');
+    return {
+      get error() { return errorState; },
+      setProgress() {},
+      refresh() {},
+      destroy() {
+        destroyed = true;
+        if (fallbackImg) { fallbackImg.remove(); fallbackImg = null; }
+        canvas.style.display = '';
+        canvas.removeAttribute('data-sequence-error');
+      },
+    };
+  }
 
   function clampFrame(n) {
     return Math.max(1, Math.min(frameCount, Math.round(n)));
@@ -56,7 +88,7 @@ export function createScrollSequence(options) {
 
   function loadFrame(idx) {
     const n = clampFrame(idx);
-    if (cache.has(n) || loading.has(n) || destroyed) return;
+    if (cache.has(n) || loading.has(n) || failed.has(n) || destroyed) return;
     loading.add(n);
     const img = new Image();
     img.decoding = 'async';
@@ -70,6 +102,11 @@ export function createScrollSequence(options) {
     };
     img.onerror = () => {
       loading.delete(n);
+      failed.add(n);
+      if (destroyed) return;
+      if (cache.size === 0 && loading.size === 0) {
+        showFallback('frame-load-failed');
+      }
     };
     img.src = getSrc(n);
   }
@@ -156,12 +193,22 @@ export function createScrollSequence(options) {
   function onVisibility() {
     if (!document.hidden && visible) schedule();
   }
+  function onReducedChange() {
+    if (mqReduced.matches) {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+      currentFrame = 1;
+      targetFrame = 1;
+      drawFrame(1);
+    }
+  }
   document.addEventListener('visibilitychange', onVisibility);
+  mqReduced.addEventListener?.('change', onReducedChange);
 
   resize();
   preloadRing(1);
 
   return {
+    get error() { return errorState; },
     setProgress(p) {
       const clamped = Math.max(0, Math.min(1, p));
       targetFrame = mqReduced.matches ? 1 : 1 + clamped * Math.max(0, frameCount - 1);
@@ -175,8 +222,13 @@ export function createScrollSequence(options) {
       io.disconnect();
       ro.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
+      mqReduced.removeEventListener?.('change', onReducedChange);
+      if (fallbackImg) { fallbackImg.remove(); fallbackImg = null; }
+      canvas.style.display = '';
+      canvas.removeAttribute('data-sequence-error');
       cache.clear();
       loading.clear();
+      failed.clear();
     },
   };
 }

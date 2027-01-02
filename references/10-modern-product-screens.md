@@ -64,6 +64,12 @@ All numeric dimensions below are **design options and house preferences**, not u
 
 ---
 
+## Visual Appendix
+
+- **Local MIT Manifest:** `references/screenshots/INDEX.json` (gallery: `references/screenshots/index.html`)
+- **Visual Anchors (`captureRequired`):** `https://component.gallery/` and `https://primer.style/` (external references; run `node scripts/capture-refs.mjs --refs 10-modern-product-screens --out references/screenshots` locally before using as primary references).
+- **Observe:** calm recovery screens, single `<h1>`, tabular monospace codes, and accessible form error placement.
+
 ## Sources & Method
 
 Access date: `2026-12-30`. Pattern anatomy is labelled `house preference` or `observed snapshot` unless tied to a standard.

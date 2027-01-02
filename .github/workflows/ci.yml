@@ -32,5 +32,5 @@ jobs:
         run: npx playwright-core install chromium
         if: runner.os == 'Windows'
 
-      - name: Run full verification suite (hygiene, static lint, golden fixtures, demos, DNA, motion)
+      - name: Run full verification suite (tests, check-refs, manifest check, eval self-test)
         run: npm test

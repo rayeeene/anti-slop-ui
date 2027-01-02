@@ -89,6 +89,13 @@ Load this reference when structuring marketing or editorial page sections. Rules
 3. **25-35% Quiet Space:** Footers, heroes, and editorial bentos preserve generous negative space rather than packing every cell edge to edge.
 4. **Concise Micro-UI Fidelity:** Use real interactive affordances (keycaps, status dots, `tabular-nums`, inline SVG arrows) with `<= 2` lines of copy per card and `0ms` utility link hover vs. `180-240ms` CTA deceleration.
 
+## Visual Appendix
+
+- **Local MIT Manifest:** `references/screenshots/INDEX.json` (gallery: `references/screenshots/index.html`)
+- **Visual Anchor (`demo/after.html`):** Shipped 2x section screenshots covering `nav`, `hero`, `features`/`showcase`, `pricing`, and `footer` (`0-after/fold.png`, `0-after/full.png`, `0-after/nav.png`, section crops, `0-after/footer.png`).
+- **External Anchor (`captureRequired`):** `https://pixlpin.com/` (third-party content not redistributed; run `node scripts/capture-refs.mjs https://pixlpin.com/ --out references/screenshots --mobile` for on-demand local inspection).
+- **Observe:** hairline borders over heavy shadows, consistent `1px` cell rhythm, and section polarity continuity.
+
 ## Sources & Method
 
 Access date: `2026-12-30`. All patterns in this file are `observed snapshot` / `house preference` options inspired by live entries, not universal mandates.

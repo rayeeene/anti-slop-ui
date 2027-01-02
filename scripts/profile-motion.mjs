@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * profile-motion.mjs (v3) - Lab Motion, INP Interaction Proxy, Session-Window CLS & Content Gate.
- * Usage: node scripts/profile-motion.mjs <url-or-file> [--device desktop|mobile|both] [--throttle none|fast3g|slow4g] [--mode operate|persuade|read|experience] [--interact <sel>] [--runs N] [--strict] [--fail-under <n>] [--record <path>] [--json] [--version] [--help]
+ * profile-motion.mjs (v1.1.5) - Lab Motion, Real-Input INP Proxy, Session-Window CLS,
+ * Composited Canvas, Reduced-Motion Loop Detector & Effective-Visibility Content Gate.
  *
  * NOTE: Lab proxies only. True Core Web Vitals require p75 field data (CrUX / RUM).
  */
@@ -9,43 +9,42 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { TOOL_VERSION, SCHEMA_VERSION, MOTION } from '../config/thresholds.mjs';
+import { TOOL_VERSION, SCHEMA_VERSION, MOTION, THROTTLE_PRESETS, MOBILE_USER_AGENT } from '../config/thresholds.mjs';
+import { parseCliArgs, handleCliError } from './lib/cli-args.mjs';
+import { analyzeCanvasPixels, diffPngBuffers } from './lib/png-utils.mjs';
+import { VISIBILITY_HELPERS_FN } from './lib/visibility-dom.mjs';
 
-function parseArgs(argv) {
-  const args = {
-    target: null,
-    device: 'desktop',
-    throttle: 'none',
-    mode: 'persuade',
-    runs: 1,
-    interact: null,
-    strict: false,
-    failUnder: null,
-    waitFor: null,
-    settleMs: 0,
-    record: null,
-    json: false,
-    help: false,
-    version: false,
+const USAGE =
+  'Usage: node scripts/profile-motion.mjs <url-or-file> [--device desktop|mobile|both] [--throttle none|fast3g|slow4g] [--mode operate|persuade|read|experience] [--interact <sel>] [--runs N] [--wait-for <sel>] [--settle-ms <ms>] [--strict] [--fail-under <n>] [--record <path>] [--json] [--version] [--help]';
+
+export function parseArgs(argv) {
+  const { flags, positionals } = parseCliArgs(argv, {
+    booleans: ['json', 'strict'],
+    values: ['device', 'throttle', 'mode', 'runs', 'interact', 'fail-under', 'wait-for', 'settle-ms', 'record'],
+    maxPositionals: 1,
+  });
+  return {
+    target: positionals[0] || null,
+    device: flags.device || 'desktop',
+    throttle: flags.throttle || 'none',
+    mode: flags.mode || 'persuade',
+    runs: flags.runs === null ? 1 : Math.max(1, Number(flags.runs) || 1),
+    interact: flags.interact,
+    strict: Boolean(flags.strict),
+    failUnder: flags['fail-under'] === null ? null : Number(flags['fail-under']),
+    waitFor: flags['wait-for'],
+    settleMs: flags['settle-ms'] === null ? 0 : (Number(flags['settle-ms']) || 0),
+    record: flags.record,
+    json: Boolean(flags.json),
+    help: Boolean(flags.help),
+    version: Boolean(flags.version),
   };
-  for (let i = 0; i < argv.length; i++) {
-    const t = argv[i];
-    if (t === '--help' || t === '-h') args.help = true;
-    else if (t === '--version' || t === '-v') args.version = true;
-    else if (t === '--json') args.json = true;
-    else if (t === '--strict') args.strict = true;
-    else if (t === '--device') args.device = argv[++i] || 'desktop';
-    else if (t === '--throttle') args.throttle = argv[++i] || 'none';
-    else if (t === '--mode') args.mode = argv[++i] || 'persuade';
-    else if (t === '--runs') args.runs = Math.max(1, Number(argv[++i]) || 1);
-    else if (t === '--interact') args.interact = argv[++i];
-    else if (t === '--fail-under') args.failUnder = Number(argv[++i]);
-    else if (t === '--wait-for') args.waitFor = argv[++i];
-    else if (t === '--settle-ms') args.settleMs = Number(argv[++i]) || 0;
-    else if (t === '--record') args.record = argv[++i] || './scroll-preview.webm';
-    else if (!t.startsWith('--') && !args.target) args.target = t;
-  }
-  return args;
+}
+
+export function getThrottlePreset(name) {
+  if (!name || name === 'none') return THROTTLE_PRESETS.none;
+  if (THROTTLE_PRESETS[name]) return THROTTLE_PRESETS[name];
+  throw new Error(`Unknown --throttle preset "${name}". Expected none, fast3g, or slow4g.`);
 }
 
 function toUrl(target) {
@@ -71,25 +70,39 @@ async function launchBrowser(chromium) {
   catch { return await chromium.launch({ headless: true, args }); }
 }
 
-async function runSingleProfile(browser, url, opts, viewport) {
+function percentile(arr, p) {
+  if (!arr.length) return 0;
+  const s = [...arr].sort((a, b) => a - b);
+  const idx = Math.min(s.length - 1, Math.max(0, Math.ceil((p / 100) * s.length) - 1));
+  return Math.round(s[idx]);
+}
+
+async function runSingleProfile(browser, url, opts, vpConfig) {
+  const { width, height, isMobile } = vpConfig;
   const recordDir = opts.record ? path.dirname(path.resolve(opts.record)) : null;
   if (recordDir) fs.mkdirSync(recordDir, { recursive: true });
+  const throttlePreset = getThrottlePreset(opts.throttle);
 
   const ctx = await browser.newContext({
-    viewport,
-    deviceScaleFactor: viewport.width <= 640 ? 2 : 1,
-    ...(opts.record ? { recordVideo: { dir: recordDir, size: viewport } } : {}),
+    viewport: { width, height },
+    deviceScaleFactor: isMobile ? 2 : 1,
+    isMobile,
+    hasTouch: isMobile,
+    ...(isMobile ? { userAgent: MOBILE_USER_AGENT } : {}),
+    ...(opts.record ? { recordVideo: { dir: recordDir, size: { width, height } } } : {}),
   });
   const page = await ctx.newPage();
 
   if (opts.throttle !== 'none') {
     const client = await ctx.newCDPSession(page).catch(() => null);
     if (client) {
-      await client.send('Emulation.setCPUThrottlingRate', { rate: 4 }).catch(() => {});
-      const net = opts.throttle === 'slow4g'
-        ? { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 }
-        : { offline: false, latency: 300, downloadThroughput: (750 * 1024) / 8, uploadThroughput: (250 * 1024) / 8 };
-      await client.send('Network.emulateNetworkConditions', net).catch(() => {});
+      await client.send('Emulation.setCPUThrottlingRate', { rate: throttlePreset.cpuRate }).catch(() => {});
+      await client.send('Network.emulateNetworkConditions', {
+        offline: throttlePreset.offline,
+        latency: throttlePreset.latency,
+        downloadThroughput: throttlePreset.downloadThroughput,
+        uploadThroughput: throttlePreset.uploadThroughput,
+      }).catch(() => {});
     }
   }
 
@@ -102,6 +115,24 @@ async function runSingleProfile(browser, url, opts, viewport) {
       maxLoadLongTaskMs: 0,
       clsEntries: [],
     };
+    window.__inpProbe = { worstMs: 0, events: [] };
+
+    const trackStart = (type) => {
+      document.addEventListener(type, () => {
+        const t0 = performance.now();
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            const dt = Math.round(performance.now() - t0);
+            window.__inpProbe.events.push({ type, ms: dt });
+            if (dt > window.__inpProbe.worstMs) window.__inpProbe.worstMs = dt;
+          });
+        });
+      }, { capture: true, passive: true });
+    };
+    trackStart('pointerdown');
+    trackStart('click');
+    trackStart('keydown');
+
     try {
       const nav = performance.getEntriesByType('navigation')[0];
       if (nav) window.__mp.ttfb = Math.round(nav.responseStart);
@@ -149,70 +180,128 @@ async function runSingleProfile(browser, url, opts, viewport) {
   await page.evaluate(() => document.fonts?.ready).catch(() => {});
   await page.waitForTimeout(300 + opts.settleMs);
 
-  // Content gate check (before scoring)
-  const contentCheck = await page.evaluate(() => {
-    const txt = (document.body?.innerText || '').replace(/\s+/g, ' ').trim();
+  // Content gate using shared effective-visibility across open shadow roots
+  const contentCheck = await page.evaluate((helpers) => {
+    const fn = new Function(`${helpers}; return __getEffectivelyVisibleText(document.body || document.documentElement, { checkSrOnly: true, excludeAriaHidden: false });`);
+    const txt = fn();
     const isLoadingShell = txt.length < 120 && /\bloading\b|\binitializing\b/i.test(txt);
     return { textLength: txt.length, isLoadingShell };
-  });
+  }, VISIBILITY_HELPERS_FN);
 
-  // Interaction / INP proxy probe (click primary button/CTA and measure click-to-next-paint)
-  let worstInpMs = 0;
-  const interactTarget = opts.interact || 'button, a.btn, a[class*="btn"], [role="button"]';
+  // Real trusted Playwright interaction probe (dispatches pointerdown, pointerup, click, keydown)
+  let interactionMeasured = false;
+  let worstInpMs = null;
+  const interactTarget = opts.interact || 'button, a.btn, a[class*="btn"], [role="button"], input:not([type="hidden"])';
   const btn = page.locator(interactTarget).first();
   if (await btn.isVisible().catch(() => false)) {
-    worstInpMs = await btn.evaluate((el) => new Promise((resolve) => {
-      const start = performance.now();
-      try { el.click(); } catch {}
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve(Math.round(performance.now() - start))));
-    })).catch(() => 0);
+    interactionMeasured = true;
+    await page.evaluate(() => {
+      if (window.__inpProbe) {
+        window.__inpProbe.worstMs = 0;
+        window.__inpProbe.events = [];
+      }
+    });
+    const wallT0 = Date.now();
+    await btn.click({ timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(120);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const wallElapsed = Date.now() - wallT0;
+    const probeMs = await page.evaluate(() => window.__inpProbe?.worstMs || 0);
+    worstInpMs = Math.max(probeMs, Math.max(0, wallElapsed - 140));
   }
 
-  // Real wheel scroll sweep
-  const deltas = await page.evaluate(async () => {
-    const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    const d = [];
-    let last = performance.now();
-    const sweep = (dir, steps) => new Promise((resolve) => {
-      let i = 0;
-      const tick = (now) => {
-        const dt = now - last;
-        last = now;
-        if (dt > 0 && dt < 500) d.push(dt);
-        if (maxY > 0) window.scrollBy({ top: dir * Math.round(maxY / steps), behavior: 'instant' });
-        i += 1;
-        if (i < steps) requestAnimationFrame(tick);
-        else resolve();
-      };
+  // Real wheel / touch scroll sweep while sampling rAF frame deltas
+  await page.evaluate(() => {
+    window.__scrollFrames = [];
+    window.__scrollLast = performance.now();
+    window.__scrollActive = true;
+    const tick = (now) => {
+      if (!window.__scrollActive) return;
+      const dt = now - window.__scrollLast;
+      window.__scrollLast = now;
+      if (dt > 0 && dt < 500) window.__scrollFrames.push(dt);
       requestAnimationFrame(tick);
-    });
-    await sweep(1, 24);
-    await sweep(-1, 16);
-    window.scrollTo({ top: 0, behavior: 'instant' });
-    return d;
+    };
+    requestAnimationFrame(tick);
   });
 
-  // Canvas composited check
+  let scrollInputMethod = 'mouse.wheel';
+  if (isMobile) {
+    const client = await ctx.newCDPSession(page).catch(() => null);
+    if (client) {
+      scrollInputMethod = 'cdp.touch';
+      const midX = Math.round(width / 2);
+      const startY = Math.round(height * 0.78);
+      const endY = Math.round(height * 0.25);
+      for (let pass = 0; pass < 3; pass++) {
+        await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: midX, y: startY }] }).catch(() => {});
+        for (let s = 1; s <= 5; s++) {
+          const y = Math.round(startY + ((endY - startY) * s) / 5);
+          await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: midX, y }] }).catch(() => {});
+          await page.waitForTimeout(24);
+        }
+        await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }).catch(() => {});
+        await page.waitForTimeout(60);
+      }
+    } else {
+      scrollInputMethod = 'mouse.wheel';
+      for (let i = 0; i < 8; i++) {
+        await page.mouse.wheel(0, 220);
+        await page.waitForTimeout(30);
+      }
+    }
+  } else {
+    for (let i = 0; i < 10; i++) {
+      await page.mouse.wheel(0, 240);
+      await page.waitForTimeout(25);
+    }
+    for (let i = 0; i < 8; i++) {
+      await page.mouse.wheel(0, -240);
+      await page.waitForTimeout(25);
+    }
+  }
+
+  const deltas = await page.evaluate(() => {
+    window.__scrollActive = false;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    return window.__scrollFrames || [];
+  });
+
+  // Composited canvas pixel check (works for 2D, WebGL, WebGL2, WebGPU)
   const canvasHandles = await page.locator('canvas').all();
   let blankCanvases = 0;
   for (const ch of canvasHandles) {
-    const ok = await ch.evaluate((c) => {
-      if (c.width < 2 || c.height < 2) return false;
-      const ctx2 = c.getContext('2d');
-      if (ctx2) {
-        const data = ctx2.getImageData(0, 0, c.width, c.height).data;
-        const step = Math.max(4, Math.floor(data.length / 4000) * 4);
-        for (let i = 0; i < data.length; i += step) {
-          if (data[i + 3] > 0 && (data[i] > 0 || data[i + 1] > 0 || data[i + 2] > 0)) return true;
+    await ch.scrollIntoViewIfNeeded().catch(() => {});
+    await page.waitForTimeout(60);
+    const meta = await ch.evaluate((c) => {
+      const r = c.getBoundingClientRect();
+      let bgRgb = { r: 255, g: 255, b: 255 };
+      let cur = c;
+      while (cur && cur.nodeType === 1) {
+        const bg = getComputedStyle(cur).backgroundColor;
+        const m = bg && bg.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?\s*\)$/i);
+        if (m && (m[4] === undefined || +m[4] > 0.9)) {
+          bgRgb = { r: +m[1], g: +m[2], b: +m[3] };
+          break;
         }
-        return false;
+        cur = cur.parentElement;
       }
-      return true; // WebGL/WebGPU non-zero backing store
-    }).catch(() => true);
-    if (!ok) blankCanvases += 1;
+      return { w: r.width, h: r.height, bufW: c.width, bufH: c.height, bgRgb };
+    }).catch(() => null);
+    if (!meta || meta.w < 2 || meta.h < 2 || meta.bufW < 1 || meta.bufH < 1) {
+      blankCanvases += 1;
+      continue;
+    }
+    try {
+      const pngBuf = await ch.screenshot({ type: 'png', animations: 'allow', timeout: 8000 });
+      if (analyzeCanvasPixels(pngBuf, meta.bgRgb).isBlank) blankCanvases += 1;
+    } catch {
+      blankCanvases += 1;
+    }
   }
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' })).catch(() => {});
 
-  // Session-window CLS (WCAG/CWV: max window with 1s gap, 5s max duration)
+  // Session-window CLS
   const perf = await page.evaluate(() => {
     const p = window.__mp || { clsEntries: [] };
     let maxWin = 0;
@@ -249,22 +338,74 @@ async function runSingleProfile(browser, url, opts, viewport) {
     };
   });
 
-  // Reduced-motion loop check
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.waitForTimeout(100);
-  const rmRunningInfinite = await page.evaluate(() => {
-    if (typeof document.getAnimations !== 'function') return 0;
-    return document.getAnimations().filter((a) => {
-      const t = a.effect?.getComputedTiming?.();
-      return t && t.iterations === Infinity && (Number(t.duration) || 0) > 50 && a.playState === 'running';
-    }).length;
-  });
-
   const videoPath = opts.record ? await page.video()?.path() : null;
   await ctx.close();
   if (opts.record && videoPath && fs.existsSync(videoPath)) {
     const dest = path.resolve(opts.record);
     if (videoPath !== dest) fs.renameSync(videoPath, dest);
+  }
+
+  // Separate reduced-motion probe with rAF/interval instrumentation + screenshot diff
+  const rmCtx = await browser.newContext({
+    viewport: { width, height },
+    deviceScaleFactor: 1,
+    reducedMotion: 'reduce',
+    isMobile,
+    hasTouch: isMobile,
+    ...(isMobile ? { userAgent: MOBILE_USER_AGENT } : {}),
+  });
+  let rmInfo = { rmRunningInfinite: 0, rmRafCalls: 0, rmIntervalCalls: 0, rmPixelDiff: 0, rmFailed: false, rmReasons: [] };
+  try {
+    const rmp = await rmCtx.newPage();
+    await rmp.addInitScript(() => {
+      const s = { rafCalls: 0, intervalCalls: 0 };
+      window.__rmMon = s;
+      const origRaf = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (cb) => origRaf((ts) => { s.rafCalls += 1; return cb(ts); });
+      const origInt = window.setInterval.bind(window);
+      window.setInterval = (fn, d, ...rest) => origInt((...a) => { s.intervalCalls += 1; return typeof fn === 'function' ? fn(...a) : undefined; }, d, ...rest);
+    });
+    await rmp.goto(url, { waitUntil: 'domcontentloaded', timeout: 20000 });
+    await rmp.waitForLoadState('load', { timeout: 10000 }).catch(() => {});
+    await rmp.waitForTimeout(250);
+    await rmp.evaluate(() => {
+      if (window.__rmMon) { window.__rmMon.rafCalls = 0; window.__rmMon.intervalCalls = 0; }
+    });
+    const shotA = await rmp.screenshot({ fullPage: false }).catch(() => null);
+    await rmp.waitForTimeout(600);
+    const shotB = await rmp.screenshot({ fullPage: false }).catch(() => null);
+    const stats = await rmp.evaluate(() => {
+      const anims = typeof document.getAnimations === 'function' ? document.getAnimations() : [];
+      const runningInf = anims.filter((a) => {
+        const t = a.effect?.getComputedTiming?.();
+        return t && t.iterations === Infinity && (Number(t.duration) || 0) > 50 && a.playState === 'running';
+      }).length;
+      const runningLong = anims.filter((a) => {
+        if (a.playState !== 'running') return false;
+        const t = a.effect?.getComputedTiming?.();
+        if (!t) return false;
+        const dur = Number(t.duration) || 0;
+        return (t.iterations === Infinity && dur > 50) || (t.iterations >= 2 && dur * t.iterations > 400) || dur >= 800;
+      }).length;
+      return { runningInf, runningLong, rafCalls: window.__rmMon?.rafCalls || 0, intervalCalls: window.__rmMon?.intervalCalls || 0 };
+    });
+    const diff = shotA && shotB ? diffPngBuffers(shotA, shotB, 10) : { changedRatio: 0 };
+    const reasons = [];
+    if (stats.runningLong > 0) reasons.push(`runningAnims=${stats.runningLong}`);
+    if (stats.rafCalls > 10) reasons.push(`rafLoop=${stats.rafCalls}/600ms`);
+    if (stats.intervalCalls >= 2 && diff.changedRatio > 0.001) reasons.push(`intervalMotion=${stats.intervalCalls}`);
+    if (diff.changedRatio > 0.005) reasons.push(`pixelDiff=${(diff.changedRatio * 100).toFixed(2)}%`);
+    rmInfo = {
+      rmRunningInfinite: stats.runningInf,
+      rmRunningLong: stats.runningLong,
+      rmRafCalls: stats.rafCalls,
+      rmIntervalCalls: stats.intervalCalls,
+      rmPixelDiff: diff.changedRatio,
+      rmFailed: reasons.length > 0,
+      rmReasons: reasons,
+    };
+  } finally {
+    await rmCtx.close();
   }
 
   const avgDt = deltas.length ? deltas.reduce((a, b) => a + b, 0) / deltas.length : 16.67;
@@ -273,24 +414,37 @@ async function runSingleProfile(browser, url, opts, viewport) {
 
   return {
     httpStatus,
+    emulation: { width, height, isMobile, hasTouch: isMobile },
+    appliedThrottle: opts.throttle === 'none' ? null : throttlePreset,
+    scrollInputMethod,
     ...contentCheck,
     ...perf,
+    interactionMeasured,
     inpProxyMs: worstInpMs,
     avgFps: Math.round(1000 / Math.max(1, avgDt)),
     minFps: Math.round(1000 / Math.max(1, maxDt)),
+    p95FrameMs: percentile(deltas, 95),
+    p99FrameMs: percentile(deltas, 99),
     droppedPct,
     canvasCount: canvasHandles.length,
     blankCanvases,
-    rmRunningInfinite,
+    ...rmInfo,
   };
 }
 
 function scoreProfile(m, mode) {
+  const interactionGate = !m.interactionMeasured || m.inpProxyMs === null
+    ? { passed: false, status: 'not-measured', detail: 'no interactive target found (not measured)' }
+    : { passed: m.inpProxyMs <= MOTION.inpGoodMs, status: m.inpProxyMs <= MOTION.inpGoodMs ? 'pass' : 'fail', detail: `inpProxy=${m.inpProxyMs}ms (<= ${MOTION.inpGoodMs}ms)` };
+
   const gates = {
     content: { passed: m.textLength >= MOTION.minContentChars && !m.isLoadingShell, detail: m.isLoadingShell ? 'loading-shell' : `${m.textLength}ch` },
-    interaction: { passed: m.inpProxyMs <= MOTION.inpGoodMs, detail: `inpProxy=${m.inpProxyMs}ms (<= ${MOTION.inpGoodMs}ms)` },
+    interaction: interactionGate,
     cls: { passed: m.cls <= MOTION.clsCwvGood, detail: `cls=${m.cls} (house<=${MOTION.clsHouseTarget}, cwv<=${MOTION.clsCwvGood})` },
-    reducedMotion: { passed: m.rmRunningInfinite === 0, detail: `runningInfinite=${m.rmRunningInfinite}` },
+    reducedMotion: {
+      passed: !m.rmFailed,
+      detail: m.rmFailed ? m.rmReasons.join(', ') : `runningInfinite=${m.rmRunningInfinite}`,
+    },
     canvas: { passed: m.blankCanvases === 0, detail: `${m.canvasCount - m.blankCanvases}/${m.canvasCount} active` },
   };
   const anyGateFailed = Object.values(gates).some((g) => !g.passed);
@@ -319,7 +473,8 @@ function aggregateRuns(runs) {
   return {
     ...base,
     cls: Number((median(runs.map((r) => r.cls)) ?? 0).toFixed(4)),
-    inpProxyMs: Math.round(median(runs.map((r) => r.inpProxyMs)) ?? 0),
+    inpProxyMs: median(runs.map((r) => r.inpProxyMs)) === null ? null : Math.round(median(runs.map((r) => r.inpProxyMs))),
+    interactionMeasured: runs.every((r) => r.interactionMeasured),
     avgFps: Math.round(median(runs.map((r) => r.avgFps)) ?? 0),
     minFps: Math.round(median(runs.map((r) => r.minFps)) ?? 0),
     droppedPct: Math.round(median(runs.map((r) => r.droppedPct)) ?? 0),
@@ -328,15 +483,17 @@ function aggregateRuns(runs) {
     ttfbMs: median(runs.map((r) => r.ttfbMs)),
     blankCanvases: Math.max(...runs.map((r) => r.blankCanvases || 0)),
     rmRunningInfinite: Math.max(...runs.map((r) => r.rmRunningInfinite || 0)),
+    rmFailed: runs.some((r) => r.rmFailed),
+    rmReasons: [...new Set(runs.flatMap((r) => r.rmReasons || []))],
     isLoadingShell: runs.some((r) => r.isLoadingShell),
     runsCount: runs.length,
   };
 }
 
-async function runDevice(browser, url, args, vp) {
+async function runDevice(browser, url, args, vpConfig) {
   const samples = [];
   for (let i = 0; i < args.runs; i++) {
-    samples.push(await runSingleProfile(browser, url, args, vp));
+    samples.push(await runSingleProfile(browser, url, args, vpConfig));
   }
   const metrics = aggregateRuns(samples);
   const scored = scoreProfile(metrics, args.mode);
@@ -346,7 +503,7 @@ async function runDevice(browser, url, args, vp) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    console.log('Usage: node scripts/profile-motion.mjs <url-or-file> [--device desktop|mobile|both] [--throttle none|fast3g|slow4g] [--mode operate|persuade|read|experience] [--interact <sel>] [--runs N] [--strict] [--fail-under <n>] [--record <path>] [--json] [--version] [--help]');
+    console.log(USAGE);
     process.exit(0);
   }
   if (args.version) {
@@ -357,6 +514,8 @@ async function main() {
     console.error('Missing target URL or file. Run with --help for usage.');
     process.exit(1);
   }
+  // Validate throttle eagerly
+  getThrottlePreset(args.throttle);
 
   const url = toUrl(args.target);
   const chromium = await loadPlaywright();
@@ -365,8 +524,8 @@ async function main() {
   try {
     let report;
     if (args.device === 'both') {
-      const desktopRes = await runDevice(browser, url, args, { width: 1440, height: 900 });
-      const mobileRes = await runDevice(browser, url, args, { width: 390, height: 844 });
+      const desktopRes = await runDevice(browser, url, args, { width: 1440, height: 900, isMobile: false });
+      const mobileRes = await runDevice(browser, url, args, { width: 390, height: 844, isMobile: true });
       const passed = desktopRes.passed && mobileRes.passed;
       const score = Math.min(desktopRes.score, mobileRes.score);
       const softScore = Math.min(desktopRes.softScore, mobileRes.softScore);
@@ -391,8 +550,9 @@ async function main() {
         note: 'Lab proxies only. True Core Web Vitals (LCP/INP/CLS) require p75 field data.',
       };
     } else {
-      const vp = args.device === 'mobile' ? { width: 390, height: 844 } : { width: 1440, height: 900 };
-      const res = await runDevice(browser, url, args, vp);
+      const isMobile = args.device === 'mobile';
+      const vpConfig = isMobile ? { width: 390, height: 844, isMobile: true } : { width: 1440, height: 900, isMobile: false };
+      const res = await runDevice(browser, url, args, vpConfig);
       report = {
         schemaVersion: SCHEMA_VERSION,
         tool: 'profile-motion',
@@ -414,13 +574,13 @@ async function main() {
     if (args.json) {
       console.log(JSON.stringify(report, null, 2));
     } else {
-      console.log('\n=== ANTI-SLOP UI MOTION PROFILER (v3) ===');
+      console.log('\n=== ANTI-SLOP UI MOTION PROFILER (v1.1.5) ===');
       console.log(`Target: ${args.target} (${args.device}, throttle=${args.throttle}, mode=${args.mode}, runs=${args.runs})`);
       console.log(`Motion Score: ${report.score}/100 | Verdict: ${report.passed ? 'PASS' : 'FAIL'}`);
       for (const [k, g] of Object.entries(report.gates)) {
         console.log(`  [${g.passed ? 'PASS' : 'FAIL'}] ${k.padEnd(14)} ${g.detail}`);
       }
-      console.log(`  [INFO] fps=${report.avgFps} (min=${report.minFps}, dropped=${report.droppedPct}%) lcp=${report.lcpMs ?? 'n/a'}ms fcp=${report.fcpMs ?? 'n/a'}ms ttfb=${report.ttfbMs ?? 'n/a'}ms\n`);
+      console.log(`  [INFO] fps=${report.avgFps} (min=${report.minFps}, p95=${report.p95FrameMs}ms, dropped=${report.droppedPct}%) input=${report.scrollInputMethod} lcp=${report.lcpMs ?? 'n/a'}ms fcp=${report.fcpMs ?? 'n/a'}ms ttfb=${report.ttfbMs ?? 'n/a'}ms\n`);
     }
 
     if (args.strict && !report.passed) process.exit(1);
@@ -430,7 +590,7 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(`profile-motion error: ${err.message}`);
-  process.exit(1);
-});
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+if (isMain) {
+  main().catch((err) => handleCliError(err, USAGE, 'profile-motion'));
+}

@@ -62,7 +62,7 @@ Before polishing visuals, inventory **every** factual or persuasive claim on the
 
 **Hard Gates** (any failure caps reported score at **`<= 49`**, marks status **`FAIL`**, and exits non-zero under `--strict`):
 1. **`honesty`:** Zero unlabeled testimonials, certs, customer counts, urgency/scarcity, or consent dark patterns; fictional demos visibly disclosed.
-2. **`accessibility`:** Zero `axe-core` critical/serious violations; keyboard probe finds no traps, unobscured focus stops, valid modal Escape/return; `prefers-reduced-motion: reduce` emulation actually stops/reduces motion.
+2. **`accessibility`:** Zero `axe-core` critical/serious violations across desktop and mobile (if axe is skipped via `--no-axe` or fails to load, the gate reports `incomplete`/FAIL); keyboard probe checks open shadow roots for Tab/Shift+Tab traps of any cycle size and any obscured focus stop (`> 0`); when an open dialog/modal exists, Escape closes the top layer and returns focus (otherwise reported `not-applicable`); `prefers-reduced-motion: reduce` emulation checks animations, `requestAnimationFrame`/interval loops, and screenshot pixel diffs.
 3. **`contrast`:** All visible text meets WCAG 2.2 AA (`4.5:1` normal, `3:1` large) across desktop + mobile; unparsed colors are flagged `UNKNOWN` (never silently passed).
 4. **`reflow`:** `0px` page overflow at `1440`, `390`, `360`, `320` widths; no inner clipping of text without affordance; passes 200% text resize, 1.4.12 spacing override, and WCAG 2.5.8 target size.
 5. **`runtime`:** No first-party broken images (after scrolling to decode lazy images), no first-party console/page errors, HTTP status `< 400`. Third-party noise is reported separately.
@@ -82,12 +82,13 @@ Before polishing visuals, inventory **every** factual or persuasive claim on the
 
 ## Sources & Method
 
-Access date: `2026-12-30`.
+Access date: `2026-12-30` (updated `2027-01-02`).
 
-- W3C WCAG 2.2 Recommendation: https://www.w3.org/TR/WCAG22/ (`standard`)
-- W3C What's New in WCAG 2.2: https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/ (`standard`)
-- W3C Understanding Contrast (Minimum) 1.4.3: https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html (`standard`)
-- web.dev Core Web Vitals: https://web.dev/articles/vitals (`standard`)
-- FTC 16 CFR Part 465 (eCFR): https://www.ecfr.gov/current/title-16/chapter-I/subchapter-D/part-465 (`regulation`)
-- Directive (EU) 2019/882 European Accessibility Act: https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32019L0882 (`regulation`)
-- Deque `axe-core` 4.10.3: https://github.com/dequelabs/axe-core (`tool`, MPL-2.0)
+- W3C WCAG 2.2 Recommendation: https://www.w3.org/TR/WCAG22/ (`measured` normative standard)
+- W3C What's New in WCAG 2.2: https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/ (`observed snapshot` summary)
+- W3C Understanding Contrast (Minimum) 1.4.3: https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html (`measured` standard ratios)
+- web.dev Core Web Vitals: https://web.dev/articles/vitals (`measured` field thresholds)
+- FTC 16 CFR Part 465 (eCFR): https://www.ecfr.gov/current/title-16/chapter-I/subchapter-D/part-465 (`measured` regulation)
+- Directive (EU) 2019/882 European Accessibility Act: https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32019L0882 (`measured` regulation)
+- Deque `axe-core` 4.10.3: https://github.com/dequelabs/axe-core (`observed snapshot` tool, MPL-2.0)
+- Soft quality score deductions (`transition-all`, hover lift, glow shadows, pill spam) and `<= 49` gate cap: `house preference` calibration rubric.

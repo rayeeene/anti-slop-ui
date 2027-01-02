@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { LEAK_REGEX, DASH_REGEX } from '../config/thresholds.mjs';
 import { lintContent, scoreFindings } from '../scripts/lint-static.mjs';
+import { runV115Regressions } from './v115-regressions.mjs';
 
 const ROOT = process.cwd();
 let passed = 0;
@@ -37,7 +38,7 @@ function runJson(args) {
   return { status: r.status, json: JSON.parse(r.stdout), stderr: r.stderr };
 }
 
-console.log('\n=== ANTI-SLOP UI v1.1.4 TEST SUITE ===\n');
+console.log('\n=== ANTI-SLOP UI v1.1.5 TEST SUITE ===\n');
 
 // 1. Repo hygiene, links, syntax, zero-dash & token-boundary leak regex
 await test('SKILL.md <= 160 lines, valid frontmatter, all links exist', () => {
@@ -45,8 +46,8 @@ await test('SKILL.md <= 160 lines, valid frontmatter, all links exist', () => {
   const lines = txt.split(/\r?\n/).length;
   assert.ok(lines <= 160, `SKILL.md is ${lines} lines (max 160)`);
   assert.match(txt, /^name:\s*anti-slop-ui$/m);
-  const refs = fs.readdirSync('references').filter((f) => f.endsWith('.md'));
-  assert.equal(refs.length, 14, `Expected 14 refs, got ${refs.length}`);
+  const refs = fs.readdirSync('references').filter((f) => /^\d{2}-.*\.md$/.test(f));
+  assert.equal(refs.length, 15, `Expected 15 numbered refs, got ${refs.length}`);
   const links = txt.match(/\.\/(?:references|scripts|templates)\/[^)\s`"]+/g) || [];
   for (const rel of new Set(links)) assert.ok(fs.existsSync(rel), `Broken link: ${rel}`);
 });
@@ -54,6 +55,11 @@ await test('SKILL.md <= 160 lines, valid frontmatter, all links exist', () => {
 await test('All scripts & template modules pass node --check; 6 shaders non-empty', () => {
   for (const f of fs.readdirSync('scripts').filter((x) => x.endsWith('.mjs'))) {
     execFileSync(process.execPath, ['--check', path.join('scripts', f)]);
+  }
+  if (fs.existsSync('scripts/lib')) {
+    for (const f of fs.readdirSync('scripts/lib').filter((x) => x.endsWith('.mjs'))) {
+      execFileSync(process.execPath, ['--check', path.join('scripts/lib', f)]);
+    }
   }
   const mods = fs.readdirSync('templates/modules').filter((x) => x.endsWith('.js'));
   assert.equal(mods.length, 12, `Expected 12 ES modules, got ${mods.length}`);
@@ -434,6 +440,8 @@ await test('Regression: audit-slop detects hero-eyebrow-pill, pill-spam, and col
     fs.rmSync(tmpSlop, { force: true });
   }
 });
+
+await runV115Regressions(ROOT, test, runNode, runJson);
 
 console.log(`\nSUMMARY: ${passed} passed, ${failed} failed\n`);
 if (failed > 0) process.exit(1);

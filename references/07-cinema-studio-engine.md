@@ -108,8 +108,9 @@ Return to `0deg` with damped interpolation inside `requestAnimationFrame`. Zero 
 
 ## Sources & Method
 
-Access date: `2026-12-30`.
+Access date: `2026-12-30` (updated `2027-01-02`).
 
-- web.dev Core Web Vitals: https://web.dev/articles/vitals (`standard`)
-- MDN View Transition API: https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API (`docs`)
-- MDN `prefers-reduced-motion`: https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion (`docs`)
+- web.dev Core Web Vitals: https://web.dev/articles/vitals (`measured` field p75 thresholds: LCP <= 2.5s, INP <= 200ms, CLS <= 0.1)
+- MDN View Transition API: https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API (`observed snapshot` API docs)
+- MDN `prefers-reduced-motion`: https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion (`observed snapshot` CSS spec)
+- Sticky runway cap (`2-3` runways), damping (`0.11`), and lab FPS target (`>= 50fps`): `house preference` (not web standards).

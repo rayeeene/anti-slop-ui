@@ -1,18 +1,20 @@
 // MIT License - anti-slop-ui
-// Screen-reader-safe SplitText utility with 0.12em descender guard and ResizeObserver.
+// Screen-reader-safe SplitText utility with 0.12em descender guard, ResizeObserver,
+// and exact child-node markup snapshot/restore on revert() and reduced motion.
 
 /**
- * Splits an element's text into masked words or chars while keeping the original
- * string accessible via aria-label on the host element.
+ * Splits an element's text into masked words or chars while preserving the original
+ * accessible string via aria-label and restoring original child nodes on revert().
  *
  * @param {HTMLElement} element Target heading or display element
  * @param {object} [options]
  * @param {'words'|'chars'} [options.type='words'] Split granularity
  * @param {string} [options.className='split-unit'] Class applied to each inner span
- * @returns {{ elements: HTMLElement[], revert: () => void }}
+ * @returns {{ elements: HTMLElement[], revert: () => void, destroy: () => void }}
  */
 export function splitText(element, options = {}) {
   const { type = 'words', className = 'split-unit' } = options;
+  const originalNodes = Array.from(element.childNodes).map((n) => n.cloneNode(true));
   const originalText = (element.textContent || '').replace(/\s+/g, ' ').trim();
   const originalAriaLabel = element.getAttribute('aria-label');
   const mqReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -20,19 +22,27 @@ export function splitText(element, options = {}) {
   let elements = [];
   let lastWidth = element.clientWidth;
 
+  function restoreOriginal() {
+    element.textContent = '';
+    for (const node of originalNodes) {
+      element.appendChild(node.cloneNode(true));
+    }
+    if (originalAriaLabel === null) element.removeAttribute('aria-label');
+    else element.setAttribute('aria-label', originalAriaLabel);
+    elements = [];
+  }
+
   function build() {
+    if (mqReduced.matches) {
+      restoreOriginal();
+      return;
+    }
+
     element.setAttribute('aria-label', originalText);
     element.textContent = '';
     elements = [];
 
-    if (mqReduced.matches) {
-      element.textContent = originalText;
-      if (originalAriaLabel === null) element.removeAttribute('aria-label');
-      else element.setAttribute('aria-label', originalAriaLabel);
-      return;
-    }
-
-    const words = originalText.split(' ');
+    const words = originalText ? originalText.split(' ') : [];
     words.forEach((word, wi) => {
       const mask = document.createElement('span');
       mask.setAttribute('aria-hidden', 'true');
@@ -80,18 +90,18 @@ export function splitText(element, options = {}) {
   ro.observe(element);
   mqReduced.addEventListener?.('change', build);
 
+  function revert() {
+    clearTimeout(resizeTimer);
+    ro.disconnect();
+    mqReduced.removeEventListener?.('change', build);
+    restoreOriginal();
+  }
+
   return {
     get elements() {
       return elements;
     },
-    revert() {
-      clearTimeout(resizeTimer);
-      ro.disconnect();
-      mqReduced.removeEventListener?.('change', build);
-      element.textContent = originalText;
-      if (originalAriaLabel === null) element.removeAttribute('aria-label');
-      else element.setAttribute('aria-label', originalAriaLabel);
-      elements = [];
-    },
+    revert,
+    destroy: revert,
   };
 }

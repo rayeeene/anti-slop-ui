@@ -108,8 +108,9 @@ if (reduced) renderer.render(scene, camera);
 
 ## Sources & Method
 
-Access date: `2026-12-30`.
+Access date: `2026-12-30` (updated `2027-01-02`).
 
-- FTC Final Rule on Consumer Reviews and Testimonials (16 CFR Part 465): https://www.ecfr.gov/current/title-16/chapter-I/subchapter-D/part-465 (`regulation`)
-- MDN WebGL Context Loss Best Practices: https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices (`standard`)
-- Three.js `MeshPhysicalMaterial` documentation: https://threejs.org/docs/#api/en/materials/MeshPhysicalMaterial (`docs`)
+- FTC Final Rule on Consumer Reviews and Testimonials (16 CFR Part 465): https://www.ecfr.gov/current/title-16/chapter-I/subchapter-D/part-465 (`measured` regulation text)
+- MDN WebGL Context Loss Best Practices: https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices (`observed snapshot` standard API guidance)
+- Three.js `MeshPhysicalMaterial` documentation: https://threejs.org/docs/#api/en/materials/MeshPhysicalMaterial (`observed snapshot` API docs)
+- Frame interval throttle, DPR cap (`2` mobile / `1.5` desktop), and grain tile sizing (`96x96`): `house preference` validated against headless Chromium profiling.

@@ -1,34 +1,39 @@
 #!/usr/bin/env node
 /**
- * pick-design.mjs - Randomized or seeded Theme & Template Mixer for anti-slop-ui.
+ * pick-design.mjs (v1.1.5) - Randomized or seeded Theme & Template Mixer for anti-slop-ui.
  * Zero external dependencies. Picks 1 WCAG-AA-verified Theme + 1 Hero + 1 Living Effect
  * + 1 Pricing + 1 Footer + 3 Micro-Components + >= 3 Explicit Exclusions.
- *
- * Usage: node scripts/pick-design.mjs [--mode <operate|persuade|read|experience>] [--seed <str>] [--css] [--list] [--json] [--version] [--help]
+ * Fails loudly when a mode/polarity filter matches zero items (no silent fallback).
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { TOOL_VERSION, SCHEMA_VERSION } from '../config/thresholds.mjs';
+import { parseCliArgs, handleCliError, CliUsageError } from './lib/cli-args.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CATALOG_PATH = path.resolve(__dirname, '../config/design-catalog.json');
+const VALID_MODES = ['operate', 'persuade', 'read', 'experience'];
+const USAGE =
+  'Usage: node scripts/pick-design.mjs [--mode <operate|persuade|read|experience>] [--seed <str>] [--css] [--list] [--json] [--version] [--help]';
 
-function parseArgs(argv) {
-  const args = { mode: null, seed: null, css: false, list: false, json: false, help: false, version: false };
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === '--help' || a === '-h') args.help = true;
-    else if (a === '--version' || a === '-v') args.version = true;
-    else if (a === '--css') args.css = true;
-    else if (a === '--list') args.list = true;
-    else if (a === '--json') args.json = true;
-    else if (a === '--mode') args.mode = String(argv[++i] || '').toLowerCase();
-    else if (a === '--seed') args.seed = String(argv[++i] || '');
-  }
-  return args;
+export function parseArgs(argv) {
+  const { flags } = parseCliArgs(argv, {
+    booleans: ['css', 'list', 'json'],
+    values: ['mode', 'seed'],
+    maxPositionals: 0,
+  });
+  return {
+    mode: flags.mode === null ? null : String(flags.mode).toLowerCase(),
+    seed: flags.seed === null ? null : String(flags.seed),
+    css: Boolean(flags.css),
+    list: Boolean(flags.list),
+    json: Boolean(flags.json),
+    help: Boolean(flags.help),
+    version: Boolean(flags.version),
+  };
 }
 
 function hashSeed(str) {
@@ -56,11 +61,13 @@ function makeRng(seedStr) {
   return mulberry32(buf.readUInt32LE(0));
 }
 
-function pickOne(arr, rng) {
+function pickOne(arr, rng, label) {
+  if (!arr.length) throw new Error(`No catalog entries matched filter for "${label}".`);
   return arr[Math.floor(rng() * arr.length)];
 }
 
-function pickMany(arr, count, rng) {
+function pickMany(arr, count, rng, label) {
+  if (!arr.length) throw new Error(`No catalog entries matched filter for "${label}".`);
   const copy = [...arr];
   const out = [];
   while (out.length < Math.min(count, copy.length)) {
@@ -70,17 +77,52 @@ function pickMany(arr, count, rng) {
   return out;
 }
 
-function filterByMode(items, mode) {
+export function filterByModeStrict(items, mode, label) {
   if (!mode) return items;
   const matched = items.filter((item) => Array.isArray(item.modes) && item.modes.includes(mode));
-  return matched.length > 0 ? matched : items;
+  if (matched.length === 0) {
+    throw new Error(`No "${label}" entries match mode="${mode}". Refusing silent fallback.`);
+  }
+  return matched;
 }
 
-function filterByModeAndPolarity(items, mode, polarity) {
-  const byMode = filterByMode(items, mode);
+export function filterByModeAndPolarityStrict(items, mode, polarity, label) {
+  const byMode = filterByModeStrict(items, mode, label);
   if (!polarity) return byMode;
   const matched = byMode.filter((item) => !Array.isArray(item.polarity) || item.polarity.includes(polarity));
-  return matched.length > 0 ? matched : byMode;
+  if (matched.length === 0) {
+    throw new Error(`No "${label}" entries match mode="${mode || 'any'}" and polarity="${polarity}". Refusing silent fallback.`);
+  }
+  return matched;
+}
+
+export function pickDesign(catalog, { mode = null, seed = null } = {}) {
+  if (mode !== null && !VALID_MODES.includes(mode)) {
+    throw new CliUsageError(`Invalid --mode "${mode}". Expected one of: ${VALID_MODES.join(', ')}.`);
+  }
+  const rng = makeRng(seed);
+  const theme = pickOne(filterByModeStrict(catalog.themes || [], mode, 'themes'), rng, 'themes');
+  const polarity = theme.polarity || null;
+  const hero = pickOne(filterByModeAndPolarityStrict(catalog.heroes || [], mode, polarity, 'heroes'), rng, 'heroes');
+  const livingEffect = pickOne(filterByModeAndPolarityStrict(catalog.livingEffects || [], mode, polarity, 'livingEffects'), rng, 'livingEffects');
+  const pricing = pickOne(filterByModeAndPolarityStrict(catalog.pricing || [], mode, polarity, 'pricing'), rng, 'pricing');
+  const footer = pickOne(filterByModeAndPolarityStrict(catalog.footers || [], mode, polarity, 'footers'), rng, 'footers');
+  const microComponents = pickMany(filterByModeAndPolarityStrict(catalog.microComponents || [], mode, polarity, 'microComponents'), 3, rng, 'microComponents');
+
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    tool: 'pick-design',
+    toolVersion: TOOL_VERSION,
+    mode: mode || 'any',
+    seed: seed || 'random',
+    theme,
+    hero,
+    livingEffect,
+    pricing,
+    footer,
+    microComponents,
+    exclusions: theme.exclusions,
+  };
 }
 
 function toCss(pick) {
@@ -108,7 +150,7 @@ function toCss(pick) {
 function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    console.log('Usage: node scripts/pick-design.mjs [--mode <operate|persuade|read|experience>] [--seed <str>] [--css] [--list] [--json] [--version] [--help]');
+    console.log(USAGE);
     console.log('Randomizes or reproducibly seeds a WCAG-AA-verified theme, hero, living centerpiece, pricing, footer, and micro-components.');
     process.exit(0);
   }
@@ -130,32 +172,7 @@ function main() {
     process.exit(0);
   }
 
-  const validModes = ['operate', 'persuade', 'read', 'experience'];
-  const mode = args.mode && validModes.includes(args.mode) ? args.mode : null;
-  const rng = makeRng(args.seed);
-
-  const theme = pickOne(filterByMode(catalog.themes, mode), rng);
-  const polarity = theme.polarity || null;
-  const hero = pickOne(filterByModeAndPolarity(catalog.heroes, mode, polarity), rng);
-  const livingEffect = pickOne(filterByModeAndPolarity(catalog.livingEffects, mode, polarity), rng);
-  const pricing = pickOne(filterByModeAndPolarity(catalog.pricing, mode, polarity), rng);
-  const footer = pickOne(filterByModeAndPolarity(catalog.footers, mode, polarity), rng);
-  const microComponents = pickMany(filterByModeAndPolarity(catalog.microComponents, mode, polarity), 3, rng);
-
-  const result = {
-    schemaVersion: SCHEMA_VERSION,
-    tool: 'pick-design',
-    toolVersion: TOOL_VERSION,
-    mode: mode || 'any',
-    seed: args.seed || 'random',
-    theme,
-    hero,
-    livingEffect,
-    pricing,
-    footer,
-    microComponents,
-    exclusions: theme.exclusions,
-  };
+  const result = pickDesign(catalog, { mode: args.mode, seed: args.seed });
 
   if (args.css) {
     console.log(toCss(result));
@@ -167,6 +184,7 @@ function main() {
     process.exit(0);
   }
 
+  const { theme, hero, livingEffect, pricing, footer, microComponents } = result;
   console.log(`\n=== ANTI-SLOP UI DESIGN PICK (mode=${result.mode}, seed=${result.seed}) ===`);
   console.log(`Theme:            ${theme.name} [${theme.id}]`);
   console.log(`  Polarity:       ${theme.polarity || 'unspecified'}`);
@@ -182,4 +200,8 @@ function main() {
   console.log(`\nObey polarity, chrome, fontPair, and exclusions strictly. Run with --css for ready-to-paste :root tokens + blueprint.\n`);
 }
 
-main();
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+if (isMain) {
+  try { main(); }
+  catch (err) { handleCliError(err, USAGE, 'pick-design'); }
+}

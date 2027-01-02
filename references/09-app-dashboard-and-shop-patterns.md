@@ -42,6 +42,12 @@ Load this reference when building product interfaces: SaaS dashboards, analytics
   4. Single pill `+ Action` button (`>= 44px` tap height on mobile).
 - **A3 - Inline Onboarding Checklist:** Centered `~540px` stack grouped into `3` short sections of `48px` pill-rounded rows (`10px` radius, `1px #EAECEF`, `8px` gap). Each row shows a left completion check/spinner, `13-14px` title, right-aligned `Ready` status pill when done, and inline accordion expansion so users finish setup without navigating away.
 
+## Visual Appendix
+
+- **Local MIT Manifest:** `references/screenshots/INDEX.json` (gallery: `references/screenshots/index.html`)
+- **Visual Anchor (`https://pixlpin.com/`):** Marked `captureRequired` in `references/screenshots/INDEX.json` (third-party gallery not redistributed). Run `node scripts/capture-refs.mjs --refs 09-app-dashboard-and-shop --out references/screenshots` locally when designing dashboards or shops.
+- **Observe:** compact `0ms` table/list rows, 4-element empty states with open whitespace, and restrained inline onboarding checklists.
+
 ## Sources & Method
 
 Access date: `2026-12-30`. All numeric dimensions are `observed snapshot` / `house preference` options.

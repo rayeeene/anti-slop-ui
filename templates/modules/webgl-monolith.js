@@ -233,6 +233,7 @@ function createFallback2D(canvas, accent, bone, base) {
       if (rafId) cancelAnimationFrame(rafId);
       ro.disconnect();
       io.disconnect();
+      disposeGL();
     },
   };
 }
@@ -254,6 +255,7 @@ export function createWebglMonolith(canvas, {
   const baseRgb = hexToUnitRgb(base);
 
   let prog = null, vao = null, mesh = null, uniforms = {};
+  let vsRef = null, fsRef = null, buffers = [];
   let width = 1, height = 1, dpr = 1;
   let visible = true, destroyed = false, contextLost = false;
   let rafId = 0, lastDraw = 0, lastSec = 0;
@@ -261,15 +263,30 @@ export function createWebglMonolith(canvas, {
   let px = 0, py = 0, tpx = 0, tpy = 0;
   const t0 = performance.now();
 
+  function disposeGL() {
+    if (gl.isContextLost()) {
+      prog = null; vao = null; vsRef = null; fsRef = null; buffers = [];
+      return;
+    }
+    for (const b of buffers) { try { gl.deleteBuffer(b); } catch {} }
+    buffers = [];
+    if (vao) { try { gl.deleteVertexArray(vao); } catch {} vao = null; }
+    if (prog) { try { gl.deleteProgram(prog); } catch {} prog = null; }
+    if (vsRef) { try { gl.deleteShader(vsRef); } catch {} vsRef = null; }
+    if (fsRef) { try { gl.deleteShader(fsRef); } catch {} fsRef = null; }
+  }
+
   function initGL() {
-    const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
-    const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
-    if (!vs || !fs) return false;
+    disposeGL();
+    if (gl.isContextLost()) return false;
+    vsRef = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
+    fsRef = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
+    if (!vsRef || !fsRef) { disposeGL(); return false; }
     prog = gl.createProgram();
-    gl.attachShader(prog, vs);
-    gl.attachShader(prog, fs);
+    gl.attachShader(prog, vsRef);
+    gl.attachShader(prog, fsRef);
     gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { disposeGL(); return false; }
 
     mesh = buildMonolithGeometry(shards);
     vao = gl.createVertexArray();
@@ -292,6 +309,7 @@ export function createWebglMonolith(canvas, {
     gl.bufferData(gl.ARRAY_BUFFER, mesh.materials, gl.STATIC_DRAW);
     gl.enableVertexAttribArray(2);
     gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 0, 0);
+    buffers = [pBuf, nBuf, mBuf];
 
     uniforms = {
       uProj: gl.getUniformLocation(prog, 'uProj'),
@@ -412,6 +430,7 @@ export function createWebglMonolith(canvas, {
       canvas.removeEventListener('webglcontextrestored', onRestored);
       ro.disconnect();
       io.disconnect();
+      disposeGL();
     },
   };
 }

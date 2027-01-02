@@ -272,3 +272,16 @@ Never reinvent fragile keyboard/focus primitives from scratch, and never recomme
 - Animate GPU `transform`, `opacity`, and `clip-path` only.
 - Always set `scrollbar-gutter: stable;` on `html` (never `both-edges`).
 - If using Lenis on Mode B editorial sites, set `syncTouch: false` and bypass automatically under `prefers-reduced-motion: reduce`.
+
+## Sources & Method
+
+Access date: `2027-01-02`. Most archetype rules, editorial pacing notes, and pattern menu items in this file are **`house preference`** guidelines distilled from design-engineering practice and open-source component primitives (`observed snapshot`), not universal web standards.
+
+- W3C WCAG 2.2 Recommendation (contrast, focus visibility, reflow, reduced motion): https://www.w3.org/TR/WCAG22/ (`measured` normative standard)
+- Radix UI Primitives (MIT): https://github.com/radix-ui/primitives (`observed snapshot`, 2027-01-02)
+- Base UI (MIT): https://base-ui.com/ (`observed snapshot`, 2027-01-02)
+- React Aria (Apache-2.0): https://react-spectrum.adobe.com/react-aria/ (`observed snapshot`, 2027-01-02)
+- Sonner (MIT): https://github.com/emilkowalski/sonner (`observed snapshot`, 2027-01-02)
+- Vaul (MIT): https://github.com/emilkowalski/vaul (`observed snapshot`, 2027-01-02)
+- cmdk (MIT): https://github.com/pacocoursey/cmdk (`observed snapshot`, 2027-01-02)
+- Archetype menu, 3-Act pacing, and corner-tick/wordmark notes: `house preference` (pick 1-2 motifs max; never stack all 6).

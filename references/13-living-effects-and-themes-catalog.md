@@ -73,6 +73,13 @@ Every theme below is verified by `npm test` for `>= 4.5:1` contrast across `ink/
 | `deep-indigo-optics` | Dark | `#0B1020` / `#131A30` | `#EEF2FF` / `#A5B0C9` | `#38BDF8` / `#08111F` | Inter + IBM Plex Mono |
 | `nordic-slate-ledger` | Light | `#F5F7FA` / `#FFFFFF` | `#0F172A` / `#475569` | `#0F766E` / `#FFFFFF` | Inter + IBM Plex Mono |
 
+## Visual Appendix
+
+- **Local MIT Manifest:** `references/screenshots/INDEX.json` (gallery: `references/screenshots/index.html`)
+- **Visual Anchor (`demo/after.html`):** Shipped 2x section captures demonstrating dark obsidian polarity with solid-lit WebGL2 monolith and hairline chrome.
+- **External Anchor (`captureRequired`):** `https://pixlpin.com/` (18 linked third-party demos are NOT redistributed; capture on demand locally via `node scripts/capture-refs.mjs <url> --out references/screenshots`).
+- **Observe:** transparent canvas edge blending (`alpha: true` / radial fade), theme polarity fidelity, and single-accent restraint.
+
 ## Sources & Method
 
 Access date: `2026-12-30`. All living effects and theme aesthetics are `observed snapshot` / `house preference` options; contrast ratios are mathematically checked in `tests/run.mjs`.

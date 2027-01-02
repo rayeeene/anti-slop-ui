@@ -1,7 +1,7 @@
-// Shared thresholds and constants for anti-slop-ui v1.1.4
+// Shared thresholds and constants for anti-slop-ui v1.1.5
 // Single source of truth imported by all CLI scripts and tests.
 
-export const TOOL_VERSION = '1.1.4';
+export const TOOL_VERSION = '1.1.5';
 export const SCHEMA_VERSION = '3.0.0';
 
 export const WCAG = {
@@ -34,6 +34,28 @@ export const MOTION = {
   longTaskMs: 50,
   minContentChars: 80,
 };
+
+// Monotonic network/CPU throttle presets: fast3g is strictly faster than slow4g.
+export const THROTTLE_PRESETS = {
+  none: { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1, cpuRate: 1 },
+  fast3g: {
+    offline: false,
+    latency: 150,
+    downloadThroughput: Math.round((1.6 * 1024 * 1024) / 8),
+    uploadThroughput: Math.round((750 * 1024) / 8),
+    cpuRate: 4,
+  },
+  slow4g: {
+    offline: false,
+    latency: 300,
+    downloadThroughput: Math.round((750 * 1024) / 8),
+    uploadThroughput: Math.round((250 * 1024) / 8),
+    cpuRate: 4,
+  },
+};
+
+export const MOBILE_USER_AGENT =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
 
 export const HYPE_WORDS = [
   'supercharge',

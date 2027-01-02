@@ -1,17 +1,7 @@
 // MIT License - anti-slop-ui
-// Native-first damped scroll bridge with velocity callback and reduced-motion bypass.
+// Native-first damped scroll bridge with velocity callback, ctrl/meta zoom bypass,
+// deltaMode normalization, nested scrollable ancestor detection, and dynamic media listeners.
 
-/**
- * Attaches a lightweight scroll bridge that tracks normalized scroll progress
- * and damped scroll velocity without calling getBoundingClientRect() on scroll.
- * Touch devices stay native 1:1. Respects prefers-reduced-motion dynamically.
- *
- * @param {object} [options]
- * @param {(state: { scrollY: number, progress: number, velocity: number, reduced: boolean }) => void} [options.onScroll]
- * @param {number} [options.damping=0.14] Interpolation factor (0.05 - 0.35)
- * @param {boolean} [options.enableWheelSmoothing=false] Optional desktop wheel damping
- * @returns {{ getState: () => object, refresh: () => void, destroy: () => void }}
- */
 export function createSmoothScrollBridge(options = {}) {
   const {
     onScroll = () => {},
@@ -20,7 +10,8 @@ export function createSmoothScrollBridge(options = {}) {
   } = options;
 
   const mqReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const isTouch = window.matchMedia('(pointer: coarse)').matches;
+  const mqCoarse = window.matchMedia('(pointer: coarse)');
+  let isTouch = mqCoarse.matches;
 
   let maxScroll = 1;
   let targetY = window.scrollY || 0;
@@ -30,10 +21,37 @@ export function createSmoothScrollBridge(options = {}) {
   let rafId = 0;
   let destroyed = false;
 
+  function hasScrollableAncestor(startEl, deltaY) {
+    let cur = startEl;
+    while (cur && cur !== document.body && cur !== document.documentElement) {
+      if (cur.nodeType === 1) {
+        if (cur.hasAttribute('data-lenis-prevent') || cur.hasAttribute('data-scroll-native')) return true;
+        const tag = cur.tagName;
+        if (tag === 'TEXTAREA' || tag === 'SELECT' || cur.isContentEditable) return true;
+        const cs = getComputedStyle(cur);
+        const oy = cs.overflowY;
+        if ((oy === 'auto' || oy === 'scroll') && cur.scrollHeight > cur.clientHeight + 1) {
+          const atTop = cur.scrollTop <= 0 && deltaY < 0;
+          const atBottom = cur.scrollTop + cur.clientHeight >= cur.scrollHeight - 1 && deltaY > 0;
+          if (!atTop && !atBottom) return true;
+        }
+      }
+      cur = cur.parentElement;
+    }
+    return false;
+  }
+
+  function normalizeDeltaY(e) {
+    if (e.deltaMode === 1) return e.deltaY * 16; // lines
+    if (e.deltaMode === 2) return e.deltaY * window.innerHeight; // pages
+    return e.deltaY;
+  }
+
   function measure() {
     maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-    targetY = Math.max(0, Math.min(maxScroll, window.scrollY || 0));
+    targetY = Math.max(0, Math.min(maxScroll, targetY));
     if (mqReduced.matches || isTouch || !enableWheelSmoothing) {
+      targetY = Math.max(0, Math.min(maxScroll, window.scrollY || 0));
       currentY = targetY;
     }
   }
@@ -52,11 +70,8 @@ export function createSmoothScrollBridge(options = {}) {
       velocity += (rawDelta - velocity) * 0.25;
       if (Math.abs(velocity) < 0.05) velocity = 0;
       emit();
-      if (Math.abs(velocity) > 0) {
-        rafId = requestAnimationFrame(tick);
-      } else {
-        rafId = 0;
-      }
+      if (Math.abs(velocity) > 0) rafId = requestAnimationFrame(tick);
+      else rafId = 0;
       return;
     }
 
@@ -81,9 +96,7 @@ export function createSmoothScrollBridge(options = {}) {
   }
 
   function schedule() {
-    if (!rafId && !destroyed) {
-      rafId = requestAnimationFrame(tick);
-    }
+    if (!rafId && !destroyed) rafId = requestAnimationFrame(tick);
   }
 
   function onNativeScroll() {
@@ -100,13 +113,17 @@ export function createSmoothScrollBridge(options = {}) {
 
   function onWheel(e) {
     if (!enableWheelSmoothing || mqReduced.matches || isTouch) return;
-    if (e.target && e.target.closest('[data-lenis-prevent], [data-scroll-native]')) return;
+    // Never intercept browser pinch-zoom or modifier wheel shortcuts
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const deltaPx = normalizeDeltaY(e);
+    if (e.target && hasScrollableAncestor(e.target, deltaPx)) return;
     e.preventDefault();
-    targetY = Math.max(0, Math.min(maxScroll, targetY + e.deltaY));
+    targetY = Math.max(0, Math.min(maxScroll, targetY + deltaPx));
     schedule();
   }
 
-  function onMotionChange() {
+  function onMediaChange() {
+    isTouch = mqCoarse.matches;
     measure();
     emit();
   }
@@ -116,10 +133,9 @@ export function createSmoothScrollBridge(options = {}) {
 
   window.addEventListener('scroll', onNativeScroll, { passive: true });
   window.addEventListener('resize', measure, { passive: true });
-  if (enableWheelSmoothing) {
-    window.addEventListener('wheel', onWheel, { passive: false });
-  }
-  mqReduced.addEventListener('change', onMotionChange);
+  if (enableWheelSmoothing) window.addEventListener('wheel', onWheel, { passive: false });
+  mqReduced.addEventListener?.('change', onMediaChange);
+  mqCoarse.addEventListener?.('change', onMediaChange);
 
   measure();
   emit();
@@ -141,7 +157,8 @@ export function createSmoothScrollBridge(options = {}) {
       window.removeEventListener('scroll', onNativeScroll);
       window.removeEventListener('resize', measure);
       if (enableWheelSmoothing) window.removeEventListener('wheel', onWheel);
-      mqReduced.removeEventListener('change', onMotionChange);
+      mqReduced.removeEventListener?.('change', onMediaChange);
+      mqCoarse.removeEventListener?.('change', onMediaChange);
     },
   };
 }

@@ -1,17 +1,17 @@
 // MIT License - anti-slop-ui
-// Pointer + touch horizontal drag gallery with release momentum, rubber-band bounds, and keyboard support.
+// Pointer + touch horizontal drag gallery with release momentum, rubber-band bounds,
+// accessible defaults, keyboard support, and full style/attribute restore on destroy().
 
-/**
- * Adds momentum-based drag physics and ArrowLeft/ArrowRight navigation to a horizontal track.
- *
- * @param {object} options
- * @param {HTMLElement} options.container Viewport frame (overflow: clip)
- * @param {HTMLElement} options.track Flex/grid inner track translated on X
- * @param {number} [options.friction=0.92] Per-frame velocity decay
- * @returns {{ scrollToIndex: (i: number) => void, refresh: () => void, destroy: () => void }}
- */
-export function createInertiaGallery({ container, track, friction = 0.92 }) {
+export function createInertiaGallery({ container, track, friction = 0.92, label = 'Horizontal gallery' }) {
   const mqReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const prevOverflow = container.style.overflow;
+  const prevTouchAction = container.style.touchAction;
+  const prevCursor = container.style.cursor;
+  const prevTabIndex = container.getAttribute('tabindex');
+  const prevRole = container.getAttribute('role');
+  const prevAriaLabel = container.getAttribute('aria-label');
+  const prevTrackTransform = track.style.transform;
+
   let x = 0;
   let vx = 0;
   let minX = 0;
@@ -26,6 +26,8 @@ export function createInertiaGallery({ container, track, friction = 0.92 }) {
   container.style.touchAction = 'pan-y';
   container.style.cursor = 'grab';
   if (!container.hasAttribute('tabindex')) container.setAttribute('tabindex', '0');
+  if (!container.hasAttribute('role')) container.setAttribute('role', 'region');
+  if (!container.hasAttribute('aria-label')) container.setAttribute('aria-label', label);
 
   function measure() {
     minX = Math.min(0, container.clientWidth - track.scrollWidth);
@@ -45,7 +47,6 @@ export function createInertiaGallery({ container, track, friction = 0.92 }) {
     x += vx;
     vx *= friction;
 
-    // Gentle rubber-band spring back into bounds
     if (x > 0) {
       x *= 0.8;
       vx *= 0.5;
@@ -85,7 +86,6 @@ export function createInertiaGallery({ container, track, friction = 0.92 }) {
     lastX = e.clientX;
     lastTime = now;
 
-    // Dampen drag when pulling past edges
     const edgeFactor = x > 0 || x < minX ? 0.35 : 1;
     x += dx * edgeFactor;
     vx = (dx / dt) * 16;
@@ -96,8 +96,8 @@ export function createInertiaGallery({ container, track, friction = 0.92 }) {
     if (!dragging) return;
     dragging = false;
     container.style.cursor = 'grab';
-    container.releasePointerCapture?.(e.pointerId);
-    if (mqReduced.matches) {
+    try { container.releasePointerCapture?.(e.pointerId); } catch {}
+    if (mqReduced.matches || e.type === 'pointercancel') {
       x = Math.max(minX, Math.min(0, x));
       vx = 0;
       apply();
@@ -163,6 +163,7 @@ export function createInertiaGallery({ container, track, friction = 0.92 }) {
     scrollToIndex,
     refresh: measure,
     destroy() {
+      if (destroyed) return;
       destroyed = true;
       if (rafId) cancelAnimationFrame(rafId);
       ro.disconnect();
@@ -171,7 +172,18 @@ export function createInertiaGallery({ container, track, friction = 0.92 }) {
       container.removeEventListener('pointerup', onPointerUp);
       container.removeEventListener('pointercancel', onPointerUp);
       container.removeEventListener('keydown', onKeyDown);
-      track.style.transform = '';
+
+      container.style.overflow = prevOverflow;
+      container.style.touchAction = prevTouchAction;
+      container.style.cursor = prevCursor;
+      track.style.transform = prevTrackTransform;
+
+      if (prevTabIndex === null) container.removeAttribute('tabindex');
+      else container.setAttribute('tabindex', prevTabIndex);
+      if (prevRole === null) container.removeAttribute('role');
+      else container.setAttribute('role', prevRole);
+      if (prevAriaLabel === null) container.removeAttribute('aria-label');
+      else container.setAttribute('aria-label', prevAriaLabel);
     },
   };
 }

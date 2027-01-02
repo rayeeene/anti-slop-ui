@@ -1,11 +1,8 @@
 // MIT License - anti-slop-ui
-// Zero-flash View Transitions API helper with curtain-wipe fallback and reduced-motion bypass.
+// Zero-flash View Transitions API helper with curtain-wipe fallback,
+// tracked timers, cancellation token on destroy(), and serialized concurrent runs.
 
 /**
- * Runs a DOM state update inside document.startViewTransition when supported,
- * falls back to a quick clip-path curtain wipe on older browsers, and swaps
- * instantly under prefers-reduced-motion: reduce.
- *
  * @param {object} [options]
  * @param {number} [options.duration=340] Fallback curtain duration in ms
  * @param {string} [options.curtainColor='#111618'] Fallback curtain fill
@@ -15,6 +12,10 @@ export function createPageTransition(options = {}) {
   const { duration = 340, curtainColor = '#111618' } = options;
   const mqReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   let curtain = null;
+  let destroyed = false;
+  let runSeq = 0;
+  let activeQueue = Promise.resolve();
+  const timers = new Set();
 
   function ensureCurtain() {
     if (curtain) return curtain;
@@ -35,32 +36,56 @@ export function createPageTransition(options = {}) {
   }
 
   function wait(ms) {
-    return new Promise((resolve) => window.setTimeout(resolve, ms));
+    return new Promise((resolve) => {
+      const id = window.setTimeout(() => {
+        timers.delete(id);
+        resolve();
+      }, ms);
+      timers.add(id);
+    });
+  }
+
+  async function runSingle(update, token) {
+    if (destroyed || token !== runSeq) return;
+    if (mqReduced.matches) {
+      await update();
+      return;
+    }
+    if (typeof document.startViewTransition === 'function') {
+      const tx = document.startViewTransition(async () => {
+        if (destroyed || token !== runSeq) return;
+        await update();
+      });
+      await tx.finished.catch(() => {});
+      return;
+    }
+    const el = ensureCurtain();
+    el.style.transformOrigin = 'bottom center';
+    el.style.transform = 'scaleY(1)';
+    await wait(duration * 0.5);
+    if (destroyed || token !== runSeq) return;
+    await update();
+    if (destroyed || token !== runSeq) return;
+    el.style.transformOrigin = 'top center';
+    el.style.transform = 'scaleY(0)';
+    await wait(duration * 0.5);
   }
 
   return {
-    async run(update) {
-      if (mqReduced.matches) {
-        await update();
-        return;
-      }
-      if (typeof document.startViewTransition === 'function') {
-        const tx = document.startViewTransition(async () => {
-          await update();
-        });
-        await tx.finished.catch(() => {});
-        return;
-      }
-      const el = ensureCurtain();
-      el.style.transformOrigin = 'bottom center';
-      el.style.transform = 'scaleY(1)';
-      await wait(duration * 0.5);
-      await update();
-      el.style.transformOrigin = 'top center';
-      el.style.transform = 'scaleY(0)';
-      await wait(duration * 0.5);
+    run(update) {
+      if (destroyed) return Promise.resolve();
+      const token = ++runSeq;
+      const next = activeQueue.then(() => runSingle(update, token));
+      activeQueue = next.catch(() => {});
+      return next;
     },
     destroy() {
+      destroyed = true;
+      runSeq += 1;
+      for (const id of timers) {
+        clearTimeout(id);
+      }
+      timers.clear();
       if (curtain) {
         curtain.remove();
         curtain = null;

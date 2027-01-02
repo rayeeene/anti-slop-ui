@@ -919,7 +919,7 @@
                 </div>
                 <div>
                   <h3 class="trace-title">Isolate layer promotions that bloat VRAM.</h3>
-                  <pre class="trace-code">0x0018  layer.promote  hero-stage (1440x640)
+                  <pre class="trace-code" tabindex="0" aria-label="Trace sample output">0x0018  layer.promote  hero-stage (1440x640)
 0x0042  raster.time    2.1 ms (budget 4.0 ms)
 0x007C  blend.cost     0 extra passes
 0x00B0  verdict        WITHIN 16.6 MS FRAME</pre>
@@ -933,7 +933,7 @@
                 </div>
                 <div>
                   <h3 class="trace-title">Spot draw calls stalling mobile GPUs.</h3>
-                  <pre class="trace-code">0x00A4  gl.drawArrays  vertexCount=2640
+                  <pre class="trace-code" tabindex="0" aria-label="Trace sample output">0x00A4  gl.drawArrays  vertexCount=2640
 0x00D8  frag.cost      6.8 ms (4x DPR cap)
 0x0102  context.lost   recovery listener bound
 0x0134  action         Cap DPR at 1.5 desktop</pre>
@@ -947,7 +947,7 @@
                 </div>
                 <div>
                   <h3 class="trace-title">Pin webfont metrics before first paint.</h3>
-                  <pre class="trace-code">0x01C0  shift.window   0.008 (CWV &lt;= 0.10)
+                  <pre class="trace-code" tabindex="0" aria-label="Trace sample output">0x01C0  shift.window   0.008 (CWV &lt;= 0.10)
 0x01E8  font.ready     Inter Tight + Newsreader
 0x0214  observer.ro    zero layout thrash
 0x0240  verdict        STABLE ACROSS VIEWPORTS</pre>
