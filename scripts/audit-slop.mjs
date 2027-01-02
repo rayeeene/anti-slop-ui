@@ -134,6 +134,16 @@ async function scrollToDecodeLazy(page) {
     await new Promise((r) => setTimeout(r, 150));
     window.scrollTo({ top: 0, behavior: 'instant' });
     await new Promise((r) => setTimeout(r, 120));
+    if (typeof document.getAnimations === 'function') {
+      const running = document.getAnimations().filter((a) => typeof CSSTransition !== 'undefined' && a instanceof CSSTransition && a.playState === 'running');
+      if (running.length > 0) {
+        await Promise.race([
+          Promise.all(running.map((a) => a.finished.catch(() => {}))),
+          new Promise((r) => setTimeout(r, 650)),
+        ]);
+      }
+    }
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   });
 }
 
